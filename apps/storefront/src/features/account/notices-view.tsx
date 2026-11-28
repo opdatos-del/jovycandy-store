@@ -1,0 +1,188 @@
+"use client"
+
+import Link from "next/link"
+import { useEffect, useState } from "react"
+
+import { Button, Card, EmptyState, LoadingBlock, SectionTitle, StatusBadge } from "@/components/ui/primitives"
+import { orderDate } from "@/lib/commerce/order-status"
+import type { Locale } from "@/lib/i18n"
+import type { CustomerNotice } from "@/lib/medusa/customer"
+
+import { jsonRequest } from "@/features/commerce/account-request"
+
+import { useAccount } from "./account-context"
+
+type Feed = { notices: CustomerNotice[]; marketingEmail: boolean }
+
+export function AccountNoticesView({ locale }: { locale: Locale }) {
+  const spanish = locale === "es"
+  const { customer } = useAccount()
+  const [feed, setFeed] = useState<Feed | null>(null)
+  const [filter, setFilter] = useState<"all" | "unread">("all")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void jsonRequest<Feed>("/api/account/notices", { signal: controller.signal })
+      .then((value) => { if (!controller.signal.aborted) setFeed(value) })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : (spanish ? "No se pudieron cargar los avisos." : "We couldn't load the notices."))
+      })
+    return () => controller.abort()
+  }, [spanish, customer.id])
+
+  async function markRead(id: string) {
+    setBusy(true)
+    try {
+      await jsonRequest("/api/account/notices", { method: "POST", body: JSON.stringify({ id }) })
+      setFeed(await jsonRequest<Feed>("/api/account/notices"))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (spanish ? "No se pudo marcar como leído." : "Could not mark as read."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function markAllRead() {
+    const unread = feed?.notices.filter((notice) => !notice.read_at) ?? []
+    if (!unread.length) return
+    setBusy(true)
+    try {
+      for (const notice of unread) {
+        await jsonRequest("/api/account/notices", { method: "POST", body: JSON.stringify({ id: notice.id }) })
+      }
+      setFeed(await jsonRequest<Feed>("/api/account/notices"))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (spanish ? "No se pudieron marcar los avisos." : "The notices could not be marked."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveMarketing(enabled: boolean) {
+    setBusy(true)
+    try {
+      const result = await jsonRequest<{ marketingEmail: boolean }>("/api/account/notices", {
+        method: "POST",
+        body: JSON.stringify({ action: "set_marketing_email", enabled }),
+      })
+      setFeed((current) => current ? { ...current, marketingEmail: result.marketingEmail } : current)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (spanish ? "No se pudo guardar la preferencia." : "The preference could not be saved."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const unread = feed?.notices.filter((notice) => !notice.read_at).length ?? 0
+  const visible = feed?.notices.filter((notice) => filter === "all" || !notice.read_at) ?? []
+
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-jovy-ink">{spanish ? "Notificaciones" : "Notifications"}</h2>
+          <p className="mt-1 text-sm leading-6 text-jovy-ink-soft">
+            {spanish ? "Novedades reales de tus pedidos. Nada de avisos simulados." : "Real updates about your orders. No simulated notices."}
+          </p>
+        </div>
+        {unread ? (
+          <Button variant="secondary" size="sm" onClick={() => void markAllRead()} disabled={busy}>
+            {spanish ? "Marcar todo como leído" : "Mark all as read"}
+          </Button>
+        ) : null}
+      </div>
+
+      {error ? <p role="alert" className="rounded-xl border border-jovy-danger/30 bg-jovy-danger-soft px-4 py-3 text-sm text-jovy-danger">{error}</p> : null}
+      {!feed && !error ? <LoadingBlock label={spanish ? "Cargando avisos…" : "Loading notices…"} /> : null}
+
+      {feed ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant={filter === "all" ? "primary" : "secondary"} size="sm" onClick={() => setFilter("all")}>
+              {spanish ? "Todos" : "All"} ({feed.notices.length})
+            </Button>
+            <Button variant={filter === "unread" ? "primary" : "secondary"} size="sm" onClick={() => setFilter("unread")}>
+              {spanish ? "Sin leer" : "Unread"} ({unread})
+            </Button>
+          </div>
+
+          {!visible.length ? (
+            <EmptyState
+              title={filter === "unread"
+                ? (spanish ? "No tienes avisos sin leer" : "No unread notices")
+                : (spanish ? "Todavía no hay avisos" : "No notices yet")}
+              description={spanish
+                ? "Cuando confirmes o canceles un pedido, el aviso aparecerá aquí."
+                : "When you confirm or cancel an order, the notice will appear here."}
+            />
+          ) : (
+            <ul className="grid gap-3">
+              {visible.map((notice) => {
+                const placed = notice.kind === "order_placed"
+                return (
+                  <li key={notice.id}>
+                    <Card className={`p-4 ${notice.read_at ? "bg-white" : "border-jovy-teal/40 bg-jovy-teal-soft/30"}`}>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <span aria-hidden="true" className={`mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full ${placed ? "bg-jovy-teal-soft text-jovy-teal-deep" : "bg-jovy-danger-soft text-jovy-danger"}`}>
+                            {placed ? "✓" : "×"}
+                          </span>
+                          <div>
+                            <p className="text-sm font-semibold text-jovy-ink">
+                              {placed
+                                ? (spanish ? "Pedido confirmado" : "Order confirmed")
+                                : (spanish ? "Pedido cancelado" : "Order canceled")}
+                            </p>
+                            <p className="mt-0.5 text-xs text-jovy-ink-soft">
+                              {orderDate(notice.created_at, locale) ?? ""}
+                            </p>
+                          </div>
+                        </div>
+                        <StatusBadge tone={notice.read_at ? "neutral" : "info"}>
+                          {notice.read_at ? (spanish ? "Leída" : "Read") : (spanish ? "Sin leer" : "Unread")}
+                        </StatusBadge>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-jovy-ink-line pt-3">
+                        {notice.order_id ? (
+                          <Link href={`/${locale}/cuenta/pedidos/${encodeURIComponent(notice.order_id)}`} className="text-sm font-semibold text-jovy-ink underline underline-offset-4">
+                            {spanish ? "Ver pedido" : "View order"}
+                          </Link>
+                        ) : null}
+                        {!notice.read_at ? (
+                          <button type="button" disabled={busy} onClick={() => void markRead(notice.id)} className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4 disabled:opacity-50">
+                            {spanish ? "Marcar como leída" : "Mark as read"}
+                          </button>
+                        ) : null}
+                      </div>
+                    </Card>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          <Card>
+            <SectionTitle>{spanish ? "Preferencias de comunicación" : "Communication preferences"}</SectionTitle>
+            <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
+              {spanish
+                ? "Los avisos de pedidos siempre aparecen en tu cuenta. El correo promocional es opcional."
+                : "Order notices always appear in your account. Promotional email is optional."}
+            </p>
+            <label className="mt-3 flex min-h-11 items-center gap-3 text-sm text-jovy-ink">
+              <input
+                type="checkbox"
+                className="h-5 w-5 accent-jovy-teal-deep"
+                checked={feed.marketingEmail}
+                disabled={busy}
+                onChange={(event) => void saveMarketing(event.target.checked)}
+              />
+              {spanish ? "Quiero recibir promociones por correo cuando estén disponibles." : "Email me promotions when available."}
+            </label>
+          </Card>
+        </>
+      ) : null}
+    </div>
+  )
+}

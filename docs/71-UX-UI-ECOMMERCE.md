@@ -18,9 +18,12 @@ Se conserva el sistema visual del catálogo:
 - Ficha con galería, variantes, cantidad, precio y relacionados.
 - Drawer de carrito con foco, Escape, backdrop y estado vacío.
 - Página de carrito con edición y totales.
-- Checkout en cuatro pasos con resumen persistente.
-- Confirmación con número de pedido y mensaje.
-- Cuenta con login, registro, direcciones e historial.
+- Checkout en tres pasos (datos y dirección, envío, pago y revisión) con resumen
+  sticky en escritorio y expandible en móvil.
+- Confirmación con número de pedido, estado traducido y acceso a la cuenta.
+- Cuenta con navegación real: resumen, pedidos, detalle, listas, direcciones,
+  perfil y notificaciones en rutas independientes.
+- Pie compacto en checkout, confirmación y cuenta (sin muro social).
 
 ## Estados
 

@@ -14,15 +14,19 @@ export function stripeSandboxModule(
 
   let database: URL | undefined
   try { database = new URL(env.DATABASE_URL ?? "") } catch { /* Rechazar sin incluir la URL. */ }
-  const allowSharedDatabase = env.JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE === "true"
+  // El sandbox nunca opera contra las bases de desarrollo compartidas. El
+  // antiguo opt-in `JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE` quedó retirado:
+  // cualquier valor de esa variable se ignora y no habilita 5432 ni 55432.
+  if (env.JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE === "true") {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA,
+      "JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE está retirado. Usa un PostgreSQL de laboratorio aislado.")
+  }
   const protectedPort = database?.port === "5432" || database?.port === "55432"
   if (!database || !["postgres:", "postgresql:"].includes(database.protocol) ||
       !["127.0.0.1", "localhost", "[::1]"].includes(database.hostname) ||
-      !database.port || (protectedPort && !allowSharedDatabase) || database.search) {
+      !database.port || protectedPort || database.search) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA,
-      allowSharedDatabase
-        ? "Stripe sandbox exige PostgreSQL local con puerto explícito y sin parámetros en DATABASE_URL."
-        : "Stripe sandbox exige PostgreSQL local aislado en un puerto explícito no protegido, sin parámetros en DATABASE_URL.")
+      "Stripe sandbox exige PostgreSQL local aislado en un puerto explícito no protegido, sin parámetros en DATABASE_URL.")
   }
 
   const apiKey = env.STRIPE_API_KEY?.trim()

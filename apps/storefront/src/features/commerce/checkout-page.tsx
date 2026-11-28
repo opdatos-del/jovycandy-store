@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
+import { Alert, Button, Card, LoadingBlock, StatusBadge, TextField, buttonClass } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { CheckoutDraft, CheckoutPayment, ShippingOption } from "@/lib/medusa/store"
@@ -11,11 +12,11 @@ import type { Customer, CustomerAddress } from "@/lib/medusa/customer"
 import type { checkoutPaymentMode } from "@/lib/medusa/checkout-payment-contract"
 
 import { useCommerce } from "./cart-provider"
-import { CouponForm } from "./coupon-form"
+import { CheckoutSummary } from "./checkout-summary"
 import { useToast } from "./toast-provider"
 import { StripePaymentForm } from "./stripe-payment-form"
 
-type Step = "address" | "shipping" | "payment" | "review"
+type Step = "details" | "shipping" | "payment"
 
 type AddressFields = {
   email: string
@@ -29,6 +30,8 @@ type AddressFields = {
   postal_code: string
 }
 
+type FieldErrors = Partial<Record<keyof AddressFields, string>>
+
 const EMPTY_ADDRESS: AddressFields = {
   email: "",
   first_name: "",
@@ -40,6 +43,8 @@ const EMPTY_ADDRESS: AddressFields = {
   province: "",
   postal_code: "",
 }
+
+const STEP_ORDER: Step[] = ["details", "shipping", "payment"]
 
 async function postJson<T extends { message?: string }>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -63,7 +68,8 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   const router = useRouter()
   const { cart, loading, refresh } = useCommerce()
   const { notify } = useToast()
-  const [step, setStep] = useState<Step>("address")
+  const spanish = locale === "es"
+  const [step, setStep] = useState<Step>("details")
   const defaultAddress = customer?.addresses.find((entry) => entry.country_code === "mx" && entry.is_default_shipping)
   const [address, setAddress] = useState<AddressFields>(() => ({
     ...EMPTY_ADDRESS,
@@ -77,6 +83,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     province: draft?.province ?? defaultAddress?.province ?? "",
     postal_code: draft?.postal_code ?? defaultAddress?.postal_code ?? "",
   }))
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [options, setOptions] = useState<ShippingOption[]>([])
   const [selectedOption, setSelectedOption] = useState("")
   const [busy, setBusy] = useState(false)
@@ -84,14 +91,34 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   const [payment, setPayment] = useState<CheckoutPayment | null>(null)
   const completing = useRef(false)
   const progressHeading = useRef<HTMLHeadingElement>(null)
-  const spanish = locale === "es"
+
+  const stepLabels: Record<Step, { full: string; short: string }> = {
+    details: { full: spanish ? "Datos y dirección" : "Details and address", short: spanish ? "Datos" : "Details" },
+    shipping: { full: spanish ? "Envío" : "Shipping", short: spanish ? "Envío" : "Shipping" },
+    payment: { full: spanish ? "Pago y revisión" : "Payment and review", short: spanish ? "Pago" : "Payment" },
+  }
+  const currentIndex = STEP_ORDER.indexOf(step)
+  const selectedShipping = options.find((option) => option.id === selectedOption)
 
   useEffect(() => {
-    if (step !== "address") progressHeading.current?.focus()
+    window.scrollTo({ top: 0, behavior: "smooth" })
   }, [step])
+
+  useEffect(() => {
+    if (step !== "details") progressHeading.current?.focus()
+  }, [step])
+
+  function goTo(target: Step) {
+    if (busy) return
+    if (STEP_ORDER.indexOf(target) >= currentIndex) return
+    if (target !== "payment") setPayment(null)
+    setError("")
+    setStep(target)
+  }
 
   function reuseAddress(saved?: CustomerAddress) {
     if (!saved) return
+    setFieldErrors({})
     setAddress((current) => ({
       ...current,
       first_name: saved.first_name ?? current.first_name,
@@ -106,50 +133,47 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   }
 
   if (loading && !cart) {
-    return <p className="px-4 py-20 text-center text-sm text-[#5b6f82]">{copy.loading}</p>
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20">
+        <LoadingBlock label={copy.loading} />
+      </div>
+    )
   }
   if (!cart || !cart.items.length) {
     return (
       <div className="mx-auto grid max-w-xl place-items-center gap-5 px-4 py-24 text-center">
-        <h1 className="text-3xl font-black uppercase tracking-tight text-[#0d3b6e]">
-          {copy.emptyCheckout}
-        </h1>
-        <Link
-          href={`/${locale}/catalogo`}
-          className="inline-flex min-h-12 items-center rounded-full bg-[#0d3b6e] px-6 text-xs font-black uppercase tracking-[0.1em] text-white"
-        >
+        <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink">{copy.emptyCheckout}</h1>
+        <Link href={`/${locale}/catalogo`} className={buttonClass("primary", "md")}>
           {copy.continueShopping}
         </Link>
       </div>
     )
   }
 
-  const updateAddress = (field: keyof AddressFields, value: string) =>
+  const updateAddress = (field: keyof AddressFields, value: string) => {
     setAddress((current) => ({ ...current, [field]: value }))
+    setFieldErrors((current) => ({ ...current, [field]: undefined }))
+  }
+
+  const validateDetails = () => {
+    const next: FieldErrors = {}
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email)) next.email = copy.invalidEmail
+    if (!address.first_name.trim()) next.first_name = copy.required
+    if (!address.last_name.trim()) next.last_name = copy.required
+    if (!address.address_1.trim()) next.address_1 = copy.required
+    if (!address.city.trim()) next.city = copy.required
+    if (!address.province.trim()) next.province = copy.required
+    if (!/^\d{5}$/.test(address.postal_code)) next.postal_code = copy.invalidPostal
+    setFieldErrors(next)
+    const firstInvalid = Object.keys(next)[0]
+    if (firstInvalid) document.getElementById(firstInvalid)?.focus()
+    return Object.keys(next).length === 0
+  }
 
   const submitAddress = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError("")
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email)) {
-      setError(copy.invalidEmail)
-      return
-    }
-    if (!/^\d{5}$/.test(address.postal_code)) {
-      setError(copy.invalidPostal)
-      return
-    }
-    const required = [
-      address.first_name,
-      address.last_name,
-      address.address_1,
-      address.city,
-      address.province,
-    ]
-    if (required.some((value) => !value.trim())) {
-      setError(copy.required)
-      return
-    }
-
+    if (!validateDetails()) return
     setBusy(true)
     try {
       await postJson("/api/checkout/address", { ...address, country_code: "mx" })
@@ -166,6 +190,14 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     }
   }
 
+  const preparePayment = async () => {
+    const result = await postJson<{ payment?: CheckoutPayment; message?: string }>("/api/checkout/payment", {})
+    if (!result.payment) throw new Error(copy.error)
+    setPayment(result.payment)
+    await refresh()
+    return result.payment
+  }
+
   const submitShipping = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!selectedOption) return
@@ -174,6 +206,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     try {
       await postJson("/api/checkout/shipping-method", { option_id: selectedOption })
       await refresh()
+      await preparePayment()
       setStep("payment")
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : copy.error)
@@ -182,15 +215,11 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     }
   }
 
-  const preparePayment = async () => {
+  const retryPayment = async () => {
     setBusy(true)
     setError("")
     try {
-      const result = await postJson<{ payment?: CheckoutPayment; message?: string }>("/api/checkout/payment", {})
-      if (!result.payment) throw new Error(copy.error)
-      setPayment(result.payment)
-      await refresh()
-      setStep("review")
+      await preparePayment()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : copy.error)
     } finally {
@@ -220,121 +249,192 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     }
   }
 
+  const summary = (
+    <CheckoutSummary locale={locale} dictionary={dictionary} cart={cart} disabled={busy || payment?.kind === "stripe"} />
+  )
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <header className="mb-8">
-        <p className="text-[0.65rem] font-black uppercase tracking-[0.24em] text-[#b4234a]">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-0 sm:px-6 lg:px-8">
+      <header className="mb-6 grid gap-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-jovy-berry">
           JovyCandy · {copy.checkoutTitle}
         </p>
-        <h1 className="mt-2 text-4xl font-black uppercase tracking-tight text-[#0d3b6e]">
-          {copy.checkoutTitle}
+        <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink sm:text-4xl">
+          {spanish ? "Finaliza tu compra" : "Finish your purchase"}
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5b6f82]">{copy.checkoutLead}</p>
-        {paymentMode === "stripe" ? <p className="mt-2 text-sm font-bold text-[#007f7b]">
-          {spanish ? "Stripe en modo de pruebas. No se realizará ningún cargo real." : "Stripe test mode. No real charge will be made."}
-        </p> : null}
-        {paymentMode === "stripe" && cart.shippingMethodId ? (
-          <Link href={`/${locale}/checkout/retorno`} className="mt-2 inline-flex min-h-11 items-center text-sm text-[#0d3b6e] underline">
-            {spanish ? "¿Ya autorizaste el pago? Consulta tu pedido" : "Already authorized payment? Check your order"}
-          </Link>
-        ) : null}
+        <p className="max-w-2xl text-sm leading-6 text-jovy-ink-soft">{copy.checkoutLead}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {paymentMode === "stripe" ? (
+            <StatusBadge tone="success">
+              {spanish ? "Stripe en modo de pruebas · sin cargos reales" : "Stripe test mode · no real charges"}
+            </StatusBadge>
+          ) : null}
+          {paymentMode === "manual" ? (
+            <StatusBadge tone="info">
+              {spanish ? "Entorno de laboratorio" : "Lab environment"}
+            </StatusBadge>
+          ) : null}
+          {paymentMode === "stripe" && cart.shippingMethodId ? (
+            <Link href={`/${locale}/checkout/retorno`} className="text-sm font-medium text-jovy-ink underline underline-offset-4">
+              {spanish ? "¿Ya autorizaste el pago? Consulta tu pedido" : "Already authorized payment? Check your order"}
+            </Link>
+          ) : null}
+        </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        <div className="grid gap-5">
-          <ol className="flex flex-wrap gap-2 text-[0.62rem] font-black uppercase tracking-[0.1em] text-[#5b6f82]">
-            {[
-              ["address", copy.contactData],
-              ["shipping", copy.shippingMethod],
-              ["payment", copy.paymentMethod],
-              ["review", copy.reviewOrder],
-            ].map(([key, label], index) => (
-              <li
-                key={key}
-                aria-current={step === key ? "step" : undefined}
-                className={`rounded-full border px-3 py-2 ${
-                  step === key
-                    ? "border-[#0d3b6e] bg-[#0d3b6e] text-white"
-                    : "border-[#0d3b6e]/20 bg-white"
-                }`}
-              >
-                {index + 1}. {label}
+      <nav aria-label={spanish ? "Pasos de la compra" : "Checkout steps"} className="mb-6">
+        <ol className="grid grid-cols-3 gap-1 rounded-jovy border border-jovy-ink-line bg-white p-1 shadow-jovy-card sm:gap-2 sm:p-2">
+          {STEP_ORDER.map((key, index) => {
+            const state = index === currentIndex ? "current" : index < currentIndex ? "done" : "todo"
+            return (
+              <li key={key} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => goTo(key)}
+                  disabled={state !== "done" || busy}
+                  aria-current={state === "current" ? "step" : undefined}
+                  className={`flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-xs font-semibold transition sm:px-3 sm:text-sm ${
+                    state === "current"
+                      ? "bg-jovy-ink text-white"
+                      : state === "done"
+                        ? "text-jovy-ink hover:bg-jovy-sand"
+                        : "text-jovy-ink-soft"
+                  } disabled:cursor-default`}
+                >
+                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs ${
+                    state === "current" ? "bg-white/15 text-white" : state === "done" ? "bg-jovy-teal-soft text-jovy-teal-deep" : "bg-jovy-ink/5"
+                  }`}>
+                    {state === "done" ? "✓" : index + 1}
+                  </span>
+                  <span className="min-w-0 sm:hidden">{stepLabels[key].short}</span>
+                  <span className="hidden min-w-0 sm:inline">{stepLabels[key].full}</span>
+                </button>
               </li>
-            ))}
-          </ol>
+            )
+          })}
+        </ol>
+      </nav>
 
-          {step === "address" ? (
-            <form onSubmit={submitAddress} className="jovy-animate-in grid gap-4 rounded-2xl border border-[#0d3b6e]/15 bg-[#fffdf7] p-5">
-              {!customer ? <p className="text-sm text-[#5b6f82]">
-                {spanish ? "Compra como invitado o " : "Check out as a guest or "}
-                <Link href={`/${locale}/cuenta`} className="font-bold text-[#0d3b6e] underline">
-                  {spanish ? "inicia sesión" : "sign in"}
-                </Link>.
-              </p> : null}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          <details className="group rounded-jovy border border-jovy-ink-line bg-white p-4 lg:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-jovy-ink">
+              <span>{copy.orderSummary}</span>
+              <span className="flex items-center gap-2">
+                <strong className="text-base">{formatMoney(cart.total, cart.currencyCode, locale)}</strong>
+                <span aria-hidden="true" className="text-jovy-ink-soft transition group-open:rotate-180">⌄</span>
+              </span>
+            </summary>
+            <div className="mt-4 border-t border-jovy-ink-line pt-4">{summary}</div>
+          </details>
+
+          {error ? <Alert tone="error">{error}</Alert> : null}
+
+          {step === "details" ? (
+            <form onSubmit={submitAddress} className="jovy-animate-in grid grid-cols-1 gap-6 rounded-jovy border border-jovy-ink-line bg-white p-5 shadow-jovy-card sm:p-7">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight text-jovy-ink">{copy.contactData}</h2>
+                <p className="mt-1 text-sm text-jovy-ink-soft">
+                  {customer
+                    ? (spanish ? "Usaremos estos datos para avisarte del pedido." : "We will use these details to update you about the order.")
+                    : spanish
+                      ? "Compra como invitado. Si quieres guardar direcciones, "
+                      : "Check out as a guest. To save addresses, "}
+                  {!customer ? (
+                    <Link href={`/${locale}/cuenta`} className="font-semibold text-jovy-ink underline underline-offset-4">
+                      {spanish ? "inicia sesión" : "sign in"}
+                    </Link>
+                  ) : null}
+                  {!customer ? "." : null}
+                </p>
+              </div>
+
               {customer?.addresses.some((entry) => entry.country_code === "mx") ? (
-                <label className="grid gap-1.5 text-sm font-bold text-[#0d3b6e]">
+                <label className="grid gap-1.5 text-sm font-semibold text-jovy-ink">
                   {spanish ? "Usar una dirección guardada" : "Use a saved address"}
-                  <select defaultValue={draft ? "" : (defaultAddress?.id ?? "")} onChange={(event) => reuseAddress(customer.addresses.find((entry) => entry.id === event.target.value))}
-                    className="min-h-12 rounded-lg border border-[#0d3b6e]/30 bg-white px-3">
-                    <option value="">{spanish ? "Elegir dirección" : "Choose address"}</option>
+                  <select
+                    defaultValue={draft ? "" : (defaultAddress?.id ?? "")}
+                    onChange={(event) => reuseAddress(customer.addresses.find((entry) => entry.id === event.target.value))}
+                    className="min-h-12 w-full min-w-0 rounded-xl border border-jovy-ink-line bg-white px-3 text-base font-normal"
+                  >
+                    <option value="">{spanish ? "Escribir otra dirección" : "Enter another address"}</option>
                     {customer.addresses.filter((entry) => entry.country_code === "mx").map((entry) => (
-                      <option value={entry.id} key={entry.id}>{entry.address_1}, {entry.city} · {entry.postal_code}</option>
+                      <option value={entry.id} key={entry.id}>
+                        {entry.address_1}, {entry.city} · {entry.postal_code}
+                        {entry.is_default_shipping ? (spanish ? " (predeterminada)" : " (default)") : ""}
+                      </option>
                     ))}
                   </select>
                 </label>
               ) : null}
-              <h2 className="text-sm font-black uppercase tracking-[0.12em] text-[#0d3b6e]">
-                {copy.contactData}
-              </h2>
+
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={copy.email} type="email" autoComplete="email" value={address.email} onChange={(value) => updateAddress("email", value)} />
-                <Field label={copy.phone} type="tel" autoComplete="tel" value={address.phone} onChange={(value) => updateAddress("phone", value)} />
-                <Field label={copy.firstName} autoComplete="given-name" value={address.first_name} onChange={(value) => updateAddress("first_name", value)} />
-                <Field label={copy.lastName} autoComplete="family-name" value={address.last_name} onChange={(value) => updateAddress("last_name", value)} />
+                <TextField label={copy.email} name="email" type="email" autoComplete="email" inputMode="email"
+                  value={address.email} error={fieldErrors.email} onChange={(event) => updateAddress("email", event.target.value)} />
+                <TextField label={copy.phone} name="phone" type="tel" autoComplete="tel" inputMode="tel" optional optionalLabel={spanish ? "Opcional" : "Optional"}
+                  value={address.phone} error={fieldErrors.phone} onChange={(event) => updateAddress("phone", event.target.value)} />
+                <TextField label={copy.firstName} name="first_name" autoComplete="given-name"
+                  value={address.first_name} error={fieldErrors.first_name} onChange={(event) => updateAddress("first_name", event.target.value)} />
+                <TextField label={copy.lastName} name="last_name" autoComplete="family-name"
+                  value={address.last_name} error={fieldErrors.last_name} onChange={(event) => updateAddress("last_name", event.target.value)} />
               </div>
-              <h2 className="mt-2 text-sm font-black uppercase tracking-[0.12em] text-[#0d3b6e]">
-                {copy.shippingAddress}
-              </h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Field label={copy.address1} autoComplete="address-line1" value={address.address_1} onChange={(value) => updateAddress("address_1", value)} />
+
+              <div className="grid gap-4 border-t border-jovy-ink-line pt-6">
+                <h2 className="text-xl font-semibold tracking-tight text-jovy-ink">{copy.shippingAddress}</h2>
+                <TextField label={copy.address1} name="address_1" autoComplete="address-line1"
+                  value={address.address_1} error={fieldErrors.address_1} onChange={(event) => updateAddress("address_1", event.target.value)} />
+                <TextField label={copy.address2} name="address_2" autoComplete="address-line2" optional optionalLabel={spanish ? "Opcional" : "Optional"}
+                  value={address.address_2} onChange={(event) => updateAddress("address_2", event.target.value)} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField label={copy.city} name="city" autoComplete="address-level2"
+                    value={address.city} error={fieldErrors.city} onChange={(event) => updateAddress("city", event.target.value)} />
+                  <TextField label={copy.state} name="province" autoComplete="address-level1"
+                    value={address.province} error={fieldErrors.province} onChange={(event) => updateAddress("province", event.target.value)} />
+                  <TextField label={copy.postalCode} name="postal_code" autoComplete="postal-code" inputMode="numeric" maxLength={5}
+                    value={address.postal_code} error={fieldErrors.postal_code} onChange={(event) => updateAddress("postal_code", event.target.value)} />
+                  <div className="grid content-start gap-1.5">
+                    <span className="text-sm font-semibold text-jovy-ink">{copy.country}</span>
+                    <p className="flex min-h-12 items-center gap-2 rounded-xl border border-jovy-ink-line bg-jovy-sand px-3.5 text-base text-jovy-ink">
+                      <span aria-hidden="true">🇲🇽</span> México
+                    </p>
+                    <span className="text-xs text-jovy-ink-soft">
+                      {spanish ? "Por ahora solo enviamos dentro de México." : "We currently ship within Mexico only."}
+                    </span>
+                  </div>
                 </div>
-                <div className="sm:col-span-2">
-                  <Field label={copy.address2} autoComplete="address-line2" value={address.address_2} onChange={(value) => updateAddress("address_2", value)} required={false} />
-                </div>
-                <Field label={copy.city} autoComplete="address-level2" value={address.city} onChange={(value) => updateAddress("city", value)} />
-                <Field label={copy.state} autoComplete="address-level1" value={address.province} onChange={(value) => updateAddress("province", value)} />
-                <Field label={copy.postalCode} autoComplete="postal-code" inputMode="numeric" maxLength={5} value={address.postal_code} onChange={(value) => updateAddress("postal_code", value)} />
-                <label className="grid gap-1.5 text-xs font-bold text-[#202a35]">
-                  {copy.country}
-                  <input value="México" readOnly className="min-h-11 rounded-lg border border-[#0d3b6e]/20 bg-[#eef4f8] px-3 text-sm" />
-                </label>
               </div>
-              {error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#0d3b6e] px-6 text-xs font-black uppercase tracking-[0.1em] text-white disabled:opacity-50"
-              >
-                {busy ? copy.processing : copy.continueToShipping}
-              </button>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-jovy-ink-line pt-5">
+                <Link href={`/${locale}/carrito`} className="text-sm font-medium text-jovy-ink underline underline-offset-4">
+                  {spanish ? "Volver al carrito" : "Back to cart"}
+                </Link>
+                <Button type="submit" size="lg" disabled={busy}>
+                  {busy ? copy.processing : copy.continueToShipping}
+                </Button>
+              </div>
             </form>
           ) : null}
 
           {step === "shipping" ? (
-            <form onSubmit={submitShipping} className="jovy-animate-in grid gap-4 rounded-2xl border border-[#0d3b6e]/15 bg-[#fffdf7] p-5">
-              <h2 tabIndex={-1} ref={progressHeading} className="text-sm font-black uppercase tracking-[0.12em] text-[#0d3b6e]">
-                {copy.shippingMethod}
-              </h2>
+            <form onSubmit={submitShipping} className="jovy-animate-in grid grid-cols-1 gap-5 rounded-jovy border border-jovy-ink-line bg-white p-5 shadow-jovy-card sm:p-7">
+              <div>
+                <h2 tabIndex={-1} ref={progressHeading} className="text-xl font-semibold tracking-tight text-jovy-ink focus:outline-none">
+                  {copy.shippingMethod}
+                </h2>
+                <p className="mt-1 text-sm text-jovy-ink-soft">
+                  {spanish ? "Elige cómo quieres recibir tu pedido." : "Choose how you want to receive your order."}
+                </p>
+              </div>
               {options.length ? (
-                <div className="grid gap-3">
+                <fieldset className="grid gap-3">
+                  <legend className="sr-only">{copy.shippingMethod}</legend>
                   {options.map((option) => (
                     <label
                       key={option.id}
-                      className={`flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-xl border p-4 ${
+                      className={`flex min-h-16 cursor-pointer items-center justify-between gap-4 rounded-xl border p-4 transition ${
                         selectedOption === option.id
-                          ? "border-[#0d3b6e] bg-white shadow-sm"
-                          : "border-[#0d3b6e]/15 bg-white/60"
+                          ? "border-jovy-teal-deep bg-jovy-teal-soft/50 ring-1 ring-jovy-teal-deep"
+                          : "border-jovy-ink-line bg-white hover:border-jovy-ink/30"
                       }`}
                     >
                       <span className="flex items-center gap-3">
@@ -344,176 +444,192 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
                           value={option.id}
                           checked={selectedOption === option.id}
                           onChange={() => setSelectedOption(option.id)}
+                          className="h-5 w-5 accent-jovy-teal-deep"
                         />
-                        <span className="text-sm font-bold">{option.name}</span>
+                        <span>
+                          <span className="block text-sm font-semibold text-jovy-ink">{option.name}</span>
+                          <span className="block text-xs text-jovy-ink-soft">
+                            {spanish ? "Entrega a domicilio" : "Home delivery"}
+                          </span>
+                        </span>
                       </span>
-                      <span className="text-sm font-black">
-                        {formatMoney(option.amount, option.currencyCode, locale)}
+                      <span className="shrink-0 text-sm font-semibold text-jovy-ink">
+                        {option.amount > 0
+                          ? formatMoney(option.amount, option.currencyCode, locale)
+                          : (spanish ? "Gratis" : "Free")}
                       </span>
                     </label>
                   ))}
-                </div>
+                </fieldset>
               ) : (
-                <p className="text-sm text-[#5b6f82]">{copy.noShipping}</p>
+                <Alert tone="warning">
+                  {copy.noShipping}
+                </Alert>
               )}
-              {error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
-              <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => setStep("address")} className="inline-flex min-h-11 items-center px-2 text-xs font-bold uppercase tracking-[0.08em] text-[#0d3b6e] underline underline-offset-4">
-                  {copy.contactData}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-jovy-ink-line pt-5">
+                <button type="button" onClick={() => goTo("details")} className="text-sm font-medium text-jovy-ink underline underline-offset-4">
+                  {spanish ? "Editar dirección" : "Edit address"}
                 </button>
-                <button
-                  type="submit"
-                  disabled={busy || !selectedOption}
-                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#0d3b6e] px-6 text-xs font-black uppercase tracking-[0.1em] text-white disabled:opacity-50"
-                >
+                <Button type="submit" size="lg" disabled={busy || !selectedOption}>
                   {busy ? copy.processing : copy.continueToPayment}
-                </button>
+                </Button>
               </div>
             </form>
           ) : null}
 
           {step === "payment" ? (
-            <section className="jovy-animate-in grid gap-4 rounded-2xl border border-[#0d3b6e]/15 bg-[#fffdf7] p-5">
-              <h2 tabIndex={-1} ref={progressHeading} className="text-sm font-black uppercase tracking-[0.12em] text-[#0d3b6e]">
-                {copy.paymentMethod}
-              </h2>
-              {paymentMode === "manual" && cart.total > 0 ? <div className="rounded-xl border border-[#00afaa]/40 bg-[#eafaf6] p-4">
-                <p className="text-sm font-black text-[#075a49]">{copy.paymentDemo}</p>
-                <p className="mt-1 text-xs leading-5 text-[#075a49]">{copy.paymentDemoNote}</p>
-              </div> : <p className="text-sm text-[#5b6f82]">{cart.total === 0
-                ? (spanish ? "Este pedido no requiere pago." : "No payment is required for this order.")
-                : paymentMode === "disabled"
-                  ? (spanish ? "El pago no está disponible en este entorno." : "Payment is not available in this environment.")
-                  : (spanish ? "Revisa el total y continúa al pago seguro." : "Review your total and continue to secure payment.")}</p>}
-              {error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
-              <button
-                type="button"
-                onClick={() => void preparePayment()}
-                disabled={busy || (paymentMode === "disabled" && cart.total > 0)}
-                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#0d3b6e] px-6 text-xs font-black uppercase tracking-[0.1em] text-white disabled:opacity-50"
-              >
-                {busy ? copy.processing : copy.reviewOrder}
-              </button>
-              <button type="button" disabled={busy} onClick={() => { setStep("shipping"); setError("") }}
-                className="min-h-11 text-sm font-bold text-[#0d3b6e] underline">{copy.shippingMethod}</button>
-            </section>
-          ) : null}
-
-          {step === "review" ? (
-            <section className="jovy-animate-in grid gap-4 rounded-2xl border border-[#0d3b6e]/15 bg-[#fffdf7] p-5">
-              <h2 tabIndex={-1} ref={progressHeading} className="text-sm font-black uppercase tracking-[0.12em] text-[#0d3b6e]">
-                {copy.reviewOrder}
-              </h2>
-              <div className="grid gap-3">
-                {cart.items.map((item) => (
-                  <div key={item.id} className="flex justify-between gap-4 border-b border-[#0d3b6e]/10 pb-3 text-sm">
-                    <span>
-                      {item.quantity} × {item.productTitle}
-                      {item.variantTitle ? <span className="block text-xs text-[#5b6f82]">{item.variantTitle}</span> : null}
-                    </span>
-                    <span className="shrink-0 font-black">{formatMoney(item.total, cart.currencyCode, locale)}</span>
-                  </div>
-                ))}
+            <section className="jovy-animate-in grid grid-cols-1 gap-5 rounded-jovy border border-jovy-ink-line bg-white p-5 shadow-jovy-card sm:p-7">
+              <div>
+                <h2 tabIndex={-1} ref={progressHeading} className="text-xl font-semibold tracking-tight text-jovy-ink focus:outline-none">
+                  {spanish ? "Pago y revisión final" : "Payment and final review"}
+                </h2>
+                <p className="mt-1 text-sm text-jovy-ink-soft">
+                  {spanish
+                    ? "Revisa los datos de entrega y paga sin salir de esta página."
+                    : "Review your delivery details and pay without leaving this page."}
+                </p>
               </div>
-              {payment?.kind === "manual" ? <div className="rounded-xl border border-[#00afaa]/40 bg-[#eafaf6] p-4 text-xs leading-5 text-[#075a49]">
-                <p className="font-black">{copy.paymentDemo}</p>
-                <p>{copy.paymentDemoNote}</p>
-              </div> : null}
-              {payment?.kind === "stripe" ? <StripePaymentForm
-                key={payment.sessionId}
-                payment={payment}
-                locale={locale}
-                total={formatMoney(payment.amount, "mxn", locale)}
-                email={cart.email ?? address.email}
-                beforeConfirm={async () => {
-                  await postJson("/api/checkout/payment", { sessionId: payment.sessionId, cartVersion: payment.cartVersion })
-                }}
-                verifyOrder={verifyOrder}
-                onBusy={setBusy}
-              /> : null}
-              {error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
-              {payment && payment.kind !== "stripe" ? <button
-                type="button"
-                onClick={() => void placeOrder()}
-                disabled={busy}
-                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#0d3b6e] px-6 text-xs font-black uppercase tracking-[0.1em] text-white disabled:opacity-50"
-              >
-                {busy ? copy.processing : copy.placeOrder}
-              </button> : null}
-              <button type="button" disabled={busy} onClick={() => { setPayment(null); setStep("payment"); setError("") }}
-                className="min-h-11 text-sm font-bold text-[#0d3b6e] underline">{copy.paymentMethod}</button>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-jovy-ink-line bg-jovy-sand p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-jovy-ink-soft">{copy.contactData}</p>
+                    <button type="button" onClick={() => goTo("details")} className="text-xs font-semibold text-jovy-ink underline underline-offset-2">
+                      {spanish ? "Editar" : "Edit"}
+                    </button>
+                  </div>
+                  <p className="mt-1 break-words text-sm font-medium text-jovy-ink">{address.email}</p>
+                  <p className="text-xs text-jovy-ink-soft">{address.phone || (spanish ? "Sin teléfono" : "No phone")}</p>
+                </div>
+                <div className="rounded-xl border border-jovy-ink-line bg-jovy-sand p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-jovy-ink-soft">{copy.shippingAddress}</p>
+                    <button type="button" onClick={() => goTo("details")} className="text-xs font-semibold text-jovy-ink underline underline-offset-2">
+                      {spanish ? "Editar" : "Edit"}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-sm font-medium leading-5 text-jovy-ink">
+                    {address.first_name} {address.last_name}
+                  </p>
+                  <p className="text-xs leading-5 text-jovy-ink-soft">
+                    {address.address_1}{address.address_2 ? `, ${address.address_2}` : ""}<br />
+                    {address.city}, {address.province} {address.postal_code}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-jovy-ink-line bg-jovy-sand p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-jovy-ink-soft">{copy.shippingMethod}</p>
+                    <button type="button" onClick={() => goTo("shipping")} className="text-xs font-semibold text-jovy-ink underline underline-offset-2">
+                      {spanish ? "Editar" : "Edit"}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-sm font-medium text-jovy-ink">{selectedShipping?.name ?? (spanish ? "Envío seleccionado" : "Selected shipping")}</p>
+                  <p className="text-xs text-jovy-ink-soft">
+                    {cart.shippingTotal > 0
+                      ? formatMoney(cart.shippingTotal, cart.currencyCode, locale)
+                      : (spanish ? "Gratis" : "Free")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-2 rounded-xl border border-jovy-ink-line p-4 lg:hidden">
+                <p className="text-sm font-semibold text-jovy-ink">{copy.orderSummary}</p>
+                <ul className="grid gap-2">
+                  {cart.items.map((item) => (
+                    <li key={item.id} className="flex justify-between gap-3 text-sm">
+                      <span className="min-w-0 text-jovy-ink-soft">
+                        {item.quantity} × {item.productTitle}
+                        {item.variantTitle ? <span className="block text-xs">{item.variantTitle}</span> : null}
+                      </span>
+                      <span className="shrink-0 font-medium text-jovy-ink">{formatMoney(item.total, cart.currencyCode, locale)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {payment?.kind === "stripe" ? (
+                <div className="grid gap-3 border-t border-jovy-ink-line pt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold text-jovy-ink">
+                      {spanish ? "Pago seguro" : "Secure payment"}
+                    </h3>
+                    <p className="text-sm text-jovy-ink-soft">
+                      {spanish ? "Total a pagar" : "Amount due"}{" "}
+                      <strong className="text-base text-jovy-ink">{formatMoney(payment.amount, "mxn", locale)}</strong>
+                    </p>
+                  </div>
+                  <StripePaymentForm
+                    key={payment.sessionId}
+                    payment={payment}
+                    locale={locale}
+                    total={formatMoney(payment.amount, "mxn", locale)}
+                    email={cart.email ?? address.email}
+                    beforeConfirm={async () => {
+                      await postJson("/api/checkout/payment", { sessionId: payment.sessionId, cartVersion: payment.cartVersion })
+                    }}
+                    verifyOrder={verifyOrder}
+                    onBusy={setBusy}
+                  />
+                  <p className="text-xs leading-5 text-jovy-ink-soft">
+                    {spanish
+                      ? "Stripe procesa el pago. JovyCandy no recibe ni guarda los datos de tu tarjeta."
+                      : "Stripe processes the payment. JovyCandy never receives or stores your card details."}
+                  </p>
+                </div>
+              ) : null}
+
+              {payment && payment.kind !== "stripe" ? (
+                <div className="grid gap-3 border-t border-jovy-ink-line pt-5">
+                  {payment.kind === "manual" ? (
+                    <Alert tone="info" title={copy.paymentDemo}>
+                      {copy.paymentDemoNote}
+                    </Alert>
+                  ) : (
+                    <Alert tone="success">
+                      {spanish ? "Este pedido no requiere pago. Confírmalo para terminar." : "This order does not require payment. Confirm it to finish."}
+                    </Alert>
+                  )}
+                  <Button size="lg" onClick={() => void placeOrder()} disabled={busy}>
+                    {busy ? copy.processing : copy.placeOrder}
+                  </Button>
+                </div>
+              ) : null}
+
+              {!payment ? (
+                <div className="grid gap-3">
+                  <LoadingBlock label={spanish ? "Preparando el pago seguro…" : "Preparing secure payment…"} />
+                  <Button variant="secondary" onClick={() => void retryPayment()} disabled={busy} className="justify-self-start">
+                    {spanish ? "Reintentar" : "Try again"}
+                  </Button>
+                </div>
+              ) : null}
+
+              <div className="border-t border-jovy-ink-line pt-4">
+                <button type="button" onClick={() => goTo("shipping")} className="text-sm font-medium text-jovy-ink underline underline-offset-4">
+                  {spanish ? "Volver al envío" : "Back to shipping"}
+                </button>
+              </div>
             </section>
           ) : null}
         </div>
 
-        <aside className="rounded-2xl border border-[#0d3b6e]/15 bg-[#fffdf7] p-5">
-          <h2 className="text-sm font-black uppercase tracking-[0.12em] text-[#0d3b6e]">
-            {copy.orderSummary}
-          </h2>
-          <fieldset disabled={busy || payment?.kind === "stripe"} className="mt-4">
-            <CouponForm dictionary={dictionary} compact />
-          </fieldset>
-          <dl className="mt-4 grid gap-2 text-sm">
-            <div className="flex justify-between gap-4 text-[#5b6f82]">
-              <dt>{copy.subtotal}</dt>
-              <dd>{formatMoney(cart.subtotal, cart.currencyCode, locale)}</dd>
+        <aside className="hidden lg:block">
+          <Card className="sticky top-28">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold tracking-tight text-jovy-ink">{copy.orderSummary}</h2>
+              <span className="text-xs text-jovy-ink-soft">
+                {cart.itemCount} {cart.itemCount === 1 ? copy.item : copy.items}
+              </span>
             </div>
-            {cart.discountTotal ? (
-              <div className="flex justify-between gap-4 text-[#007f7b]">
-                <dt>{copy.discount}</dt>
-                <dd>-{formatMoney(cart.discountTotal, cart.currencyCode, locale)}</dd>
-              </div>
-            ) : null}
-            {cart.shippingTotal > 0 ? (
-              <div className="flex justify-between gap-4 text-[#5b6f82]">
-                <dt>{copy.shipping}</dt>
-                <dd>{formatMoney(cart.shippingTotal, cart.currencyCode, locale)}</dd>
-              </div>
-            ) : null}
-            <div className="flex justify-between gap-4 border-t border-[#0d3b6e]/12 pt-3 text-base font-black">
-              <dt>{copy.total}</dt>
-              <dd>{formatMoney(cart.total, cart.currencyCode, locale)}</dd>
-            </div>
-          </dl>
-          {paymentMode === "manual" ? <p className="mt-3 text-[0.66rem] leading-5 text-[#5b6f82]">{copy.demoNote}</p> : null}
+            {summary}
+          </Card>
+          <p className="mt-4 px-2 text-xs leading-5 text-jovy-ink-soft">
+            {spanish
+              ? "Pago cifrado. No guardamos datos de tarjeta. Los importes los calcula Medusa al confirmar."
+              : "Encrypted payment. We do not store card data. Amounts are calculated by Medusa at confirmation."}
+          </p>
         </aside>
       </div>
     </div>
-  )
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  type = "text",
-  autoComplete,
-  inputMode,
-  maxLength,
-  required = true,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  type?: string
-  autoComplete?: string
-  inputMode?: "numeric" | "tel" | "email"
-  maxLength?: number
-  required?: boolean
-}) {
-  return (
-    <label className="grid gap-1.5 text-xs font-bold text-[#202a35]">
-      {label}
-      <input
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        autoComplete={autoComplete}
-        inputMode={inputMode}
-        maxLength={maxLength}
-        required={required}
-        className="min-h-11 rounded-lg border border-[#0d3b6e]/20 bg-white px-3 text-sm outline-none focus:border-[#007f7b] focus:ring-2 focus:ring-[#007f7b]/30"
-      />
-    </label>
   )
 }

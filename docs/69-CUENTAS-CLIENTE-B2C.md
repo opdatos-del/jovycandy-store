@@ -4,17 +4,24 @@
 
 ## Rutas
 
-- `/{locale}/cuenta`
+- `/{locale}/cuenta`: resumen con último pedido, carrito, listas, direcciones y avisos.
+- `/{locale}/cuenta/pedidos` y `/{locale}/cuenta/pedidos/:id`.
+- `/{locale}/cuenta/listas` y `/{locale}/cuenta/listas/:id` (`favorites` es la lista predeterminada).
+- `/{locale}/cuenta/direcciones`, `/{locale}/cuenta/perfil`, `/{locale}/cuenta/notificaciones`.
+- Las anclas antiguas (`/cuenta#pedidos`, `#listas`, `#direcciones`, `#perfil`,
+  `#notificaciones`) redirigen a la ruta dedicada; no hay enlaces rotos.
 - Login: `POST /api/account`
 - Registro: `POST /api/account/register`
 - Logout: `DELETE /api/account`
 - Perfil: `PATCH /api/account` (`first_name`, `last_name`, `phone`).
 - Direcciones: `POST /api/account/addresses`; `PATCH`/`DELETE /api/account/addresses/:id`.
-- Pedidos: `GET /api/account/orders?offset=0` (páginas de 10),
+- Pedidos: `GET /api/account/orders?offset=0&limit=6` (límite 1–50),
   `GET /api/account/orders/:id` y `POST /api/account/orders/:id` para volver a comprar.
 - Listas privadas: `GET`/`POST /api/account/lists`. Mutaciones `create`, `rename`,
-  `delete`, `add`, `remove` y `move`.
-- Notificaciones y consentimiento: `GET`/`POST /api/account/notices`.
+  `delete`, `add`, `remove` y `move`. El `GET` completa cada presentación con el
+  precio y la disponibilidad vigentes del catálogo de la región del carrito.
+- Notificaciones y consentimiento: `GET`/`POST /api/account/notices`. El aviso
+  incluye `order_id` para enlazar al pedido relacionado.
 
 ## Autenticación
 
@@ -47,11 +54,36 @@ token no se entrega a JavaScript del navegador.
 
 ## UI
 
-La ruta existente preserva registro, login y logout. Muestra pedidos con
-detalle y estado, acceso al carrito activo, listas, direcciones MX que se
-pueden editar, eliminar o marcar como predeterminadas, perfil y notificaciones.
-La dirección predeterminada aparece en checkout; el correo de acceso no es
-editable. La página no es indexable.
+El acceso es una pieza de marca: panel editorial con logotipo, producto y sello
+«Hechos para convivir» en escritorio; en móvil se apoya en el encabezado del
+sitio. Incluye selector Entrar/Crear cuenta, campos con validación contextual,
+revelado de contraseña accesible, aviso de Bloq Mayús y nota de sesión HttpOnly.
+No se muestran tarjetas de beneficios apiladas.
+
+El alta y el acceso pasan por los route handlers del BFF con validación de
+servidor, comparación de origen y `Sec-Fetch-Site`, mensajes genéricos de
+credenciales y límite de intentos por IP y por correo (10 accesos y 5 registros
+cada 10 minutos por cuenta; 40 y 20 por IP). En producción el límite en memoria
+debe complementarse con el proxy o un almacén distribuido.
+
+El espacio de cuenta usa navegación real con rutas independientes, no anclas
+apiladas. La primera pantalla es un resumen: saludo, último pedido con estado
+real de pedido, pago y envío, carrito pendiente, número de listas propias,
+direcciones guardadas, avisos sin leer y accesos rápidos. No inventa datos:
+cuando falta un pedido, una lista o una dirección muestra un estado vacío con
+la acción que lo resuelve.
+
+Escritorio usa menú lateral fijo; móvil usa una fila de navegación que envuelve
+sin scroll horizontal. Las secciones son: pedidos (tarjetas con miniaturas,
+importe, estados traducidos, detalle y «Volver a comprar»), listas (tarjetas de
+producto con precio y disponibilidad vigentes), direcciones (tarjetas con
+predeterminada, edición, borrado y alta), perfil (datos personales, acceso y
+preferencias separados) y notificaciones (filtro todos/sin leer, enlace al
+pedido, marcado individual y masivo).
+
+La dirección predeterminada aparece en checkout; la primera dirección guardada
+se marca como predeterminada automáticamente y puede cambiarse después. El
+correo de acceso no es editable. Ninguna página de cuenta es indexable.
 
 ### Datos adicionales
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { getOrCreateCart } from "@/lib/medusa/cart-session"
-import { changeCustomerList, getCustomerLists } from "@/lib/medusa/customer"
+import { changeCustomerList, enrichCustomerLists, getCustomerLists } from "@/lib/medusa/customer"
 import { getCustomerToken } from "@/lib/medusa/customer-session"
 import { assertSameOrigin, errorResponse, requiredString } from "@/lib/medusa/http"
 import { addStoreCartItem, canReorderVariant } from "@/lib/medusa/store"
@@ -10,7 +10,8 @@ export async function GET() {
   try {
     const token = await getCustomerToken()
     if (!token) return NextResponse.json({ message: "Inicia sesión para ver tus listas." }, { status: 401 })
-    return NextResponse.json(await getCustomerLists(token))
+    const [{ lists }, cart] = await Promise.all([getCustomerLists(token), getOrCreateCart().catch(() => null)])
+    return NextResponse.json({ lists: await enrichCustomerLists(lists, cart?.regionId ?? null) })
   } catch (error) {
     return errorResponse(error)
   }

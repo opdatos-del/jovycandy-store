@@ -39,11 +39,12 @@ Stripe está desactivado por defecto. Usa la configuración independiente de
 habitual de desarrollo descrito abajo. La matriz de pruebas separa las
 comprobaciones offline de las que requieren una cuenta Stripe.
 
-El sandbox rechaza por defecto las bases en `5432` y `55432`. Para probar
-pagos sobre la base de desarrollo hay que declarar
-`JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE=true`; esa opción crea colecciones,
-pagos y pedidos de prueba en la base compartida y solo se acepta en
-`DEPLOYMENT_ENV=development`.
+El sandbox rechaza siempre las bases en `5432` y `55432`. La antigua variable
+`JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE` ya no existe como permiso: si
+aparece con valor `true`, el arranque falla en lugar de aceptar la base
+compartida. Para probar pagos se usa un PostgreSQL de laboratorio aislado con
+puerto explícito (ver `91-POSTGRES-INTEGRACION-AISLADO.md` y
+`93-CAMPANA-COMERCIAL-LABORATORIO.md`).
 
 Si el build se arranca desde `apps/backend/.medusa/server`, el provider `file-local` busca
 `static/` relativo a ese directorio. Enlaza el directorio real para que imágenes y vídeos sigan

@@ -9,6 +9,16 @@ import {
 } from "@/lib/medusa/customer-session"
 import { loginCustomer, updateCustomerProfile } from "@/lib/medusa/customer"
 import { assertSameOrigin, errorResponse, optionalString, requiredString, ValidationError } from "@/lib/medusa/http"
+import { clientAddress, consume, resetLimit } from "@/lib/security/rate-limit"
+
+const ATTEMPT_WINDOW_MS = 10 * 60_000
+
+function tooManyAttempts(retryAfter: number) {
+  return NextResponse.json(
+    { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
+    { status: 429, headers: { "Retry-After": String(retryAfter) } },
+  )
+}
 
 export async function POST(request: Request) {
   try {
@@ -21,7 +31,17 @@ export async function POST(request: Request) {
     }
     if (password.length < 8) throw new ValidationError("La contraseña debe tener al menos 8 caracteres.")
 
+    const ip = clientAddress(request)
+    const accountKey = `account:login:${ip}:${email}`
+    const ipKey = `account:login-ip:${ip}`
+    const accountLimit = consume(accountKey, 10, ATTEMPT_WINDOW_MS)
+    const ipLimit = consume(ipKey, 40, ATTEMPT_WINDOW_MS)
+    if (!accountLimit.allowed || !ipLimit.allowed) {
+      return tooManyAttempts(Math.max(accountLimit.retryAfter, ipLimit.retryAfter))
+    }
+
     const token = await loginCustomer(email, password)
+    resetLimit(accountKey)
     await attachCartOnLogin(token)
     await setCustomerToken(token)
     const customer = await getCurrentCustomer()

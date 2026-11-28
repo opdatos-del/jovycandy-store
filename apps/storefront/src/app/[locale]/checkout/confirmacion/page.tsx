@@ -2,7 +2,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
+import { Card, StatusBadge, buttonClass } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
+import { orderDate, orderNumber, orderStatus } from "@/lib/commerce/order-status"
 import { getDictionary, isLocale } from "@/lib/i18n"
 import { readCompletedOrderCookie } from "@/lib/medusa/cart-session"
 
@@ -18,22 +20,20 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
   if (!isLocale(locale)) notFound()
   const dictionary = getDictionary(locale)
   const copy = dictionary.commerce
+  const spanish = locale === "es"
   const order = await readCompletedOrderCookie()
 
   if (!order) {
     return (
-      <main className="bg-[#fffaf0] pb-20 pt-28 sm:pt-32">
+      <main className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
         <div className="mx-auto grid max-w-xl place-items-center gap-5 px-4 py-24 text-center">
-          <h1 className="text-3xl font-black uppercase tracking-tight text-[#0d3b6e]">
-            {locale === "es" ? "No hay un pedido confirmado" : "No confirmed order"}
+          <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink">
+            {spanish ? "No hay un pedido confirmado" : "No confirmed order"}
           </h1>
-          <p className="text-sm leading-7 text-[#5b6f82]">{locale === "es"
+          <p className="text-sm leading-7 text-jovy-ink-soft">{spanish
             ? "No encontramos una confirmación reciente en esta sesión."
             : "We couldn't find a recent confirmation in this session."}</p>
-          <Link
-            href={`/${locale}/catalogo`}
-            className="inline-flex min-h-12 items-center rounded-full bg-[#0d3b6e] px-6 text-xs font-black uppercase tracking-[0.1em] text-white"
-          >
+          <Link href={`/${locale}/catalogo`} className={buttonClass("primary", "md")}>
             {copy.backToCatalog}
           </Link>
         </div>
@@ -41,80 +41,107 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
     )
   }
 
-  return (
-    <main className="bg-[#fffaf0] pb-20 pt-28 sm:pt-32">
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <div className="jovy-animate-in rounded-2xl border border-[#00afaa]/40 bg-white p-6 sm:p-8">
-          <span className="confirmation-check" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" width="34" height="34">
-              <path d="m5 12.5 4.2 4.2L19 6.5" />
-            </svg>
-          </span>
-          <h1 className="mt-2 text-3xl font-black uppercase tracking-tight text-[#0d3b6e] sm:text-4xl">
-            {copy.orderConfirmed}
-          </h1>
-          <p className="mt-3 text-sm leading-7 text-[#5b6f82]">{copy.confirmationLead}</p>
+  const status = orderStatus(order.status, locale)
+  const date = orderDate(order.createdAt, locale)
 
-          <dl className="mt-6 grid gap-3 border-y border-[#0d3b6e]/12 py-4 text-sm sm:grid-cols-2">
+  return (
+    <main className="bg-jovy-cream pb-20 pt-24 sm:pt-28">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <Card className="jovy-animate-in p-6 sm:p-8">
+          <div className="flex flex-wrap items-start gap-4">
+            <span className="confirmation-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" width="34" height="34">
+                <path d="m5 12.5 4.2 4.2L19 6.5" />
+              </svg>
+            </span>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink sm:text-4xl">
+                {copy.orderConfirmed}
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
+                {spanish
+                  ? "Guardamos tu pedido en JovyCandy. Este es el comprobante de la compra."
+                  : "We saved your order at JovyCandy. This is your purchase receipt."}
+              </p>
+            </div>
+          </div>
+
+          <dl className="mt-6 grid gap-4 rounded-xl border border-jovy-ink-line bg-white p-4 sm:grid-cols-3">
             <div>
-              <dt className="text-[0.62rem] font-black uppercase tracking-[0.1em] text-[#5b6f82]">
-                {copy.orderNumber}
-              </dt>
-              <dd className="mt-1 font-black">#{order.displayId ?? order.id}</dd>
+              <dt className="text-xs font-medium text-jovy-ink-soft">{copy.orderNumber}</dt>
+              <dd className="mt-1 text-base font-semibold text-jovy-ink">{orderNumber(order.displayId, order.id)}</dd>
             </div>
             <div>
-              <dt className="text-[0.62rem] font-black uppercase tracking-[0.1em] text-[#5b6f82]">
-                {copy.orderStatus}
-              </dt>
-              <dd className="mt-1 font-black">{order.status}</dd>
+              <dt className="text-xs font-medium text-jovy-ink-soft">{spanish ? "Fecha" : "Date"}</dt>
+              <dd className="mt-1 text-base font-semibold text-jovy-ink">{date ?? (spanish ? "No disponible" : "Unavailable")}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-jovy-ink-soft">{copy.orderStatus}</dt>
+              <dd className="mt-1">{status ? <StatusBadge tone={status.tone}>{status.label}</StatusBadge> : null}</dd>
             </div>
           </dl>
 
-          <h2 className="mt-6 text-sm font-black uppercase tracking-[0.12em] text-[#0d3b6e]">
-            {copy.orderSummary}
-          </h2>
+          <h2 className="mt-6 text-lg font-semibold text-jovy-ink">{copy.orderSummary}</h2>
           <ul className="mt-3 grid gap-3">
             {order.items.map((item, index) => (
-              <li key={`${item.title}-${index}`} className="flex justify-between gap-4 border-b border-[#0d3b6e]/10 pb-3 text-sm">
-                <span>
-                  {item.quantity} × {item.title}
-                  {item.variantTitle ? <span className="block text-xs text-[#5b6f82]">{item.variantTitle}</span> : null}
+              <li key={`${item.title}-${index}`} className="flex items-start justify-between gap-4 border-b border-jovy-ink-line pb-3">
+                <span className="flex min-w-0 items-start gap-3">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-jovy-ink-line bg-white">
+                    {item.thumbnail ? (
+                      <img src={item.thumbnail} alt="" width={48} height={48} loading="lazy" className="h-full w-full object-contain p-1" />
+                    ) : (
+                      <span aria-hidden="true" className="h-4 w-4 rounded-full bg-jovy-teal/20" />
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium leading-5 text-jovy-ink">{item.title}</span>
+                    {item.variantTitle ? <span className="block text-xs text-jovy-ink-soft">{item.variantTitle}</span> : null}
+                    <span className="block text-xs text-jovy-ink-soft">
+                      {spanish ? `Cantidad: ${item.quantity}` : `Quantity: ${item.quantity}`}
+                    </span>
+                  </span>
                 </span>
-                <span className="shrink-0 font-black">
-                  {formatMoney(item.total, order.currencyCode, locale)}
-                </span>
+                <span className="shrink-0 text-sm font-semibold text-jovy-ink">{formatMoney(item.total, order.currencyCode, locale)}</span>
               </li>
             ))}
           </ul>
-          <dl className="mt-4 grid gap-2 border-t border-[#0d3b6e]/12 pt-4 text-sm">
-            <div className="flex justify-between gap-4 text-[#5b6f82]">
+
+          <dl className="mt-4 grid gap-2 text-sm">
+            <div className="flex justify-between gap-4 text-jovy-ink-soft">
               <dt>{copy.subtotal}</dt>
               <dd>{formatMoney(order.subtotal, order.currencyCode, locale)}</dd>
             </div>
             {order.discountTotal ? (
-              <div className="flex justify-between gap-4 text-[#007f7b]">
+              <div className="flex justify-between gap-4 text-jovy-teal-deep">
                 <dt>{copy.discount}</dt>
                 <dd>-{formatMoney(order.discountTotal, order.currencyCode, locale)}</dd>
               </div>
             ) : null}
-            {order.shippingTotal ? (
-              <div className="flex justify-between gap-4 text-[#5b6f82]">
-                <dt>{copy.shipping}</dt>
-                <dd>{formatMoney(order.shippingTotal, order.currencyCode, locale)}</dd>
-              </div>
-            ) : null}
-            <div className="flex justify-between gap-4 border-t border-[#0d3b6e]/12 pt-2 text-base font-black">
-              <span>{copy.total}</span>
-              <span>{formatMoney(order.total, order.currencyCode, locale)}</span>
+            <div className="flex justify-between gap-4 text-jovy-ink-soft">
+              <dt>{copy.shipping}</dt>
+              <dd>{order.shippingTotal > 0 ? formatMoney(order.shippingTotal, order.currencyCode, locale) : (spanish ? "Gratis" : "Free")}</dd>
+            </div>
+            <div className="flex justify-between gap-4 border-t border-jovy-ink-line pt-3 text-lg font-semibold text-jovy-ink">
+              <dt>{copy.total}</dt>
+              <dd>{formatMoney(order.total, order.currencyCode, locale)}</dd>
             </div>
           </dl>
-          <Link
-            href={`/${locale}/catalogo`}
-            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-[#0d3b6e] px-6 text-xs font-black uppercase tracking-[0.1em] text-white"
-          >
-            {copy.backToCatalog}
-          </Link>
-        </div>
+
+          <p className="mt-4 text-xs leading-5 text-jovy-ink-soft">
+            {spanish
+              ? "Si el pago aparece como autorizado, todavía falta la captura. Puedes seguir el estado real en tu cuenta."
+              : "If the payment is shown as authorized, capture is still pending. You can follow the real status in your account."}
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href={`/${locale}/cuenta/pedidos`} className={buttonClass("primary", "md")}>
+              {spanish ? "Ver mis pedidos" : "View my orders"}
+            </Link>
+            <Link href={`/${locale}/catalogo`} className={buttonClass("secondary", "md")}>
+              {copy.backToCatalog}
+            </Link>
+          </div>
+        </Card>
       </div>
     </main>
   )

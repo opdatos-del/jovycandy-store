@@ -11,6 +11,23 @@
   --color-stone-500: #6f655d;
   --color-stone-600: #564d46;
   --color-stone-700: #433b35;
+
+  /* Identidad JovyCandy para comercio. Un solo lugar para color, radio y sombra. */
+  --color-jovy-ink: #0d3b6e;
+  --color-jovy-ink-soft: #5b6f82;
+  --color-jovy-ink-line: #dbe3ec;
+  --color-jovy-cream: #fffaf0;
+  --color-jovy-sand: #fffdf7;
+  --color-jovy-teal: #00afaa;
+  --color-jovy-teal-deep: #007f7b;
+  --color-jovy-teal-soft: #eafaf6;
+  --color-jovy-berry: #b4234a;
+  --color-jovy-danger: #b4234a;
+  --color-jovy-danger-soft: #fdeef2;
+  --radius-jovy: 14px;
+  --radius-jovy-lg: 20px;
+  --shadow-jovy-card: 0 1px 2px rgb(13 59 110 / 0.06), 0 12px 28px -18px rgb(13 59 110 / 0.35);
+  --shadow-jovy-float: 0 18px 40px -24px rgb(13 59 110 / 0.45);
 }
 
 @layer base {

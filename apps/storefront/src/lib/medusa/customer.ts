@@ -1,6 +1,6 @@
 import "server-only"
 
-import { StoreApiError } from "./store"
+import { StoreApiError, getCommerceProduct } from "./store"
 import {
   MEDUSA_BACKEND_URL as BACKEND,
   MEDUSA_PUBLISHABLE_API_KEY as PUBLISHABLE_KEY,
@@ -59,6 +59,30 @@ export type CustomerAddress = {
   is_default_shipping?: boolean
 }
 
+export type CustomerOrderItem = {
+  id: string
+  title: string
+  variantTitle: string | null
+  variantId: string | null
+  productId: string | null
+  quantity: number
+  unitPrice: number
+  total: number
+  thumbnail: string | null
+}
+
+export type CustomerOrderAddress = {
+  first_name: string | null
+  last_name: string | null
+  address_1: string | null
+  address_2: string | null
+  city: string | null
+  province: string | null
+  postal_code: string | null
+  country_code: string | null
+  phone: string | null
+}
+
 export type CustomerOrder = {
   id: string
   displayId: number | null
@@ -68,14 +92,12 @@ export type CustomerOrder = {
   createdAt: string | null
   paymentStatus: string | null
   fulfillmentStatus: string | null
-  items: Array<{
-    id: string
-    title: string
-    variantTitle: string | null
-    variantId: string | null
-    productId: string | null
-    quantity: number
-  }>
+  email: string | null
+  subtotal: number
+  shippingTotal: number
+  discountTotal: number
+  shippingAddress: CustomerOrderAddress | null
+  items: CustomerOrderItem[]
 }
 
 type RawCustomer = {
@@ -154,8 +176,14 @@ export async function listCustomerOrders(
     total?: number | null
     currency_code?: string | null
     created_at?: string | null
+    email?: string | null
+    subtotal?: number | null
+    item_subtotal?: number | null
+    shipping_total?: number | null
+    discount_total?: number | null
     payment_status?: string | null
     fulfillment_status?: string | null
+    shipping_address?: CustomerOrderAddress | null
     items?: Array<{
       id?: string
       title?: string
@@ -164,36 +192,59 @@ export async function listCustomerOrders(
       variant_id?: string | null
       product_id?: string | null
       quantity?: number
+      unit_price?: number | null
+      total?: number | null
+      thumbnail?: string | null
     }> | null
   }
   const search = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
     order: "-created_at",
-    fields: "+*items,+payment_status,+fulfillment_status",
+    fields: [
+      "+*items",
+      "+payment_status",
+      "+fulfillment_status",
+      "+email",
+      "+item_subtotal",
+      "+shipping_total",
+      "+discount_total",
+      "+shipping_address.*",
+    ].join(","),
     ...(id ? { id } : {}),
   })
   const payload = await request<{ orders?: RawOrder[]; count?: number }>(`/store/orders?${search}`, { token })
   const orders = (payload.orders ?? [])
     .filter((order): order is RawOrder & { id: string } => Boolean(order.id))
-    .map((order) => ({
-      id: order.id,
-      displayId: order.display_id ?? null,
-      status: order.status ?? "pending",
-      total: order.total ?? 0,
-      currencyCode: order.currency_code ?? "mxn",
-      createdAt: order.created_at ?? null,
-      paymentStatus: order.payment_status ?? null,
-      fulfillmentStatus: order.fulfillment_status ?? null,
-      items: (order.items ?? []).flatMap((item) => item.id ? [{
+    .map((order) => {
+      const items = (order.items ?? []).flatMap((item) => item.id ? [{
         id: item.id,
         title: item.product_title ?? item.title ?? "",
         variantTitle: item.variant_title ?? null,
         variantId: item.variant_id ?? null,
         productId: item.product_id ?? null,
         quantity: item.quantity ?? 0,
-      }] : []),
-    }))
+        unitPrice: item.unit_price ?? 0,
+        total: item.total ?? 0,
+        thumbnail: item.thumbnail ?? null,
+      }] : [])
+      return {
+        id: order.id,
+        displayId: order.display_id ?? null,
+        status: order.status ?? "pending",
+        total: order.total ?? 0,
+        currencyCode: order.currency_code ?? "mxn",
+        createdAt: order.created_at ?? null,
+        paymentStatus: order.payment_status ?? null,
+        fulfillmentStatus: order.fulfillment_status ?? null,
+        email: order.email ?? null,
+        subtotal: order.item_subtotal ?? order.subtotal ?? items.reduce((sum, item) => sum + item.total, 0),
+        shippingTotal: order.shipping_total ?? 0,
+        discountTotal: order.discount_total ?? 0,
+        shippingAddress: order.shipping_address ?? null,
+        items,
+      }
+    })
   return { orders, count: payload.count ?? orders.length, offset, limit }
 }
 
@@ -247,18 +298,75 @@ export async function deleteCustomerAddress(token: string, id: string) {
   await request(`/store/customers/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE", token })
 }
 
+export type CustomerListVariant = {
+  id: string
+  title: string
+  product: { id: string; title: string; handle: string }
+  price?: number | null
+  originalPrice?: number | null
+  currencyCode?: string | null
+  available?: boolean
+  thumbnail?: string | null
+}
+
 export type CustomerList = {
   id: string
   name: string | null
   items: Array<{
     id: string
-    variant: { id: string; title: string; product: { id: string; title: string; handle: string } } | null
+    variant: CustomerListVariant | null
   }>
+}
+
+/**
+ * Completa cada lista con precio y disponibilidad vigentes del catálogo.
+ *
+ * La lista guarda solo el vínculo a la presentación; el precio nunca se
+ * almacena ahí. Se consulta el producto en el momento de mostrar la lista, en
+ * la región del carrito, para no duplicar datos comerciales.
+ */
+export async function enrichCustomerLists(
+  lists: CustomerList[],
+  regionId: string | null,
+): Promise<CustomerList[]> {
+  const handles = [...new Set(
+    lists.flatMap((list) => list.items.map((item) => item.variant?.product.handle))
+      .filter((handle): handle is string => Boolean(handle)),
+  )]
+  const products = new Map<string, Awaited<ReturnType<typeof getCommerceProduct>>>()
+  for (let index = 0; index < handles.length; index += 6) {
+    const batch = handles.slice(index, index + 6)
+    const loaded = await Promise.all(batch.map((handle) =>
+      getCommerceProduct(handle, regionId ?? "").catch(() => null)))
+    batch.forEach((handle, position) => products.set(handle, loaded[position]))
+  }
+
+  return lists.map((list) => ({
+    ...list,
+    items: list.items.map((item) => {
+      const variant = item.variant
+      const product = variant ? products.get(variant.product.handle) : null
+      const match = product?.variants.find((entry) => entry.id === variant?.id)
+      return {
+        ...item,
+        variant: variant && match ? {
+          ...variant,
+          price: match.price,
+          originalPrice: match.originalPrice,
+          currencyCode: match.currencyCode,
+          available: match.price !== null &&
+            (!match.manageInventory || match.allowBackorder || (match.inventoryQuantity ?? 0) > 0),
+          thumbnail: product?.thumbnail ?? null,
+        } : variant,
+      }
+    }),
+  }))
 }
 
 export type CustomerNotice = {
   id: string
   kind: "order_placed" | "order_canceled"
+  order_id: string | null
   created_at: string
   read_at: string | null
 }

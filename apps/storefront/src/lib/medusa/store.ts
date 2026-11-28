@@ -450,6 +450,18 @@ type RawPromotion = {
   is_automatic?: boolean | null
 }
 
+/**
+ * Subtotal de mercancía, sin envío.
+ *
+ * En Medusa v2 `subtotal` es `item_subtotal + shipping_subtotal`. Mostrarlo tal
+ * cual en el checkout produce un desglose que no suma (subtotal 144 + envío 99
+ * con total 144). Se prefiere `item_subtotal` cuando la respuesta lo incluye.
+ */
+function cartItemSubtotal(raw: { item_subtotal?: number | null; subtotal?: number | null }) {
+  if (typeof raw.item_subtotal === "number") return raw.item_subtotal
+  return raw.subtotal ?? 0
+}
+
 type RawCart = {
   id?: string
   region_id?: string | null
@@ -459,6 +471,7 @@ type RawCart = {
   shipping_address?: Partial<StoreAddressFields> | null
   items?: RawLineItem[] | null
   subtotal?: number | null
+  item_subtotal?: number | null
   shipping_total?: number | null
   tax_total?: number | null
   discount_total?: number | null
@@ -518,7 +531,10 @@ export function normalizeCart(raw: RawCart): StoreCart | null {
     email: raw.email ?? null,
     items,
     itemCount: items.reduce((count, item) => count + item.quantity, 0),
-    subtotal: raw.subtotal ?? 0,
+    // Medusa define `subtotal` como item_subtotal + shipping_subtotal; el
+    // resumen del comprador necesita solo la mercancía para que el desglose
+    // «subtotal + envío = total» cuadre.
+    subtotal: cartItemSubtotal(raw),
     shippingTotal: raw.shipping_total ?? 0,
     taxTotal: raw.tax_total ?? 0,
     discountTotal: raw.discount_total ?? 0,
@@ -881,6 +897,7 @@ type RawOrder = {
   email?: string | null
   currency_code?: string | null
   subtotal?: number | null
+  item_subtotal?: number | null
   shipping_total?: number | null
   discount_total?: number | null
   total?: number | null
@@ -903,7 +920,7 @@ export function normalizeOrder(raw: RawOrder): CompletedOrder | null {
     displayId: raw.display_id ?? null,
     email: raw.email ?? null,
     currencyCode: raw.currency_code ?? "mxn",
-    subtotal: raw.subtotal ?? 0,
+    subtotal: cartItemSubtotal(raw),
     shippingTotal: raw.shipping_total ?? 0,
     discountTotal: raw.discount_total ?? 0,
     total: raw.total ?? 0,

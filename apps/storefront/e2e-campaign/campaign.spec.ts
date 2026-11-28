@@ -88,8 +88,10 @@ async function waitForHydratedButton(page: Page, label: string) {
 
 async function applyCoupon(page: Page, code: string) {
   const main = page.locator("main")
-  await main.getByLabel("Cupón").fill(code)
-  await main.getByRole("button", { name: "Aplicar" }).click()
+  // En checkout conviven el resumen móvil y el lateral; el lateral es el
+  // último del DOM y el visible en escritorio.
+  await main.getByLabel("Cupón").last().fill(code)
+  await main.getByRole("button", { name: "Aplicar" }).last().click()
 }
 
 test.describe.serial("campaña comercial en laboratorio aislado", () => {
@@ -434,7 +436,7 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     await addressSaved
     await main.getByRole("radio").first().check()
     await main.getByRole("button", { name: "Continuar al pago" }).click()
-    await main.getByRole("button", { name: "Revisar pedido" }).click()
+    await expect(main.getByRole("heading", { name: "Pago y revisión final" })).toBeVisible()
 
     const expectedTotal = SALE_AMOUNT - FIXED_AMOUNT + 99
     await expect(cartSummary(page).locator("dd").last()).toContainText(money(expectedTotal))
@@ -511,7 +513,7 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     await main.getByRole("button", { name: "Continuar al envío" }).click()
     await main.getByRole("radio").first().check()
     await main.getByRole("button", { name: "Continuar al pago" }).click()
-    await main.getByRole("button", { name: "Revisar pedido" }).click()
+    await expect(main.getByRole("heading", { name: "Pago y revisión final" })).toBeVisible()
     const result = page.waitForResponse((response) => response.url().endsWith("/api/checkout/complete"))
     await main.getByRole("button", { name: "Confirmar pedido" }).click()
     const completed = await result
@@ -521,12 +523,29 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
 
     await page.goto("/es/cuenta")
     await expect(page.getByText("Hola, Cliente")).toBeVisible()
-    await expect(page.getByText("Envío predeterminado")).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Tu último pedido" })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+
+    await page.goto("/es/cuenta/pedidos")
+    await expect(page.getByText("Ver detalle", { exact: true })).toBeVisible()
     await page.getByText("Ver detalle", { exact: true }).click()
     await expect(page.getByText(PRODUCT_TITLE, { exact: false }).first()).toBeVisible()
+    const reorder = page.waitForResponse((response) =>
+      response.request().method() === "POST" && response.url().endsWith(`/api/account/orders/${orderId}`))
     await page.getByRole("button", { name: "Volver a comprar" }).click()
-    await expect(page.getByText("Unidades agregadas: 1")).toBeVisible()
+    expect((await reorder).ok()).toBeTruthy()
+
+    await page.goto("/es/cuenta/direcciones")
+    await expect(page.getByText("Predeterminada").first()).toBeVisible()
+    await expect(page.getByText("Av. Privada 25", { exact: false }).first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+
+    await page.goto("/es/cuenta/listas")
+    await expect(page.getByText("Para la fiesta").first()).toBeVisible()
+    await expect(page.getByText("Mis favoritos").first()).toBeVisible()
+
+    await page.goto("/es/cuenta/notificaciones")
+    await expect(page.getByText("Pedido confirmado").first()).toBeVisible()
 
     const notices = "/api/account/notices"
     await expect.poll(async () => (await (await page.request.get(notices)).json()).notices?.length).toBe(1)

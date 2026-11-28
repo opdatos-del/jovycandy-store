@@ -27,10 +27,10 @@ export function SaveToList({ locale, variantId }: { locale: Locale; variantId: s
     }).catch(() => setMessage(spanish ? "No se pudieron cargar tus listas." : "We couldn't load your lists."))
       .finally(() => setBusy(false))
   }}>
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-[#0d3b6e] underline">
+    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-jovy-ink underline underline-offset-4">
       {spanish ? "Guardar en una lista" : "Save to a list"}
     </summary>
-    {guest ? <Link href={`/${locale}/cuenta`} className="text-sm text-[#0d3b6e] underline">
+    {guest ? <Link href={`/${locale}/cuenta`} className="text-sm text-jovy-ink underline underline-offset-4">
       {spanish ? "Inicia sesión para guardar esta presentación" : "Sign in to save this variant"}
     </Link> : null}
     {lists ? <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
@@ -45,15 +45,18 @@ export function SaveToList({ locale, variantId }: { locale: Locale; variantId: s
         .catch(() => setMessage(spanish ? "No se pudo guardar la presentación." : "We couldn't save this variant."))
         .finally(() => setBusy(false))
     }}>
-      <label className="grid gap-1 text-xs font-bold text-[#0d3b6e]">{spanish ? "Lista" : "List"}
-        <select name="list" className="min-h-11 max-w-52 rounded-lg border border-[#0d3b6e]/30 bg-white px-2 text-base">
+      <label className="grid gap-1 text-sm font-semibold text-jovy-ink">{spanish ? "Lista" : "List"}
+        <select name="list" className="min-h-11 max-w-52 rounded-xl border border-jovy-ink-line bg-white px-2 text-base">
           {lists.map((list) => <option key={list.id} value={list.id}>{list.name ?? (spanish ? "Mis favoritos" : "My favorites")}</option>)}
         </select>
       </label>
-      <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-[#0d3b6e] px-4 text-sm font-bold text-white disabled:opacity-50">
+      <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-jovy-ink px-4 text-sm font-semibold text-white disabled:opacity-50">
         {spanish ? "Guardar" : "Save"}
       </button>
+      <Link href={`/${locale}/cuenta/listas`} className="min-h-11 py-3 text-sm font-medium text-jovy-ink underline underline-offset-4">
+        {spanish ? "Ver mis listas" : "View my lists"}
+      </Link>
     </form> : null}
-    <p role="status" className="text-sm text-[#5b6f82]">{busy ? (spanish ? "Cargando…" : "Loading…") : message}</p>
+    <p role="status" className="text-sm text-jovy-ink-soft">{busy ? (spanish ? "Cargando…" : "Loading…") : message}</p>
   </details>
 }

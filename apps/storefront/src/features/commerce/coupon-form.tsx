@@ -58,7 +58,7 @@ export function CouponForm({ dictionary, compact = false }: CouponFormProps) {
   return (
     <div className={compact ? "grid gap-2" : "grid gap-3"}>
       <form onSubmit={submit} className="grid gap-2">
-        <label className="grid gap-1.5 text-[0.68rem] font-black uppercase tracking-[0.08em] text-[#0d3b6e]">
+        <label className="grid gap-1.5 text-sm font-semibold text-jovy-ink">
           {copy.coupon}
           <span className="flex gap-2">
             <input
@@ -67,12 +67,12 @@ export function CouponForm({ dictionary, compact = false }: CouponFormProps) {
               placeholder={copy.couponPlaceholder}
               autoComplete="off"
               maxLength={64}
-              className="min-h-10 min-w-0 flex-1 rounded-lg border border-[#0d3b6e]/20 bg-white px-3 text-sm font-normal normal-case tracking-normal outline-none focus:border-[#007f7b] focus:ring-2 focus:ring-[#007f7b]/30"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-jovy-ink-line bg-white px-3 text-base outline-none focus:border-jovy-teal-deep focus:ring-2 focus:ring-jovy-teal-deep/25"
             />
             <button
               type="submit"
               disabled={mutating || !code.trim()}
-              className="inline-flex min-h-10 shrink-0 items-center rounded-lg bg-[#0d3b6e] px-4 text-[0.65rem] font-black uppercase tracking-[0.08em] text-white disabled:opacity-50"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-jovy-ink px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
               {copy.applyCoupon}
             </button>
@@ -85,17 +85,17 @@ export function CouponForm({ dictionary, compact = false }: CouponFormProps) {
           {applied.map((promotion) => (
             <li
               key={promotion.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-[#00afaa]/40 bg-[#eafaf6] px-3 py-2 text-xs text-[#075a49]"
+              className="flex items-center justify-between gap-3 rounded-xl border border-jovy-teal/40 bg-jovy-teal-soft px-3 py-2 text-xs text-jovy-teal-deep"
             >
-              <span className="font-black tracking-wide">{promotion.code}</span>
+              <span className="font-semibold tracking-wide">{promotion.code}</span>
               {promotion.isAutomatic ? (
-                <span className="text-[0.6rem] uppercase tracking-[0.08em]">{copy.discount}</span>
+                <span className="text-xs">{copy.discount}</span>
               ) : (
                 <button
                   type="button"
                   disabled={mutating}
                   onClick={() => void remove(promotion.code)}
-                  className="text-[0.6rem] font-bold uppercase tracking-[0.08em] underline underline-offset-2 disabled:opacity-50"
+                  className="text-xs font-semibold underline underline-offset-2 disabled:opacity-50"
                 >
                   {copy.removeCoupon}
                 </button>

@@ -74,18 +74,20 @@ describe("Stripe sandbox registration", () => {
       .toThrow(/^Stripe sandbox exige PostgreSQL local aislado/)
   })
 
-  it("permits the shared dev database only with the explicit opt-in", () => {
-    expect(stripeSandboxModule({
-      ...environment,
-      DATABASE_URL: "postgresql://127.0.0.1:5432/lab_fixture",
-      JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE: "true",
-    }, "development")).toMatchObject({ options: { providers: [{ id: "stripe" }] } })
-    expect(() => stripeSandboxModule({
-      ...environment,
-      DATABASE_URL: "postgresql://127.0.0.1:5432/lab_fixture",
-      JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE: "true",
-    }, "production")).toThrow(/entorno local/)
-  })
+  it.each(["5432", "55432"])(
+    "rejects the shared development database on port %s even with the retired opt-in",
+    (port) => {
+      expect(() => stripeSandboxModule({
+        ...environment,
+        DATABASE_URL: `postgresql://127.0.0.1:${port}/lab_fixture`,
+        JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE: "true",
+      }, "development")).toThrow(/ALLOW_SHARED_DATABASE está retirado/)
+      expect(() => stripeSandboxModule({
+        ...environment,
+        DATABASE_URL: `postgresql://127.0.0.1:${port}/lab_fixture`,
+      }, "development")).toThrow(/^Stripe sandbox exige PostgreSQL local aislado/)
+    },
+  )
 })
 
 describe("installed Stripe provider webhook contract (offline)", () => {

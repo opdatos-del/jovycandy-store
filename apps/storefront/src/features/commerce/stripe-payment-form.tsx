@@ -17,7 +17,58 @@ type Props = {
   onBusy: (busy: boolean) => void
 }
 
-const buttonClass = "min-h-12 rounded-full bg-[#0d3b6e] px-6 text-sm font-black text-white disabled:opacity-50"
+/**
+ * Integración visual de Stripe con la marca JovyCandy.
+ *
+ * La personalización usa únicamente la Appearance API oficial. Los campos
+ * internos del Payment Element no se estilan con CSS externo: Stripe controla
+ * su DOM y su accesibilidad.
+ */
+const appearance = {
+  theme: "stripe" as const,
+  variables: {
+    colorPrimary: "#0d3b6e",
+    colorBackground: "#ffffff",
+    colorText: "#12263f",
+    colorTextSecondary: "#5b6f82",
+    colorDanger: "#b4234a",
+    fontFamily: '"Arial Narrow", Arial, Helvetica, sans-serif',
+    fontSizeBase: "16px",
+    borderRadius: "12px",
+    spacingUnit: "4px",
+  },
+  rules: {
+    ".Input": {
+      border: "1px solid #dbe3ec",
+      boxShadow: "none",
+      padding: "12px 14px",
+    },
+    ".Input:focus": {
+      border: "1px solid #007f7b",
+      boxShadow: "0 0 0 3px rgba(0, 175, 170, 0.18)",
+    },
+    ".Label": {
+      color: "#0d3b6e",
+      fontWeight: "600",
+    },
+    ".Tab": {
+      border: "1px solid #dbe3ec",
+      boxShadow: "none",
+    },
+    ".Tab--selected": {
+      border: "1px solid #007f7b",
+      backgroundColor: "#eafaf6",
+      color: "#0d3b6e",
+    },
+    ".Tab:hover": {
+      color: "#0d3b6e",
+    },
+    ".Block": {
+      border: "1px solid #dbe3ec",
+      backgroundColor: "#fffdf7",
+    },
+  },
+}
 
 export function StripePaymentForm(props: Props) {
   const [stripe] = useState(() => loadStripe(props.payment.publishableKey))
@@ -25,7 +76,7 @@ export function StripePaymentForm(props: Props) {
     <Elements stripe={stripe} options={{
       clientSecret: props.payment.clientSecret,
       locale: props.locale,
-      appearance: { variables: { colorPrimary: "#0d3b6e", borderRadius: "8px" } },
+      appearance,
     }}>
       <PaymentForm {...props} />
     </Elements>
@@ -91,12 +142,29 @@ function PaymentForm({ locale, total, email, beforeConfirm, verifyOrder, onBusy 
     <form aria-label={spanish ? "Pago seguro con Stripe" : "Secure Stripe payment"}
       method="post" onSubmit={submit} className="grid gap-4" aria-busy={busy}>
       {!verifyOnly ? (
-        <PaymentElement options={{ defaultValues: { billingDetails: { email } } }} onReady={() => setReady(true)} onLoadError={() => {
-          setError(spanish ? "No se pudo cargar Stripe. Recarga la página e intenta de nuevo." : "Stripe could not load. Reload the page and try again.")
-        }} />
+        <div className="rounded-xl border border-jovy-ink-line bg-white p-1">
+          <PaymentElement
+            options={{
+              defaultValues: { billingDetails: { email } },
+              layout: "tabs",
+            }}
+            onReady={() => setReady(true)}
+            onLoadError={() => {
+              setError(spanish ? "No se pudo cargar Stripe. Recarga la página e intenta de nuevo." : "Stripe could not load. Reload the page and try again.")
+            }}
+          />
+        </div>
       ) : null}
-      <p aria-live="polite" className="text-sm text-red-700">{error}</p>
-      <button type="submit" className={buttonClass} disabled={busy || (!verifyOnly && (!ready || !stripe))}>
+      <p aria-live="polite" className="min-h-0 text-sm text-jovy-danger">{error}</p>
+      <button
+        type="submit"
+        disabled={busy || (!verifyOnly && (!ready || !stripe))}
+        className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-jovy-ink px-6 text-base font-semibold text-white transition-colors hover:bg-jovy-ink/90 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="4" y="10" width="16" height="11" rx="2.5" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
         {busy ? (spanish ? "Verificando…" : "Checking…") : verifyOnly
           ? (spanish ? "Consultar estado del pedido" : "Check order status")
           : (spanish ? `Pagar ${total}` : `Pay ${total}`)}

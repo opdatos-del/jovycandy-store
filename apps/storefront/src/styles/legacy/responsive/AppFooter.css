@@ -475,3 +475,18 @@
   }
 }
 
+
+/* Pie compacto del embudo: sin muro social, solo navegación y legales. */
+.app-footer-compact {
+  padding-top: 1.75rem;
+  padding-bottom: 1.25rem;
+}
+
+.app-footer-compact .app-footer-nav {
+  margin-bottom: 1rem;
+}
+
+.app-footer-compact .app-footer-bottom {
+  margin-top: 1rem;
+  padding-top: 1rem;
+}

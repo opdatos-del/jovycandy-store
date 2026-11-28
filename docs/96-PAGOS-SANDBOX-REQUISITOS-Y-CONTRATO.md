@@ -58,7 +58,7 @@ punta: **PENDIENTE**. Sin webhooks remotos ni cobros reales.
    | Backend | `STRIPE_API_KEY` | `sk_test_` o `rk_test_` con permisos del sandbox |
    | Backend | `STRIPE_WEBHOOK_SECRET` | Firma `whsec_` del listener de **esa** CLI |
    | Backend | `STRIPE_PAYMENT_METHOD_CONFIGURATION` | ID `pmc_` opcional de la configuración del sandbox |
-   | Backend | `JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE` | `true` solo si aceptas crear pedidos de prueba en la base de desarrollo; por defecto el sandbox exige base aislada |
+   | Backend | `JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE` | **Retirado.** Cualquier valor distinto de vacío hace fallar el arranque; el sandbox exige base aislada |
    | Storefront | `MEDUSA_BACKEND_URL` | URL loopback del Medusa de laboratorio |
    | Storefront | `STRIPE_PUBLISHABLE_KEY` | `pk_test_` del mismo sandbox |
    | Storefront | `JOVY_COMMERCE_SECRET` | Secreto aleatorio único de al menos 32 caracteres para firmar la confirmación |

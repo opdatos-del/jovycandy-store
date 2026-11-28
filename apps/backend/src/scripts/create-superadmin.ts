@@ -1,14 +1,19 @@
 /**
  * Crea o repara una cuenta de administrador con rol Superadministrador.
  *
- * Solo laboratorio local (nunca `production`):
+ * Solo laboratorio local (nunca `production`), con confirmación explícita:
  *
  *   pnpm --dir apps/backend superadmin:create -- \
+ *     --confirm=local-lab \
  *     --email=admin@jovy.test --password="una-contraseña-larga" \
  *     --first-name=Admin --last-name=Jovy
  *
- * - Si la identidad `emailpass` no existe, la registra.
- * - Si ya existe, actualiza su contraseña cuando se proporciona `--password`.
+ * Salvaguardas deliberadas para que no sirva como elevación genérica:
+ * - Exige `--confirm=local-lab`; sin esa marca el script no hace nada.
+ * - Solo corre con `NODE_ENV` distinto de `production` y `DEPLOYMENT_ENV`
+ *   vacío o `development`.
+ * - Una identidad existente no cambia de contraseña salvo que se pase
+ *   `--rotate-password` de forma explícita.
  * - Reutiliza o crea el usuario y enlaza la identidad con `app_metadata.user_id`.
  * - Garantiza los roles del sistema y asigna `superadmin` con el servicio de
  *   autorización. No imprime ni registra contraseñas.
@@ -20,11 +25,16 @@ import type JovyAuthzModuleService from "@jovy/modules/jovy-authz/service"
 
 const MIN_PASSWORD_LENGTH = 16
 const SUPERADMIN_CODE = "superadmin"
+const CONFIRMATION = "local-lab"
 
 function readFlag(args: string[], name: string) {
   const prefix = `--${name}=`
   const match = args.find((arg) => arg.startsWith(prefix))
   return match ? match.slice(prefix.length).trim() : ""
+}
+
+function hasFlag(args: string[], name: string) {
+  return args.some((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`))
 }
 
 function assertLocalOnly() {
@@ -38,9 +48,20 @@ function assertLocalOnly() {
   }
 }
 
+function assertConfirmed(args: string[]) {
+  if (readFlag(args, "confirm") !== CONFIRMATION) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      `Falta la confirmación explícita. Ejecuta con --confirm=${CONFIRMATION} solo en un laboratorio local propio.`,
+    )
+  }
+}
+
 export default async function createSuperadmin({ container, args }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   assertLocalOnly()
+  assertConfirmed(args)
+  const rotatePassword = hasFlag(args, "rotate-password")
 
   const email = (readFlag(args, "email") || process.env.JOVY_SUPERADMIN_EMAIL?.trim() || "").toLowerCase()
   const password = readFlag(args, "password") || process.env.JOVY_SUPERADMIN_PASSWORD?.trim() || ""
@@ -64,10 +85,18 @@ export default async function createSuperadmin({ container, args }: ExecArgs) {
   let identityId = identity.authIdentity?.id
 
   if (!identityId) {
-    // La identidad ya existe: se repara la contraseña y se recupera su id.
+    // La identidad ya existe. Solo se repara su contraseña cuando el operador
+    // pide la rotación; de lo contrario el script no puede apropiarse de una
+    // cuenta ajena por conocer su correo.
     const login = await auth.authenticate("emailpass", { body: { email, password } })
     identityId = login.authIdentity?.id
     if (!identityId) {
+      if (!rotatePassword) {
+        throw new MedusaError(
+          MedusaError.Types.NOT_ALLOWED,
+          "La identidad ya existe y la contraseña no coincide. Añade --rotate-password para cambiarla de forma explícita.",
+        )
+      }
       const updated = await auth.updateProvider("emailpass", { entity_id: email, password })
       const retried = await auth.authenticate("emailpass", { body: { email, password } })
       identityId = retried.authIdentity?.id
