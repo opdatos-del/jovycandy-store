@@ -376,7 +376,7 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     await addProduct(page)
     await page.goto("/es/checkout")
     const main = page.locator("main")
-    await expect(page.getByRole("button", { name: /Abrir carrito \(1\)/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Abrir carrito: 1 producto/ })).toBeVisible()
 
     await main.getByLabel("Correo electrónico").fill("campaign-e2e@example.test")
     await main.getByLabel("Teléfono").fill("3312345678")
@@ -415,7 +415,7 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     await applyCoupon(page, "E2EFIJO")
     await page.goto("/es/checkout")
     const main = page.locator("main")
-    await expect(page.getByRole("button", { name: /Abrir carrito \(1\)/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Abrir carrito: 1 producto/ })).toBeVisible()
 
     await main.getByLabel("Correo electrónico").fill("campaign-order@example.test")
     await main.getByLabel("Teléfono").fill("3312345678")

@@ -253,7 +253,7 @@ async function start() {
   log(`Producto: ${marker.product.handle}`)
   log(`Stripe sandbox: ${state.stripeSandbox} · checkout manual de laboratorio: ${state.manualCheckout}`)
   log(`Logs: ${root}`)
-  process.exit(0)
+  process.exitCode = 0
 }
 
 async function launchServices(state, databaseEnvironment, corsUrls, publishableKey) {

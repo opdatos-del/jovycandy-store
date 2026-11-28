@@ -4,8 +4,7 @@ import { formatMoney } from "@/lib/commerce/format"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { StoreCart } from "@/lib/medusa/store"
 
-import { CouponForm } from "./coupon-form"
-import { useCommerce } from "./cart-provider"
+import { CartTotals } from "./cart-totals"
 
 /**
  * Resumen del pedido del checkout. Solo pinta lo que Medusa devolvió: no
@@ -24,7 +23,6 @@ export function CheckoutSummary({
   disabled?: boolean
 }) {
   const copy = dictionary.commerce
-  const { mutating } = useCommerce()
   const spanish = locale === "es"
 
   return (
@@ -57,36 +55,10 @@ export function CheckoutSummary({
         ))}
       </ul>
 
-      <fieldset disabled={disabled || mutating} className="border-t border-jovy-ink-line pt-4">
-        <CouponForm dictionary={dictionary} compact />
-      </fieldset>
+      <div className="border-t border-jovy-ink-line pt-4">
+        <CartTotals cart={cart} dictionary={dictionary} locale={locale} disabled={disabled} />
+      </div>
 
-      <dl className="grid gap-2 border-t border-jovy-ink-line pt-4 text-sm">
-        <div className="flex justify-between gap-4 text-jovy-ink-soft">
-          <dt>{copy.subtotal}</dt>
-          <dd>{formatMoney(cart.subtotal, cart.currencyCode, locale)}</dd>
-        </div>
-        {cart.discountTotal ? (
-          <div className="flex justify-between gap-4 text-jovy-teal-deep">
-            <dt>{copy.discount}</dt>
-            <dd>-{formatMoney(cart.discountTotal, cart.currencyCode, locale)}</dd>
-          </div>
-        ) : null}
-        <div className="flex justify-between gap-4 text-jovy-ink-soft">
-          <dt>{copy.shipping}</dt>
-          <dd>
-            {cart.shippingMethodId
-              ? (cart.shippingTotal > 0
-                  ? formatMoney(cart.shippingTotal, cart.currencyCode, locale)
-                  : (spanish ? "Gratis" : "Free"))
-              : (spanish ? "Por calcular" : "Calculated next")}
-          </dd>
-        </div>
-        <div className="mt-1 flex justify-between gap-4 border-t border-jovy-ink-line pt-3 text-base font-semibold text-jovy-ink">
-          <dt>{copy.total}</dt>
-          <dd>{formatMoney(cart.total, cart.currencyCode, locale)}</dd>
-        </div>
-      </dl>
       {!cart.shippingMethodId ? (
         <p className="text-xs leading-5 text-jovy-ink-soft">
           {spanish

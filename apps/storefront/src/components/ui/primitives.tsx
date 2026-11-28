@@ -228,14 +228,16 @@ export function EmptyState({
   title,
   description,
   action,
+  titleAs: Title = "p",
 }: {
   title: string
   description: string
   action?: ReactNode
+  titleAs?: "p" | "h1" | "h2"
 }) {
   return (
     <div className="grid justify-items-center gap-3 rounded-jovy border border-dashed border-jovy-ink-line bg-jovy-sand px-6 py-12 text-center">
-      <p className="text-lg font-semibold text-jovy-ink">{title}</p>
+      <Title className="text-lg font-semibold text-jovy-ink">{title}</Title>
       <p className="max-w-md text-sm leading-6 text-jovy-ink-soft">{description}</p>
       {action}
     </div>

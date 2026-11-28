@@ -2,7 +2,11 @@
 
 **Estado:** Fase 0 ejecutada · Fases 1–10 implementadas y probadas en laboratorio ·
 Stripe conectado pendiente de rotación de claves. Rama
-`feat/campaign-2-stabilization`, base `c822eeb`. Sin commits ni push.
+`feat/campaign-2-stabilization`, base publicada `2eadd1c`. Esta segunda
+pasada está sin commit ni push.
+
+**Segunda pasada:** carrito, drawer y auditoría de accesibilidad en
+[100-AUDITORIA-UX-INTEGRAL.md](100-AUDITORIA-UX-INTEGRAL.md).
 
 Este documento es operativo: registra qué se verificó, qué evidencia existe y en qué
 orden se implementará el rediseño. No sustituye a `71-UX-UI-ECOMMERCE.md`,

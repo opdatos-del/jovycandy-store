@@ -47,6 +47,9 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
 
   const otherLocale = locale === "es" ? "en" : "es"
   const otherPath = pathname.replace(/^\/(es|en)/, `/${otherLocale}`) || `/${otherLocale}`
+  const cartLabel = itemCount
+    ? `${dictionary.commerce.openCart}: ${itemCount} ${itemCount === 1 ? dictionary.commerce.item : dictionary.commerce.items}`
+    : dictionary.commerce.openCart
 
   const navLabel = (key: (typeof nav)[number]["key"]) =>
     key === "upcomingEvents"
@@ -94,7 +97,7 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
                     onClick={() => openDialog(item.action)}
                     className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-[0.62rem] font-bold uppercase tracking-[0.14em] shadow-sm transition xl:text-[0.66rem] ${
                       item.key === "upcomingEvents"
-                        ? "border border-[#ff5f6d] bg-white/70 text-[#e8465b] hover:bg-white"
+                        ? "border border-[#ff5f6d] bg-white/70 text-[#b4234a] hover:bg-white"
                         : "border border-[#0d3b6e]/15 bg-white/70 text-[#0d3b6e] hover:bg-white"
                     }`}
                   >
@@ -134,7 +137,7 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
-                aria-label={`${dictionary.commerce.openCart}${itemCount ? ` (${itemCount})` : ""}`}
+                aria-label={cartLabel}
                 className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/75 text-[#0d3b6e] shadow-sm transition hover:bg-white"
               >
                 <CartIcon className="h-5 w-5" />
@@ -166,7 +169,7 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              aria-label={`${dictionary.commerce.openCart}${itemCount ? ` (${itemCount})` : ""}`}
+              aria-label={cartLabel}
               className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/55 text-[#0d3b6e]"
             >
               <CartIcon className="h-5 w-5" />
