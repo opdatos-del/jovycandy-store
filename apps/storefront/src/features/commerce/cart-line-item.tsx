@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 
+import { StatusBadge } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { StoreCartItem } from "@/lib/medusa/store"
@@ -14,8 +15,9 @@ type Props = {
   disabled?: boolean
   pending?: boolean
   compact?: boolean
-  onQuantity: (itemId: string, quantity: number) => void
+  onStep: (itemId: string, delta: number) => void
   onRemove: (itemId: string) => void
+  onAdjust?: (itemId: string, quantity: number) => void
   onNavigate?: () => void
 }
 
@@ -31,13 +33,24 @@ export function CartLineItem({
   disabled = false,
   pending = false,
   compact = false,
-  onQuantity,
+  onStep,
   onRemove,
+  onAdjust,
   onNavigate,
 }: Props) {
   const productHref = item.productHandle
     ? `/${locale}/productos/${encodeURIComponent(item.productHandle)}`
     : null
+  const availability = item.availability
+  const availableQuantity = availability.availableQuantity
+  const limited = availability.status === "limited" && availableQuantity !== null
+  const stockMessage = availability.status === "out_of_stock"
+    ? copy.outOfStock
+    : availability.status === "unavailable"
+      ? copy.itemUnavailable
+      : availability.status === "not_checked"
+        ? copy.inventoryUnverified
+        : null
 
   return (
     <article
@@ -76,10 +89,44 @@ export function CartLineItem({
             {item.variantTitle ? (
               <p className="mt-0.5 text-xs text-jovy-ink-soft">{item.variantTitle}</p>
             ) : null}
+            {limited || stockMessage || availability.status === "backorder_allowed" ? (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {limited ? (
+                  <>
+                    <StatusBadge tone="warning">{availableQuantity === 1 ? copy.limitedStockOne : copy.limitedStock.replace("{{count}}", String(availableQuantity))}</StatusBadge>
+                    {onAdjust ? (
+                      <button
+                        type="button"
+                        onClick={() => onAdjust(item.id, availableQuantity ?? 1)}
+                        className="min-h-9 text-xs font-semibold text-jovy-ink underline underline-offset-4"
+                      >
+                        {copy.adjustToAvailable.replace("{{count}}", String(availableQuantity))}
+                      </button>
+                    ) : null}
+                  </>
+                ) : availability.status === "out_of_stock" || availability.status === "unavailable" ? (
+                  <>
+                    <StatusBadge tone="danger">{stockMessage}</StatusBadge>
+                    {productHref && availability.status === "out_of_stock" ? (
+                      <Link href={productHref} className="min-h-9 text-xs font-semibold text-jovy-ink underline underline-offset-4">
+                        {copy.seeAlternatives}
+                      </Link>
+                    ) : null}
+                  </>
+                ) : availability.status === "not_checked" ? (
+                  <StatusBadge tone="neutral">{stockMessage}</StatusBadge>
+                ) : (
+                  <StatusBadge tone="info">{copy.backorder}</StatusBadge>
+                )}
+              </div>
+            ) : null}
           </div>
-          <p className="shrink-0 text-sm font-semibold text-jovy-ink sm:text-base">
-            {formatMoney(item.total, currencyCode, locale)}
-          </p>
+          <div className="shrink-0 text-right">
+            <p className="text-sm font-semibold text-jovy-ink sm:text-base">
+              {formatMoney(item.total, currencyCode, locale)}
+            </p>
+            {pending ? <p className="mt-0.5 text-[0.68rem] text-jovy-ink-soft" role="status">{copy.updatingCart}</p> : null}
+          </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -87,8 +134,8 @@ export function CartLineItem({
             <button
               type="button"
               aria-label={`${copy.decrease}: ${item.productTitle}`}
-              disabled={disabled || pending || item.quantity <= 1}
-              onClick={() => onQuantity(item.id, item.quantity - 1)}
+              disabled={disabled || item.quantity <= 1}
+              onClick={() => onStep(item.id, -1)}
               className="grid h-11 w-11 place-items-center rounded-l-full text-lg text-jovy-ink transition hover:bg-jovy-sand disabled:opacity-40"
             >
               −
@@ -99,8 +146,8 @@ export function CartLineItem({
             <button
               type="button"
               aria-label={`${copy.increase}: ${item.productTitle}`}
-              disabled={disabled || pending || item.quantity >= 99}
-              onClick={() => onQuantity(item.id, item.quantity + 1)}
+              disabled={disabled || item.quantity >= 99}
+              onClick={() => onStep(item.id, 1)}
               className="grid h-11 w-11 place-items-center rounded-r-full text-lg text-jovy-ink transition hover:bg-jovy-sand disabled:opacity-40"
             >
               +
@@ -114,7 +161,7 @@ export function CartLineItem({
         <div className="mt-2 flex items-center justify-between gap-3">
           <button
             type="button"
-            disabled={disabled || pending}
+            disabled={disabled}
             onClick={() => onRemove(item.id)}
             className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-jovy-danger underline underline-offset-4 disabled:opacity-40"
           >

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useRef } from "react"
 
 import { Alert, EmptyState, buttonClass } from "@/components/ui/primitives"
+import { isAvailabilityBlocking } from "@/lib/commerce/cart-availability"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 import { useCommerce } from "./cart-provider"
@@ -12,11 +13,12 @@ import { CartTotals } from "./cart-totals"
 import { useToast } from "./toast-provider"
 
 export function CartDrawer({ locale, dictionary }: { locale: Locale; dictionary: Dictionary }) {
-  const { cart, open, setOpen, loading, mutating, pendingItemId, error, updateItem, removeItem } =
+  const { cart, open, setOpen, loading, syncing, syncingItemIds, lineErrors, clearLineError, error, updateItem, stepItem, removeItem } =
     useCommerce()
   const { notify } = useToast()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const copy = dictionary.commerce
+  const spanish = locale === "es"
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -35,6 +37,8 @@ export function CartDrawer({ locale, dictionary }: { locale: Locale; dictionary:
   }, [open])
 
   const close = () => setOpen(false)
+  const hasBlockingAvailability = Boolean(cart?.items.some((item) => isAvailabilityBlocking(item.availability)))
+  const checkoutDisabled = syncing || hasBlockingAvailability
 
   const remove = (itemId: string) => {
     void removeItem(itemId)
@@ -107,25 +111,41 @@ export function CartDrawer({ locale, dictionary }: { locale: Locale; dictionary:
                     locale={locale}
                     copy={copy}
                     compact
-                    disabled={mutating}
-                    pending={pendingItemId === item.id}
-                    onQuantity={(itemId, quantity) => { void updateItem(itemId, quantity).catch(() => undefined) }}
+                    disabled={false}
+                    pending={syncingItemIds.includes(item.id)}
+                    onStep={(itemId, delta) => { void stepItem(itemId, delta).catch(() => undefined) }}
                     onRemove={remove}
+                    onAdjust={(itemId, quantity) => { void updateItem(itemId, quantity).catch(() => undefined) }}
                     onNavigate={close}
                   />
+                  {lineErrors[item.id] ? (
+                    <div className="pb-3 pl-20">
+                      <p role="alert" className="text-xs font-medium text-jovy-danger">{lineErrors[item.id]}</p>
+                      <button type="button" onClick={() => clearLineError(item.id)} className="mt-1 min-h-8 text-xs text-jovy-ink-soft underline">
+                        {spanish ? "Descartar" : "Dismiss"}
+                      </button>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )}
           {error ? <Alert tone="error" className="mb-4">{error}</Alert> : null}
+          {hasBlockingAvailability ? <Alert tone="warning" className="mb-4">{copy.availabilityCheckoutBlocked}</Alert> : null}
         </div>
 
         {cart?.items.length ? (
           <footer className="border-t border-jovy-ink-line bg-jovy-sand px-5 py-4">
-            <CartTotals cart={cart} dictionary={dictionary} locale={locale} disabled={mutating} />
+            <CartTotals cart={cart} dictionary={dictionary} locale={locale} disabled={syncing} syncing={syncing} />
             <div className="mt-4 grid gap-2">
-              <Link href={`/${locale}/checkout`} onClick={close} className={buttonClass("primary", "md")}>
-                {copy.checkout}
+              <Link
+                href={`/${locale}/checkout`}
+                onClick={(event) => { if (checkoutDisabled) event.preventDefault(); else close() }}
+                aria-disabled={checkoutDisabled}
+                tabIndex={checkoutDisabled ? -1 : undefined}
+                className={`${buttonClass("primary", "md")} ${checkoutDisabled ? "pointer-events-none opacity-50" : ""}`}
+              >
+                {syncing ? copy.updatingCart : copy.checkout}
               </Link>
               <Link href={`/${locale}/carrito`} onClick={close} className={buttonClass("secondary", "md")}>
                 {copy.viewCart}

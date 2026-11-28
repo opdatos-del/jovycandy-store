@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect } from "react"
 
 import { Alert, Card, EmptyState, Skeleton, buttonClass } from "@/components/ui/primitives"
+import { isAvailabilityBlocking } from "@/lib/commerce/cart-availability"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 import { useCommerce } from "./cart-provider"
@@ -13,7 +14,7 @@ import { useToast } from "./toast-provider"
 
 export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: Dictionary }) {
   const copy = dictionary.commerce
-  const { cart, loading, mutating, pendingItemId, error, refresh, updateItem, removeItem } =
+  const { cart, loading, syncing, syncingItemIds, lineErrors, clearLineError, error, refresh, updateItem, stepItem, removeItem } =
     useCommerce()
   const { notify } = useToast()
   const spanish = locale === "es"
@@ -69,6 +70,9 @@ export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: D
       )
   }
 
+  const hasBlockingAvailability = cart.items.some((item) => isAvailabilityBlocking(item.availability))
+  const checkoutDisabled = syncing || hasBlockingAvailability
+
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
       <header className="mb-6 grid gap-2">
@@ -79,6 +83,7 @@ export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: D
         <p className="max-w-2xl text-sm leading-6 text-jovy-ink-soft">{copy.cartLead}</p>
       </header>
       {error ? <Alert tone="error" className="mb-4">{error}</Alert> : null}
+      {hasBlockingAvailability ? <Alert tone="warning" className="mb-4">{copy.availabilityCheckoutBlocked}</Alert> : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <section aria-label={copy.cart} className="min-w-0">
@@ -91,11 +96,20 @@ export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: D
                     currencyCode={cart.currencyCode}
                     locale={locale}
                     copy={copy}
-                    disabled={mutating}
-                    pending={pendingItemId === item.id}
-                    onQuantity={(itemId, quantity) => { void updateItem(itemId, quantity).catch(() => undefined) }}
+                    disabled={false}
+                    pending={syncingItemIds.includes(item.id)}
+                    onStep={(itemId, delta) => { void stepItem(itemId, delta).catch(() => undefined) }}
                     onRemove={remove}
+                    onAdjust={(itemId, quantity) => { void updateItem(itemId, quantity).catch(() => undefined) }}
                   />
+                  {lineErrors[item.id] ? (
+                    <div className="pb-3 pr-0 sm:pl-24">
+                      <p role="alert" className="text-xs font-medium text-jovy-danger">{lineErrors[item.id]}</p>
+                      <button type="button" onClick={() => clearLineError(item.id)} className="mt-1 min-h-8 text-xs text-jovy-ink-soft underline">
+                        {spanish ? "Descartar" : "Dismiss"}
+                      </button>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -113,9 +127,15 @@ export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: D
                 {cart.itemCount} {cart.itemCount === 1 ? copy.item : copy.items}
               </span>
             </div>
-            <CartTotals cart={cart} dictionary={dictionary} locale={locale} disabled={mutating} />
-            <Link href={`/${locale}/checkout`} className={`${buttonClass("primary", "lg")} mt-5 w-full`}>
-              {copy.checkout}
+            <CartTotals cart={cart} dictionary={dictionary} locale={locale} syncing={syncing} />
+            <Link
+              href={`/${locale}/checkout`}
+              aria-disabled={checkoutDisabled}
+              tabIndex={checkoutDisabled ? -1 : undefined}
+              onClick={(event) => { if (checkoutDisabled) event.preventDefault() }}
+              className={`${buttonClass("primary", "lg")} mt-5 w-full ${checkoutDisabled ? "pointer-events-none opacity-50" : ""}`}
+            >
+              {syncing ? copy.updatingCart : copy.checkout}
             </Link>
             <p className="mt-3 text-xs leading-5 text-jovy-ink-soft">{copy.secureCheckoutNote}</p>
             <Link href={`/${locale}/catalogo`} className={`${buttonClass("secondary", "md")} mt-3 w-full`}>

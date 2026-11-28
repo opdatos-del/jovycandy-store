@@ -16,11 +16,13 @@ export function CheckoutSummary({
   dictionary,
   cart,
   disabled,
+  syncing,
 }: {
   locale: Locale
   dictionary: Dictionary
   cart: StoreCart
   disabled?: boolean
+  syncing?: boolean
 }) {
   const copy = dictionary.commerce
   const spanish = locale === "es"
@@ -56,7 +58,7 @@ export function CheckoutSummary({
       </ul>
 
       <div className="border-t border-jovy-ink-line pt-4">
-        <CartTotals cart={cart} dictionary={dictionary} locale={locale} disabled={disabled} />
+        <CartTotals cart={cart} dictionary={dictionary} locale={locale} disabled={disabled} syncing={syncing} />
       </div>
 
       {!cart.shippingMethodId ? (

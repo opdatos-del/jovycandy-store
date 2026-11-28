@@ -17,6 +17,11 @@ import {
   MEDUSA_BACKEND_URL as BACKEND,
   MEDUSA_PUBLISHABLE_API_KEY as PUBLISHABLE_KEY,
 } from "@/lib/medusa/config"
+import {
+  availabilityFor,
+  unknownAvailability,
+  type CartItemAvailability,
+} from "@/lib/commerce/cart-availability"
 
 /**
  * Cliente de lectura/escritura contra la Store API de Medusa.
@@ -397,6 +402,7 @@ export async function getCommerceProduct(
 export type StoreCartItem = {
   id: string
   variantId: string | null
+  productId: string | null
   productHandle: string | null
   productTitle: string
   variantTitle: string
@@ -405,6 +411,7 @@ export type StoreCartItem = {
   unitPrice: number
   total: number
   discountTotal: number
+  availability: CartItemAvailability
 }
 
 export type StorePromotion = {
@@ -429,11 +436,13 @@ export type StoreCart = {
   promotions: StorePromotion[]
   shippingMethodId: string | null
   completedAt: string | null
+  updatedAt: string | null
 }
 
 type RawLineItem = {
   id?: string
   variant_id?: string | null
+  product_id?: string | null
   product_handle?: string | null
   product_title?: string | null
   variant_title?: string | null
@@ -512,6 +521,7 @@ export function normalizeCart(raw: RawCart): StoreCart | null {
       return {
         id: item.id,
         variantId: item.variant_id ?? null,
+        productId: item.product_id ?? null,
         productHandle: item.product_handle ?? null,
         productTitle: item.product_title ?? "Producto",
         variantTitle: item.variant_title ?? "",
@@ -520,6 +530,7 @@ export function normalizeCart(raw: RawCart): StoreCart | null {
         unitPrice,
         total: typeof item.total === "number" ? item.total : gross - discountTotal,
         discountTotal,
+        availability: unknownAvailability(quantity),
       }
     })
 
@@ -550,6 +561,7 @@ export function normalizeCart(raw: RawCart): StoreCart | null {
       })),
     shippingMethodId: raw.shipping_methods?.[0]?.id ?? null,
     completedAt: raw.completed_at ?? null,
+    updatedAt: raw.updated_at ?? null,
   }
 }
 
@@ -571,6 +583,114 @@ export async function getStoreCart(cartId: string): Promise<StoreCart | null> {
     if (error instanceof StoreApiError && error.status === 404) return null
     throw error
   }
+}
+
+/**
+ * Completa las líneas con disponibilidad del catálogo en el mismo canal del
+ * carrito. Una consulta agrupada por producto evita N+1; si falla, el carrito
+ * sigue siendo válido y las líneas quedan como `not_checked`.
+ */
+export async function enrichStoreCartAvailability(cart: StoreCart): Promise<StoreCart> {
+  if (!cart.items.length) return cart
+  const productIds = [...new Set(cart.items.map((item) => item.productId).filter((id): id is string => Boolean(id)))]
+  if (!productIds.length) {
+    return {
+      ...cart,
+      items: cart.items.map((item) => ({
+        ...item,
+        availability: { ...item.availability, status: "unavailable" },
+      })),
+    }
+  }
+
+  const variants = new Map<string, {
+    manageInventory: boolean
+    allowBackorder: boolean
+    availableQuantity: number | null
+    hasPrice: boolean
+  }>()
+
+  try {
+    for (let index = 0; index < productIds.length; index += 40) {
+      const query = new URLSearchParams({
+        cart_id: cart.id,
+        ...(cart.regionId ? { region_id: cart.regionId } : {}),
+        ...(cart.salesChannelId ? { sales_channel_id: cart.salesChannelId } : {}),
+        fields: [
+          "id",
+          "variants.id",
+          "variants.manage_inventory",
+          "variants.allow_backorder",
+          "variants.inventory_quantity",
+          "variants.calculated_price",
+        ].join(","),
+      })
+      for (const id of productIds.slice(index, index + 40)) query.append("id[]", id)
+      const payload = await storeFetch<{
+        products?: Array<{
+          variants?: Array<{
+            id?: string
+            manage_inventory?: boolean | null
+            allow_backorder?: boolean | null
+            inventory_quantity?: number | null
+            calculated_price?: { calculated_amount?: number | null } | null
+          }> | null
+        }> | null
+      }>(`/products?${query}`)
+
+      for (const product of payload.products ?? []) {
+        for (const variant of product.variants ?? []) {
+          if (!variant.id) continue
+          variants.set(variant.id, {
+            manageInventory: Boolean(variant.manage_inventory),
+            allowBackorder: Boolean(variant.allow_backorder),
+            availableQuantity: typeof variant.inventory_quantity === "number" ? variant.inventory_quantity : null,
+            hasPrice: typeof variant.calculated_price?.calculated_amount === "number",
+          })
+        }
+      }
+    }
+  } catch {
+    return cart
+  }
+
+  return {
+    ...cart,
+    items: cart.items.map((item) => {
+      const variant = item.variantId ? variants.get(item.variantId) : undefined
+      if (!variant) {
+        return { ...item, availability: { ...item.availability, status: "unavailable" } }
+      }
+      if (!variant.hasPrice) {
+        return { ...item, availability: { ...item.availability, status: "unavailable" } }
+      }
+      return {
+        ...item,
+        availability: availabilityFor({
+          manageInventory: variant.manageInventory,
+          allowBackorder: variant.allowBackorder,
+          availableQuantity: variant.availableQuantity,
+          requestedQuantity: item.quantity,
+        }),
+      }
+    }),
+  }
+}
+
+/** Comprueba disponibilidad antes de crear o confirmar un pago. */
+export async function assertStoreCartAvailability(cartId: string) {
+  const cart = await getStoreCart(cartId)
+  if (!cart) throw new StoreApiError("No hay un carrito activo.", 404)
+  const enriched = await enrichStoreCartAvailability(cart)
+  const blocking = enriched.items.find((item) =>
+    ["limited", "out_of_stock", "unavailable"].includes(item.availability.status))
+  if (blocking) {
+    throw new StoreApiError(
+      `Revisa «${blocking.productTitle}»: la disponibilidad cambió y no podemos continuar con el pago.`,
+      409,
+    )
+  }
+  return enriched
 }
 
 export async function addStoreCartItem(
@@ -856,6 +976,7 @@ export async function prepareStorePayment(
 
 export async function verifyStorePaymentForCompletion(cartId: string) {
   const cart = await paymentCart(cartId)
+  if (cart.total > 0) await assertStoreCartAvailability(cartId)
   const provider = paymentProvider(cart)
   const sessions = cart.payment_collection?.payment_sessions ?? []
   if (!provider) {

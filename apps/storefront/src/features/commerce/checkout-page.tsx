@@ -66,7 +66,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
 }) {
   const copy = dictionary.commerce
   const router = useRouter()
-  const { cart, loading, refresh } = useCommerce()
+  const { cart, loading, refresh, syncing } = useCommerce()
   const { notify } = useToast()
   const spanish = locale === "es"
   const [step, setStep] = useState<Step>("details")
@@ -191,6 +191,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   }
 
   const preparePayment = async () => {
+    if (syncing) throw new Error(copy.syncBeforeCheckout)
     const result = await postJson<{ payment?: CheckoutPayment; message?: string }>("/api/checkout/payment", {})
     if (!result.payment) throw new Error(copy.error)
     setPayment(result.payment)
@@ -250,7 +251,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   }
 
   const summary = (
-    <CheckoutSummary locale={locale} dictionary={dictionary} cart={cart} disabled={busy || payment?.kind === "stripe"} />
+    <CheckoutSummary locale={locale} dictionary={dictionary} cart={cart} syncing={syncing} disabled={busy || payment?.kind === "stripe"} />
   )
 
   return (

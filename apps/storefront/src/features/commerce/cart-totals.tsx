@@ -16,6 +16,7 @@ export function CartTotals({
   locale,
   disabled = false,
   showCoupon = true,
+  syncing = false,
   className,
 }: {
   cart: StoreCart
@@ -23,6 +24,7 @@ export function CartTotals({
   locale: Locale
   disabled?: boolean
   showCoupon?: boolean
+  syncing?: boolean
   className?: string
 }) {
   const copy = dictionary.commerce
@@ -60,6 +62,9 @@ export function CartTotals({
           <dd>{formatMoney(cart.total, cart.currencyCode, locale)}</dd>
         </div>
       </dl>
+      {syncing ? (
+        <p role="status" className="text-xs text-jovy-ink-soft">{copy.totalUpdating}</p>
+      ) : null}
     </div>
   )
 }

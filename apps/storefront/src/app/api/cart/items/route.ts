@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 import { getOrCreateCart } from "@/lib/medusa/cart-session"
 import { assertSameOrigin, errorResponse, parseQuantity, requiredString } from "@/lib/medusa/http"
-import { addStoreCartItem } from "@/lib/medusa/store"
+import { addStoreCartItem, enrichStoreCartAvailability } from "@/lib/medusa/store"
 
 export async function POST(request: Request) {
   try {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
     const cart = await getOrCreateCart()
     const updated = await addStoreCartItem(cart.id, variantId, quantity)
-    return NextResponse.json({ cart: updated })
+    return NextResponse.json({ cart: await enrichStoreCartAvailability(updated) })
   } catch (error) {
     return errorResponse(error)
   }

@@ -60,6 +60,7 @@ async function addProduct(page: Page) {
   await page.goto(`/es/productos/${PRODUCT_HANDLE}`)
   // Evita hacer clic antes de que el provider de carrito termine de hidratar.
   await cartReady
+  await waitForHydratedButton(page, "Añadir al carrito")
   await page.getByRole("button", { name: "Añadir al carrito" }).click()
   await expect(
     page.getByRole("status").filter({ hasText: "Agregado al carrito" }),
@@ -372,6 +373,32 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     }
   })
 
+  test("agrupa clics rápidos de cantidad en una sola mutación", async ({ page }) => {
+    await addProduct(page)
+    await page.goto("/es/carrito")
+    await page.getByText("Revisa tus productos", { exact: false }).waitFor({ timeout: 30_000 })
+    const patches: string[] = []
+    page.on("request", (request) => {
+      if (request.url().includes("/api/cart/items/") && request.method() === "PATCH") {
+        patches.push(request.postData() ?? "")
+      }
+    })
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll("button")]
+        .find((entry) => (entry.getAttribute("aria-label") ?? "").startsWith("Aumentar cantidad"))
+      if (!button) throw new Error("No se encontró el botón de cantidad")
+      for (let index = 0; index < 5; index++) button.click()
+    })
+    const article = page.locator("main article").first()
+    await expect(article).toContainText("6")
+    await expect.poll(() => patches.length, { timeout: 10_000 }).toBe(1)
+    expect(JSON.parse(patches[0] ?? "{}")).toMatchObject({ quantity: 6 })
+    await expect.poll(async () => {
+      const response = await page.request.get("/api/cart")
+      return (await response.json()).cart.items[0]?.quantity
+    }, { timeout: 10_000 }).toBe(6)
+  })
+
   test("envío gratis con una opción de envío válida", async ({ page }) => {
     await addProduct(page)
     await page.goto("/es/checkout")
@@ -592,18 +619,29 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
       },
     })
     await addProduct(page)
+    await expect.poll(async () => {
+      const response = await page.request.get("/api/cart")
+      const payload = await response.json()
+      return payload.cart?.items?.length ?? 0
+    }, { timeout: 10_000 }).toBe(1)
     const address = await page.request.post("/api/checkout/address", { data: {
       email: "campaign-zero@example.test", first_name: "Cliente", last_name: "Cero",
       address_1: "Av. Laboratorio 3", city: "Ciudad de México", province: "CDMX", postal_code: "01000",
     } })
     expect(address.ok()).toBeTruthy()
     const { options } = await (await page.request.get("/api/checkout/shipping-options")).json()
-    expect((await page.request.post("/api/checkout/shipping-method", { data: { option_id: options[0].id } })).ok()).toBeTruthy()
+    const shipping = await page.request.post("/api/checkout/shipping-method", { data: { option_id: options[0].id } })
+    if (!shipping.ok()) throw new Error(`shipping ${shipping.status()} ${await shipping.text()}`)
+    expect(shipping.ok()).toBeTruthy()
     for (const code of ["E2EZERO", "E2EENVIO"]) {
       const response = await page.request.post("/api/cart/promotions", { data: { code } })
+      if (!response.ok()) throw new Error(`${code} ${response.status()} ${await response.text()}`)
       expect(response.ok()).toBeTruthy()
     }
-    const { cart } = await (await page.request.get("/api/cart")).json()
+    const cartResponse = await page.request.get("/api/cart")
+    if (!cartResponse.ok()) throw new Error(`cart ${cartResponse.status()} ${await cartResponse.text()}`)
+    const { cart } = await cartResponse.json()
+    if (!cart) throw new Error("cart payload empty")
     expect(cart.total).toBe(0)
     const payment = await page.request.post("/api/checkout/payment", { data: {} })
     expect(await payment.json()).toEqual({ payment: { kind: "free" } })

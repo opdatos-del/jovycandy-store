@@ -41,7 +41,7 @@ export function ProductPurchase({
   fallbackWeight,
 }: ProductPurchaseProps) {
   const copy = dictionary.commerce
-  const { addItem, mutating } = useCommerce()
+  const { addItem } = useCommerce()
   const { notify } = useToast()
   const rootRef = useRef<HTMLDivElement>(null)
   const confirmationTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -219,7 +219,7 @@ export function ProductPurchase({
             <button
               type="button"
               onClick={() => void add()}
-              disabled={!canBuy || mutating || adding}
+              disabled={!canBuy || adding}
               aria-busy={adding}
               className={`catalog-primary-button product-buy__primary ${justAdded ? "is-confirmed" : ""}`}
             >
