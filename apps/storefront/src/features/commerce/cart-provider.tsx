@@ -12,6 +12,13 @@ import {
 } from "react"
 
 import { withRequestedQuantity } from "@/lib/commerce/cart-availability"
+import {
+  diffCartSnapshot,
+  readCartSnapshot,
+  shouldCompareSnapshot,
+  writeCartSnapshot,
+  type CartCommercialChanges,
+} from "@/lib/commerce/cart-snapshot"
 import type { StoreCart } from "@/lib/medusa/store"
 
 type PendingLine =
@@ -25,6 +32,17 @@ type LineWaiter = {
   reject: (reason: unknown) => void
 }
 
+export type AddPreview = {
+  productTitle: string
+  variantTitle: string
+  thumbnail: string | null
+  unitPrice: number
+  productHandle: string | null
+  productId: string | null
+}
+
+type PendingAdd = { token: string; variantId: string; quantity: number; preview: AddPreview }
+
 type CommerceContextValue = {
   cart: StoreCart | null
   loading: boolean
@@ -35,12 +53,14 @@ type CommerceContextValue = {
   mutating: boolean
   error: string | null
   lineErrors: Record<string, string>
+  /** Cambios comerciales detectados al volver a un carrito abandonado. */
+  cartChanges: CartCommercialChanges | null
   open: boolean
   itemCount: number
   setOpen: (open: boolean) => void
   refresh: () => Promise<StoreCart | null>
   revalidate: () => Promise<StoreCart | null>
-  addItem: (variantId: string, quantity?: number) => Promise<StoreCart>
+  addItem: (variantId: string, quantity?: number, preview?: AddPreview) => Promise<StoreCart>
   updateItem: (itemId: string, quantity: number) => Promise<StoreCart>
   stepItem: (itemId: string, delta: number) => Promise<StoreCart>
   removeItem: (itemId: string) => Promise<StoreCart>
@@ -48,6 +68,7 @@ type CommerceContextValue = {
   removePromotion: (code: string) => Promise<StoreCart>
   clearError: () => void
   clearLineError: (itemId: string) => void
+  dismissCartChanges: () => void
 }
 
 const CommerceContext = createContext<CommerceContextValue | null>(null)
@@ -74,9 +95,13 @@ async function requestCart(path: string, init?: RequestInit): Promise<StoreCart 
 /** Tiempo corto para unir clics rápidos; se validó con 5 clics seguidos. */
 const LINE_DEBOUNCE_MS = 180
 
-function applyPending(cart: StoreCart | null, pending: Record<string, PendingLine>): StoreCart | null {
+function applyPending(
+  cart: StoreCart | null,
+  pending: Record<string, PendingLine>,
+  pendingAdds: PendingAdd[],
+): StoreCart | null {
   if (!cart) return null
-  if (!Object.keys(pending).length) return cart
+  if (!Object.keys(pending).length && !pendingAdds.length) return cart
 
   const items = cart.items.flatMap((item) => {
     const operation = pending[item.id]
@@ -92,6 +117,27 @@ function applyPending(cart: StoreCart | null, pending: Record<string, PendingLin
     }]
   })
 
+  const existingVariants = new Set(items.map((item) => item.variantId).filter(Boolean))
+  for (const addition of pendingAdds) {
+    if (existingVariants.has(addition.variantId)) continue
+    existingVariants.add(addition.variantId)
+    items.push({
+      id: `temp-${addition.token}`,
+      variantId: addition.variantId,
+      productId: addition.preview.productId,
+      productHandle: addition.preview.productHandle,
+      productTitle: addition.preview.productTitle,
+      variantTitle: addition.preview.variantTitle,
+      thumbnail: addition.preview.thumbnail,
+      quantity: addition.quantity,
+      unitPrice: addition.preview.unitPrice,
+      total: addition.preview.unitPrice * addition.quantity,
+      discountTotal: 0,
+      availability: withRequestedQuantity(undefined, addition.quantity),
+      provisional: true,
+    })
+  }
+
   return {
     ...cart,
     items,
@@ -103,12 +149,15 @@ function applyPending(cart: StoreCart | null, pending: Record<string, PendingLin
 export function CommerceProvider({ children }: { children: ReactNode }) {
   const [confirmedCart, setConfirmedCart] = useState<StoreCart | null>(null)
   const [pending, setPending] = useState<Record<string, PendingLine>>({})
+  const [pendingAdds, setPendingAdds] = useState<PendingAdd[]>([])
+  const pendingAddsRef = useRef<PendingAdd[]>([])
   const [syncingItemIds, setSyncingItemIds] = useState<string[]>([])
   const [addingVariants, setAddingVariants] = useState<string[]>([])
   const [promoting, setPromoting] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({})
+  const [cartChanges, setCartChanges] = useState<CartCommercialChanges | null>(null)
   const [open, setOpen] = useState(false)
 
   const confirmedRef = useRef<StoreCart | null>(null)
@@ -118,6 +167,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
   const waitersRef = useRef<Map<string, LineWaiter[]>>(new Map())
   const channelRef = useRef<BroadcastChannel | null>(null)
   const requestId = useRef(0)
+  const snapshotHydratedRef = useRef(false)
 
   const setPendingOperation = useCallback((itemId: string, operation: PendingLine | null) => {
     const next = { ...pendingRef.current }
@@ -125,6 +175,14 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     else delete next[itemId]
     pendingRef.current = next
     setPending(next)
+  }, [])
+
+  const updatePendingAdds = useCallback((updater: (current: PendingAdd[]) => PendingAdd[]) => {
+    setPendingAdds((current) => {
+      const next = updater(current)
+      pendingAddsRef.current = next
+      return next
+    })
   }, [])
 
   const resolveWaiters = useCallback((cart: StoreCart) => {
@@ -162,6 +220,18 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     }
     confirmedRef.current = next
     setConfirmedCart(next)
+
+    // Comparación comercial solo al volver al carrito (primera hidratación o
+    // tras 30 minutos). El snapshot nunca sustituye el precio de Medusa.
+    const firstHydration = !snapshotHydratedRef.current
+    snapshotHydratedRef.current = true
+    const previousSnapshot = readCartSnapshot(next.id)
+    if (shouldCompareSnapshot(previousSnapshot, firstHydration)) {
+      const changes = diffCartSnapshot(previousSnapshot, next)
+      if (changes) setCartChanges(changes)
+    }
+    writeCartSnapshot(next)
+
     const itemIds = new Set(next.items.map((item) => item.id))
     setLineErrors((current) => {
       const entries = Object.entries(current).filter(([itemId]) => itemIds.has(itemId))
@@ -357,26 +427,39 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     return result
   }, [scheduleLine, setPendingOperation, waitForLine])
 
-  const addItem = useCallback(async (variantId: string, quantity = 1) => {
+  const addItem = useCallback(async (variantId: string, quantity = 1, preview?: AddPreview) => {
     setAddingVariants((current) => current.includes(variantId) ? current : [...current, variantId])
     setError(null)
+    const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const existing = confirmedRef.current?.items.some((item) => item.variantId === variantId)
+    const pending = pendingAddsRef.current.some((item) => item.variantId === variantId)
+    const optimistic = Boolean(preview && preview.unitPrice > 0 && !existing && !pending)
+    if (optimistic && preview) {
+      updatePendingAdds((current) => [...current, { token, variantId, quantity, preview }])
+    }
     try {
       const next = await requestCart("/api/cart/items", {
         method: "POST",
         body: JSON.stringify({ variant_id: variantId, quantity }),
       })
       if (!next) throw new Error("No se pudo actualizar el carrito.")
+      updatePendingAdds((current) => current.filter((item) => item.token !== token))
       applyServerCart(next)
       broadcastMutation()
       return next
     } catch (reason) {
+      // La línea provisional nunca es verdad comercial: se retira y se relee
+      // el carrito para no duplicar un alta cuyo resultado sea incierto.
+      updatePendingAdds((current) => current.filter((item) => item.token !== token))
+      await revalidate()
       const message = reason instanceof Error ? reason.message : "No se pudo agregar el producto."
       setError(message)
       throw reason
     } finally {
       setAddingVariants((current) => current.filter((id) => id !== variantId))
+      updatePendingAdds((current) => current.filter((item) => item.token !== token))
     }
-  }, [applyServerCart, broadcastMutation])
+  }, [applyServerCart, broadcastMutation, revalidate, updatePendingAdds])
 
   const applyPromotion = useCallback(async (code: string) => {
     setPromoting(true)
@@ -420,8 +503,8 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     }
   }, [applyServerCart, broadcastMutation])
 
-  const cart = useMemo(() => applyPending(confirmedCart, pending), [confirmedCart, pending])
-  const syncing = Object.keys(pending).length > 0 || syncingItemIds.length > 0 || addingVariants.length > 0 || promoting
+  const cart = useMemo(() => applyPending(confirmedCart, pending, pendingAdds), [confirmedCart, pending, pendingAdds])
+  const syncing = Object.keys(pending).length > 0 || syncingItemIds.length > 0 || addingVariants.length > 0 || pendingAdds.length > 0 || promoting
   const mutating = syncing
 
   const value = useMemo<CommerceContextValue>(
@@ -433,6 +516,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       mutating,
       error,
       lineErrors,
+      cartChanges,
       open,
       itemCount: cart?.itemCount ?? 0,
       setOpen,
@@ -451,9 +535,10 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         delete copy[itemId]
         return copy
       }),
+      dismissCartChanges: () => setCartChanges(null),
     }),
     [
-      cart, loading, syncing, syncingItemIds, mutating, error, lineErrors, open,
+      cart, loading, syncing, syncingItemIds, mutating, error, lineErrors, cartChanges, open,
       refresh, revalidate, addItem, updateItem, stepItem, removeItem, applyPromotion, removePromotion,
     ],
   )

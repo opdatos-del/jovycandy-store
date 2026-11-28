@@ -62,8 +62,9 @@ total…» mientras haya cambios sin confirmar.
 - Error global: solo para operaciones que afectan a todo el carrito (alta o
   cupón).
 - No se reintenta a ciegas una mutación incierta.
-- `DELETE` conserva el `GET` posterior porque Medusa no devuelve `parent` con
-  el carrito actualizado; se documenta como decisión consciente.
+- **DELETE reutiliza `parent`**: Medusa 2.22 devuelve el carrito completo en
+  la respuesta de borrado; el GET adicional se eliminó y solo queda como
+  fallback si `parent` no llega.
 
 ### Sincronización
 
@@ -169,9 +170,9 @@ presentan como métricas de producción.
 | Prueba de checkout con stock agotado | 409, sin pedido |
 | `git diff --check` | Limpio |
 
-No se ejecutaron pruebas de dos clientes comprando la última unidad. Es un
-escenario de integración de inventario que requiere escribir stock y completar
-dos carritos; queda pendiente.
+No se ejecutaron pruebas de dos clientes comprando la última unidad en esta
+primera fase; se completaron en `docs/102` con PostgreSQL efímero: una unidad
+produjo un pedido y un rechazo, sin sobreventa.
 
 ---
 
@@ -179,29 +180,23 @@ dos carritos; queda pendiente.
 
 ### Reposición
 
-- No se implementó «Avísame cuando vuelva» porque no existe proveedor de correo
-  real. Crear persistencia sin canal operativo produciría una promesa falsa.
-- Diseño propuesto:
-  - tabla limitada `restock_subscription` en `jovyCustomerSpace` con
-    `customer_id`, `variant_id`, estado y `notified_at`;
-  - unicidad por cliente/variante/episodio;
-  - API autenticada y cancelación;
-  - detección por evento de inventario + consulta autoritativa;
-  - aviso interno con la infraestructura existente;
-  - correo solo con proveedor autorizado y consentimiento.
+- Implementada en `docs/103` como aviso **interno** para clientes autenticados:
+  suscripción por variante, cancelación, detector de transición de inventario y
+  aviso en la cuenta. No hay correo ni reserva de stock.
 - Invitados: no se habilitó suscripción sin validación de correo.
 
 ### Alternativas
 
-- Se ofrece ficha del producto con relacionados y ajuste de cantidad.
-- No se construyó un recomendador por familia/categoría; requiere consultas
-  agrupadas y reglas de equivalencia de presentación.
+- La ficha del producto mantiene relacionados por familia/categoría.
+- El carrito incorpora un panel de alternativas publicadas del mismo canal,
+  colección o categoría, bajo demanda. No sustituye líneas automáticamente.
 
 ### Precios y abandono
 
 - Los precios y promociones siguen viniendo de Medusa; el carrito no inventa
   descuentos.
-- No se muestra un resumen de diferencias de precio entre visitas.
+- El carrito guarda un snapshot mínimo local para avisar de cambios de precio o
+  promoción al volver tras 30 minutos. No es una fuente de precios.
 - La cookie de 30 días se conserva; no se añadió recuperación por correo.
 
 ### Pedidos y Stripe
@@ -217,8 +212,7 @@ dos carritos; queda pendiente.
 
 - Las consultas de disponibilidad añaden una petición agrupada por lectura de
   carrito/mutación. En laboratorio rondó 35–70 ms.
-- Falta medir con 20 líneas y con latencia simulada de red.
-- No se añadió Redis ni caché distribuida.
+- Medido con 20 líneas en `docs/103`; no se añadió Redis ni caché distribuida.
 
 ---
 

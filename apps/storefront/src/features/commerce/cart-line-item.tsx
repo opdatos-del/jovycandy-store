@@ -7,6 +7,9 @@ import { formatMoney } from "@/lib/commerce/format"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { StoreCartItem } from "@/lib/medusa/store"
 
+import { CartAlternatives } from "./cart-alternatives"
+import { RestockButton } from "./restock-button"
+
 type Props = {
   item: StoreCartItem
   currencyCode: string
@@ -41,6 +44,7 @@ export function CartLineItem({
   const productHref = item.productHandle
     ? `/${locale}/productos/${encodeURIComponent(item.productHandle)}`
     : null
+  const locked = disabled || Boolean(item.provisional)
   const availability = item.availability
   const availableQuantity = availability.availableQuantity
   const limited = availability.status === "limited" && availableQuantity !== null
@@ -89,7 +93,11 @@ export function CartLineItem({
             {item.variantTitle ? (
               <p className="mt-0.5 text-xs text-jovy-ink-soft">{item.variantTitle}</p>
             ) : null}
-            {limited || stockMessage || availability.status === "backorder_allowed" ? (
+            {item.provisional ? (
+              <div className="mt-1.5">
+                <StatusBadge tone="info">{copy.updatingCart}</StatusBadge>
+              </div>
+            ) : limited || stockMessage || availability.status === "backorder_allowed" ? (
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {limited ? (
                   <>
@@ -107,10 +115,8 @@ export function CartLineItem({
                 ) : availability.status === "out_of_stock" || availability.status === "unavailable" ? (
                   <>
                     <StatusBadge tone="danger">{stockMessage}</StatusBadge>
-                    {productHref && availability.status === "out_of_stock" ? (
-                      <Link href={productHref} className="min-h-9 text-xs font-semibold text-jovy-ink underline underline-offset-4">
-                        {copy.seeAlternatives}
-                      </Link>
+                    {availability.status === "out_of_stock" ? (
+                      <CartAlternatives locale={locale} productHandle={item.productHandle} />
                     ) : null}
                   </>
                 ) : availability.status === "not_checked" ? (
@@ -134,7 +140,7 @@ export function CartLineItem({
             <button
               type="button"
               aria-label={`${copy.decrease}: ${item.productTitle}`}
-              disabled={disabled || item.quantity <= 1}
+              disabled={locked || item.quantity <= 1}
               onClick={() => onStep(item.id, -1)}
               className="grid h-11 w-11 place-items-center rounded-l-full text-lg text-jovy-ink transition hover:bg-jovy-sand disabled:opacity-40"
             >
@@ -146,7 +152,7 @@ export function CartLineItem({
             <button
               type="button"
               aria-label={`${copy.increase}: ${item.productTitle}`}
-              disabled={disabled || item.quantity >= 99}
+              disabled={locked || item.quantity >= 99}
               onClick={() => onStep(item.id, 1)}
               className="grid h-11 w-11 place-items-center rounded-r-full text-lg text-jovy-ink transition hover:bg-jovy-sand disabled:opacity-40"
             >
@@ -161,7 +167,7 @@ export function CartLineItem({
         <div className="mt-2 flex items-center justify-between gap-3">
           <button
             type="button"
-            disabled={disabled}
+            disabled={locked}
             onClick={() => onRemove(item.id)}
             className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-jovy-danger underline underline-offset-4 disabled:opacity-40"
           >
@@ -174,6 +180,11 @@ export function CartLineItem({
             </span>
           ) : null}
         </div>
+        {!item.provisional && availability.status === "out_of_stock" && item.variantId ? (
+          <div className="mt-1">
+            <RestockButton locale={locale} variantId={item.variantId} compact />
+          </div>
+        ) : null}
       </div>
     </article>
   )

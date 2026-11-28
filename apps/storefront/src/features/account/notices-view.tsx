@@ -6,7 +6,7 @@ import { useEffect, useState } from "react"
 import { Button, Card, EmptyState, LoadingBlock, SectionTitle, StatusBadge } from "@/components/ui/primitives"
 import { orderDate } from "@/lib/commerce/order-status"
 import type { Locale } from "@/lib/i18n"
-import type { CustomerNotice } from "@/lib/medusa/customer"
+import type { CustomerNotice, RestockSubscription } from "@/lib/medusa/customer"
 
 import { jsonRequest } from "@/features/commerce/account-request"
 
@@ -21,6 +21,7 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
   const [filter, setFilter] = useState<"all" | "unread">("all")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [restock, setRestock] = useState<RestockSubscription[]>([])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -29,8 +30,26 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : (spanish ? "No se pudieron cargar los avisos." : "We couldn't load the notices."))
       })
+    void jsonRequest<{ subscriptions: RestockSubscription[] }>("/api/account/restock-subscriptions", { signal: controller.signal })
+      .then((value) => { if (!controller.signal.aborted) setRestock(value.subscriptions ?? []) })
+      .catch(() => undefined)
     return () => controller.abort()
   }, [spanish, customer.id])
+
+  async function cancelRestock(id: string) {
+    setBusy(true)
+    try {
+      await jsonRequest("/api/account/restock-subscriptions", {
+        method: "POST",
+        body: JSON.stringify({ action: "cancel", id }),
+      })
+      setRestock((current) => current.filter((item) => item.id !== id))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (spanish ? "No se pudo cancelar el aviso." : "The alert could not be canceled."))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function markRead(id: string) {
     setBusy(true)
@@ -120,21 +139,29 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
           ) : (
             <ul className="grid gap-3">
               {visible.map((notice) => {
+                const restock = notice.kind === "restock_available"
                 const placed = notice.kind === "order_placed"
                 return (
                   <li key={notice.id}>
                     <Card className={`p-4 ${notice.read_at ? "bg-white" : "border-jovy-teal/40 bg-jovy-teal-soft/30"}`}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex items-start gap-3">
-                          <span aria-hidden="true" className={`mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full ${placed ? "bg-jovy-teal-soft text-jovy-teal-deep" : "bg-jovy-danger-soft text-jovy-danger"}`}>
-                            {placed ? "✓" : "×"}
+                          <span aria-hidden="true" className={`mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full ${restock ? "bg-jovy-teal-soft text-jovy-teal-deep" : placed ? "bg-jovy-teal-soft text-jovy-teal-deep" : "bg-jovy-danger-soft text-jovy-danger"}`}>
+                            {restock ? "↺" : placed ? "✓" : "×"}
                           </span>
                           <div>
                             <p className="text-sm font-semibold text-jovy-ink">
-                              {placed
-                                ? (spanish ? "Pedido confirmado" : "Order confirmed")
-                                : (spanish ? "Pedido cancelado" : "Order canceled")}
+                              {restock
+                                ? (spanish ? "Volvió a estar disponible" : "Back in stock")
+                                : placed
+                                  ? (spanish ? "Pedido confirmado" : "Order confirmed")
+                                  : (spanish ? "Pedido cancelado" : "Order canceled")}
                             </p>
+                            {restock && notice.product_title ? (
+                              <p className="text-sm text-jovy-ink">
+                                {notice.product_title}{notice.variant_title ? ` · ${notice.variant_title}` : ""}
+                              </p>
+                            ) : null}
                             <p className="mt-0.5 text-xs text-jovy-ink-soft">
                               {orderDate(notice.created_at, locale) ?? ""}
                             </p>
@@ -145,6 +172,11 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
                         </StatusBadge>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-jovy-ink-line pt-3">
+                        {restock && notice.product_handle ? (
+                          <Link href={`/${locale}/productos/${encodeURIComponent(notice.product_handle)}`} className="text-sm font-semibold text-jovy-ink underline underline-offset-4">
+                            {spanish ? "Ver producto" : "View product"}
+                          </Link>
+                        ) : null}
                         {notice.order_id ? (
                           <Link href={`/${locale}/cuenta/pedidos/${encodeURIComponent(notice.order_id)}`} className="text-sm font-semibold text-jovy-ink underline underline-offset-4">
                             {spanish ? "Ver pedido" : "View order"}
@@ -162,6 +194,46 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
               })}
             </ul>
           )}
+
+          <Card>
+            <SectionTitle>{spanish ? "Avisos de reposición" : "Restock alerts"}</SectionTitle>
+            <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
+              {spanish
+                ? "Te avisamos aquí, dentro de tu cuenta, cuando una presentación agotada vuelva a estar disponible. No reservamos stock."
+                : "We notify you here, inside your account, when an out-of-stock option is available again. We do not reserve stock."}
+            </p>
+            {restock.length ? (
+              <ul className="mt-3 grid gap-2">
+                {restock.map((subscription) => (
+                  <li key={subscription.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-jovy-ink-line bg-jovy-sand/50 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-jovy-ink">
+                        {subscription.product_title ?? (spanish ? "Presentación agotada" : "Out-of-stock option")}
+                        {subscription.variant_title ? ` · ${subscription.variant_title}` : ""}
+                      </p>
+                      {subscription.product_handle ? (
+                        <Link href={`/${locale}/productos/${encodeURIComponent(subscription.product_handle)}`} className="mt-0.5 inline-flex min-h-8 items-center text-xs font-medium text-jovy-ink-soft underline underline-offset-4">
+                          {spanish ? "Ver producto" : "View product"}
+                        </Link>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void cancelRestock(subscription.id)}
+                      className="min-h-9 text-xs font-semibold text-jovy-danger underline underline-offset-4 disabled:opacity-50"
+                    >
+                      {spanish ? "Cancelar aviso" : "Cancel alert"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-jovy-ink-soft">
+                {spanish ? "No tienes avisos de reposición activos." : "You have no active restock alerts."}
+              </p>
+            )}
+          </Card>
 
           <Card>
             <SectionTitle>{spanish ? "Preferencias de comunicación" : "Communication preferences"}</SectionTitle>

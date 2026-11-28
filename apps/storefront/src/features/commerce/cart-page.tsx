@@ -8,13 +8,14 @@ import { isAvailabilityBlocking } from "@/lib/commerce/cart-availability"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 import { useCommerce } from "./cart-provider"
+import { CartChangesNotice } from "./cart-changes-notice"
 import { CartLineItem } from "./cart-line-item"
 import { CartTotals } from "./cart-totals"
 import { useToast } from "./toast-provider"
 
 export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: Dictionary }) {
   const copy = dictionary.commerce
-  const { cart, loading, syncing, syncingItemIds, lineErrors, clearLineError, error, refresh, updateItem, stepItem, removeItem } =
+  const { cart, loading, syncing, syncingItemIds, lineErrors, clearLineError, error, cartChanges, dismissCartChanges, refresh, updateItem, stepItem, removeItem } =
     useCommerce()
   const { notify } = useToast()
   const spanish = locale === "es"
@@ -83,6 +84,7 @@ export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: D
         <p className="max-w-2xl text-sm leading-6 text-jovy-ink-soft">{copy.cartLead}</p>
       </header>
       {error ? <Alert tone="error" className="mb-4">{error}</Alert> : null}
+      {cartChanges ? <CartChangesNotice locale={locale} changes={cartChanges} onDismiss={dismissCartChanges} /> : null}
       {hasBlockingAvailability ? <Alert tone="warning" className="mb-4">{copy.availabilityCheckoutBlocked}</Alert> : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">

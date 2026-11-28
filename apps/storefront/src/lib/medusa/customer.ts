@@ -365,10 +365,26 @@ export async function enrichCustomerLists(
 
 export type CustomerNotice = {
   id: string
-  kind: "order_placed" | "order_canceled"
+  kind: "order_placed" | "order_canceled" | "restock_available"
   order_id: string | null
+  variant_id?: string | null
+  product_title?: string | null
+  variant_title?: string | null
+  product_handle?: string | null
   created_at: string
   read_at: string | null
+}
+
+export type RestockSubscription = {
+  id: string
+  variant_id: string
+  sales_channel_id: string | null
+  status: "pending" | "notified" | "canceled"
+  notified_at: string | null
+  created_at: string
+  product_title?: string | null
+  variant_title?: string | null
+  product_handle?: string | null
 }
 
 export function getCustomerLists(token: string) {
@@ -390,5 +406,21 @@ export function readCustomerNotice(token: string, id: string) {
 export function setMarketingEmail(token: string, enabled: boolean) {
   return request<{ marketingEmail: boolean }>("/store/jovy/customer-notices", {
     token, method: "POST", body: { action: "set_marketing_email", enabled },
+  })
+}
+
+export function getRestockSubscriptions(token: string) {
+  return request<{ subscriptions: RestockSubscription[] }>("/store/jovy/restock-subscriptions", { token })
+}
+
+export function subscribeRestock(token: string, variantId: string) {
+  return request<{ subscription: RestockSubscription }>("/store/jovy/restock-subscriptions", {
+    token, method: "POST", body: { action: "subscribe", variant_id: variantId },
+  })
+}
+
+export function cancelRestock(token: string, id: string) {
+  return request<{ id: string; status: string }>("/store/jovy/restock-subscriptions", {
+    token, method: "POST", body: { action: "cancel", id },
   })
 }

@@ -11,6 +11,7 @@ import type { Dictionary, Locale } from "@/lib/i18n"
 import { useCommerce } from "./cart-provider"
 import { useToast } from "./toast-provider"
 import { SaveToList } from "./save-to-list"
+import { RestockButton } from "./restock-button"
 
 type ProductPurchaseProps = {
   locale: Locale
@@ -89,7 +90,14 @@ export function ProductPurchase({
     if (!variant || !canBuy || adding) return
     setAdding(true)
     try {
-      await addItem(variant.id, purchaseQuantity)
+      await addItem(variant.id, purchaseQuantity, {
+        productTitle,
+        variantTitle: variant.title,
+        thumbnail: commerce?.thumbnail ?? null,
+        unitPrice: price ?? 0,
+        productHandle: commerce?.handle ?? null,
+        productId: commerce?.id ?? null,
+      })
       notify({
         title: copy.addedToCart,
         description: `${productTitle} · ${weightLabel(variant.title) ?? variant.title}`,
@@ -239,6 +247,10 @@ export function ProductPurchase({
             <p className="product-buy__note">
               {copy.maxQuantity.replace("{{count}}", String(quantityLimit))}
             </p>
+          ) : null}
+
+          {!available && variant && variant.manageInventory && !variant.allowBackorder && variant.price !== null ? (
+            <RestockButton locale={locale} variantId={variant.id} />
           ) : null}
 
           {variant ? <SaveToList key={variant.id} variantId={variant.id} locale={locale} /> : null}

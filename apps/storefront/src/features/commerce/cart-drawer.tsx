@@ -8,12 +8,13 @@ import { isAvailabilityBlocking } from "@/lib/commerce/cart-availability"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 import { useCommerce } from "./cart-provider"
+import { CartChangesNotice } from "./cart-changes-notice"
 import { CartLineItem } from "./cart-line-item"
 import { CartTotals } from "./cart-totals"
 import { useToast } from "./toast-provider"
 
 export function CartDrawer({ locale, dictionary }: { locale: Locale; dictionary: Dictionary }) {
-  const { cart, open, setOpen, loading, syncing, syncingItemIds, lineErrors, clearLineError, error, updateItem, stepItem, removeItem } =
+  const { cart, open, setOpen, loading, syncing, syncingItemIds, lineErrors, clearLineError, error, cartChanges, dismissCartChanges, updateItem, stepItem, removeItem } =
     useCommerce()
   const { notify } = useToast()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -131,6 +132,7 @@ export function CartDrawer({ locale, dictionary }: { locale: Locale; dictionary:
             </ul>
           )}
           {error ? <Alert tone="error" className="mb-4">{error}</Alert> : null}
+          {cartChanges ? <CartChangesNotice locale={locale} changes={cartChanges} onDismiss={dismissCartChanges} /> : null}
           {hasBlockingAvailability ? <Alert tone="warning" className="mb-4">{copy.availabilityCheckoutBlocked}</Alert> : null}
         </div>
 

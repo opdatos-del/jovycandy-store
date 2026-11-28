@@ -412,6 +412,8 @@ export type StoreCartItem = {
   total: number
   discountTotal: number
   availability: CartItemAvailability
+  /** Línea de alta aún no confirmada; nunca habilita checkout. */
+  provisional?: boolean
 }
 
 export type StorePromotion = {
@@ -761,15 +763,17 @@ export async function updateStoreCartItem(
 }
 
 export async function removeStoreCartItem(cartId: string, itemId: string): Promise<StoreCart> {
-  // El Store API de Medusa responde con un resultado de borrado, no con el
-  // carrito actualizado: el estado se relee para reconstruir totales reales.
-  await storeFetch<{ id?: string; deleted?: boolean }>(
+  // Medusa 2.22 devuelve `parent` con el carrito completo tras el DELETE.
+  // Se reutiliza ese carrito; solo se relee si la respuesta no lo incluye.
+  const payload = await storeFetch<{ id?: string; deleted?: boolean; parent?: RawCart }>(
     `/carts/${encodeURIComponent(cartId)}/line-items/${encodeURIComponent(itemId)}`,
     { method: "DELETE" },
   )
-  const cart = await getStoreCart(cartId)
-  if (!cart) throw new StoreApiError("No se pudo actualizar el carrito.")
-  return cart
+  const cart = normalizeCart(payload.parent ?? {})
+  if (cart) return cart
+  const fallback = await getStoreCart(cartId)
+  if (!fallback) throw new StoreApiError("No se pudo actualizar el carrito.")
+  return fallback
 }
 
 /**

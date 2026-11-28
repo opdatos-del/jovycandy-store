@@ -9,6 +9,7 @@ import {
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { customerListMiddlewares } from "./store/jovy/customer-lists/middlewares"
 import { customerNoticeMiddlewares } from "./store/jovy/customer-notices/middlewares"
+import { restockSubscriptionMiddlewares } from "./store/jovy/restock-subscriptions/middlewares"
 import { ensureOwnedStoreOrder } from "./middlewares/ensure-owned-store-order"
 import multer from "multer"
 import {
@@ -222,6 +223,7 @@ export default defineMiddlewares({
   routes: [
     ...customerListMiddlewares,
     ...customerNoticeMiddlewares,
+    ...restockSubscriptionMiddlewares,
     {
       matcher: "/store/orders/:id",
       methods: ["GET"],

@@ -7,7 +7,10 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "jovy_customer_notice",
-    fields: ["id", "kind", "order_id", "created_at", "read_at"],
+    fields: [
+      "id", "kind", "order_id", "variant_id", "product_title", "variant_title",
+      "product_handle", "created_at", "read_at",
+    ],
     filters: { customer_id: req.auth_context.actor_id },
     pagination: { take: 20, order: { created_at: "DESC" } },
   })
