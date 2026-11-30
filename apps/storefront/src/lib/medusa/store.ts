@@ -30,6 +30,10 @@ import {
  */
 
 const TIMEOUT_MS = 8_000
+// Finalizar un pedido puede tardar más que una lectura: inventario, promociones
+// y eventos corren dentro del workflow. No se usa para mutaciones de carrito.
+const COMPLETE_TIMEOUT_MS = 12_000
+const RETRY_DELAY_MS = 250
 
 export class StoreApiError extends Error {
   status: number
@@ -46,11 +50,17 @@ type RequestOptions = {
   body?: unknown
   cache?: RequestCache
   token?: string
+  timeoutMs?: number
+  /** Reintentos solo para operaciones idempotentes o garantizadas por Medusa. */
+  retryOnTimeout?: number
 }
 
-async function storeFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function storeFetchOnce<T>(path: string, options: RequestOptions): Promise<T> {
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timeout = setTimeout(
+    () => controller.abort(),
+    options.timeoutMs ?? TIMEOUT_MS,
+  )
   const method = options.method ?? "GET"
 
   try {
@@ -90,6 +100,29 @@ async function storeFetch<T>(path: string, options: RequestOptions = {}): Promis
     throw new StoreApiError("No se pudo conectar con la tienda.", 503)
   } finally {
     clearTimeout(timeout)
+  }
+}
+
+/**
+ * Un timeout no siempre significa que Medusa no procesó la operación: el
+ * socket puede haberse cerrado antes de la respuesta. Reintentar es seguro solo
+ * cuando la operación es idempotente; para finalizar, Medusa devuelve el mismo
+ * pedido si el carrito ya se completó.
+ */
+async function storeFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? "GET"
+  // Las lecturas son idempotentes: si el socket se cerró antes de la respuesta,
+  // un segundo intento evita un fallo espurio de navegación o checkout.
+  const retries = options.retryOnTimeout ?? (method === "GET" ? 1 : 0)
+  const attempts = 1 + Math.max(0, retries)
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await storeFetchOnce<T>(path, options)
+    } catch (error) {
+      const retryable = error instanceof StoreApiError && error.status === 504
+      if (!retryable || attempt >= attempts) throw error
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+    }
   }
 }
 
@@ -776,11 +809,23 @@ export async function removeStoreCartItem(cartId: string, itemId: string): Promi
   return fallback
 }
 
-/**
- * Medusa es la autoridad del descuento: el storefront solo envía el código y
- * vuelve a leer el carrito con sus totales y ajustes calculados.
- */
-export async function applyStoreCartPromotion(
+function promotionApplied(cart: StoreCart | null, code: string) {
+  return Boolean(
+    cart?.promotions.some(
+      (promotion) => promotion.code.toUpperCase() === code.toUpperCase(),
+    ),
+  )
+}
+
+async function readCartForPromotion(cartId: string): Promise<StoreCart | null> {
+  try {
+    return await getStoreCart(cartId)
+  } catch {
+    return null
+  }
+}
+
+async function applyStoreCartPromotionOnce(
   cartId: string,
   code: string,
 ): Promise<StoreCart> {
@@ -792,13 +837,32 @@ export async function applyStoreCartPromotion(
   if (!cart) throw new StoreApiError("No se pudo aplicar el cupón.")
   // Medusa puede aceptar la petición y no conceder nada si el código no es
   // elegible. El cliente debe ver un resultado honesto, no un falso positivo.
-  if (!cart.promotions.some((promotion) => promotion.code.toUpperCase() === code.toUpperCase())) {
+  if (!promotionApplied(cart, code)) {
     throw new StoreApiError("El cupón no es válido o ya no está vigente.", 422)
   }
   return cart
 }
 
-export async function removeStoreCartPromotion(
+/**
+ * Medusa es la autoridad del descuento: el storefront solo envía el código y
+ * vuelve a leer el carrito con sus totales y ajustes calculados. Si la respuesta
+ * se pierde, se reconcilia antes de reintentar para no aplicar dos veces.
+ */
+export async function applyStoreCartPromotion(
+  cartId: string,
+  code: string,
+): Promise<StoreCart> {
+  try {
+    return await applyStoreCartPromotionOnce(cartId, code)
+  } catch (error) {
+    if (!(error instanceof StoreApiError) || error.status !== 504) throw error
+    const current = await readCartForPromotion(cartId)
+    if (promotionApplied(current, code)) return current as StoreCart
+    return applyStoreCartPromotionOnce(cartId, code)
+  }
+}
+
+async function removeStoreCartPromotionOnce(
   cartId: string,
   code: string,
 ): Promise<StoreCart> {
@@ -809,6 +873,20 @@ export async function removeStoreCartPromotion(
   const cart = normalizeCart(payload.cart ?? {})
   if (!cart) throw new StoreApiError("No se pudo retirar el cupón.")
   return cart
+}
+
+export async function removeStoreCartPromotion(
+  cartId: string,
+  code: string,
+): Promise<StoreCart> {
+  try {
+    return await removeStoreCartPromotionOnce(cartId, code)
+  } catch (error) {
+    if (!(error instanceof StoreApiError) || error.status !== 504) throw error
+    const current = await readCartForPromotion(cartId)
+    if (current && !promotionApplied(current, code)) return current
+    return removeStoreCartPromotionOnce(cartId, code)
+  }
 }
 
 export type ShippingOption = {
@@ -1066,7 +1144,12 @@ export async function completeStoreCart(cartId: string): Promise<CompletedOrder>
     type?: string
     order?: RawOrder
     error?: { message?: string } | null
-  }>(`/carts/${encodeURIComponent(cartId)}/complete`, { method: "POST", body: {} })
+  }>(`/carts/${encodeURIComponent(cartId)}/complete`, {
+    method: "POST",
+    body: {},
+    timeoutMs: COMPLETE_TIMEOUT_MS,
+    retryOnTimeout: 1,
+  })
 
   if (payload.type !== "order" || !payload.order) {
     throw new StoreApiError(
