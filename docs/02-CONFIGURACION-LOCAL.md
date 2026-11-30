@@ -109,6 +109,23 @@ pnpm --filter @dtc/backend build
 
 Los puertos esperados son `http://localhost:3000` para el storefront y, después de migrar la base, `http://localhost:9000/health` y `http://localhost:9000/app` para Medusa/Admin.
 
+## Bootstrap DEV reproducible
+
+Con `.env` locales completos y PostgreSQL loopback en `DEPLOYMENT_ENV=development`:
+
+```powershell
+# Solo verificación, sin escribir
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -CheckOnly
+
+# Migraciones, infraestructura comercial, preview histórico, Rings y chequeo
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1
+
+# Crear el catálogo histórico ausente, solo si se necesita
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -ApplyLegacy
+```
+
+El wrapper reutiliza `db:migrate`, `seed:commerce`, `import:legacy:preview` y `seed:card-hover`; no crea un inicializador paralelo ni repone stock. `pnpm --dir apps/backend bootstrap:check` ejecuta la verificación read-only por separado. Revisar `docs/104-ESTADO-INTEGRAL-Y-ROADMAP-DEV.md` para guardas, evidencia y pendientes.
+
 ## Nota sobre pnpm
 
 pnpm 11 bloquea scripts de instalación no aprobados. El workspace usa el campo actual `allowBuilds`, no la opción retirada `onlyBuiltDependencies`. No cambie esta política a una aprobación global ni use `--force` para ocultar incompatibilidades.
