@@ -47,7 +47,10 @@ type FulfillmentService = {
 }
 
 type TaxService = {
-  listTaxRegions: (filters?: unknown) => Promise<Array<{ id: string; country_code?: string | null }>>
+  listTaxRegions: (
+    filters?: unknown,
+    config?: unknown,
+  ) => Promise<Array<{ id: string; country_code?: string | null }>>
   createTaxRegions: (data: Record<string, unknown>) => Promise<unknown>
 }
 
@@ -163,8 +166,13 @@ async function runCommerceSeed({ container }: ExecArgs) {
     logger.info(`[jovy-commerce] región ${region.name} reutilizada`)
   }
 
-  const taxRegions = await tax.listTaxRegions({ country_code: COUNTRY })
-  if (!taxRegions.length) {
+  // Medusa normaliza country_code a minúsculas; comparar en minúsculas evita
+  // crear una segunda región fiscal MX al repetir el seed.
+  const taxRegions = await tax.listTaxRegions({}, { take: 1000, skip: 0 })
+  const hasMexicoTaxRegion = taxRegions.some(
+    (item) => String(item.country_code ?? "").toLowerCase() === COUNTRY.toLowerCase(),
+  )
+  if (!hasMexicoTaxRegion) {
     await tax.createTaxRegions({ country_code: COUNTRY, provider_id: "tp_system" })
     logger.info(`[jovy-commerce] región fiscal ${COUNTRY} creada`)
   }
@@ -353,7 +361,13 @@ async function runCommerceSeed({ container }: ExecArgs) {
     )
   }
 
-  const existingOptions = await fulfillment.listShippingOptions({ service_zone_id: serviceZoneId })
+  // El filtro por service_zone_id no está soportado por el servicio y devolvía
+  // vacío, creando opciones duplicadas en cada ejecución. Se listan todas y se
+  // comparan por código/nombre; las nuevas se crean en la zona de México.
+  const existingOptions = await fulfillment.listShippingOptions(
+    {},
+    { take: 1000, skip: 0 },
+  )
   const legacyNames: Record<string, string> = {
     "Envío estándar DEMO": "Envío estándar",
     "Envío express DEMO": "Envío express",
