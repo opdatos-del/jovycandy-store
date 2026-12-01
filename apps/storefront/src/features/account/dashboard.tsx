@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
-import { Card, EmptyState, LoadingBlock, SectionTitle, buttonClass } from "@/components/ui/primitives"
+import { Card, EmptyState, SectionTitle, Skeleton, buttonClass } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerList, CustomerNotice, CustomerOrder } from "@/lib/medusa/customer"
@@ -62,7 +62,26 @@ export function AccountDashboard({ locale }: { locale: Locale }) {
 
   return (
     <div className="grid gap-6">
-      {loading ? <LoadingBlock label={spanish ? "Cargando tu resumen…" : "Loading your overview…"} /> : null}
+      {loading ? (
+        <div className="grid gap-6" aria-busy="true">
+          <span className="sr-only">{spanish ? "Cargando tu resumen…" : "Loading your overview…"}</span>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-[74px] w-full" />
+            ))}
+          </div>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+            <div className="grid gap-4">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-40 w-full" />
+            </div>
+            <div className="grid gap-4">
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-56 w-full" />
+            </div>
+          </div>
+        </div>
+      ) : null}
       {failed ? (
         <EmptyState
           title={spanish ? "No pudimos cargar tu resumen" : "We couldn't load your overview"}

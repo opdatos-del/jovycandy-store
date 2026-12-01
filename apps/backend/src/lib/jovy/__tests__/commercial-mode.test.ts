@@ -228,8 +228,8 @@ describe("validación de modalidad en el carrito", () => {
     expect(deps.list).toHaveBeenCalledWith({ product_id: ["prod_01"] })
   })
 
-  it("rechaza catalog_only, null (histórico) y ficha ausente", async () => {
-    for (const records of [[add("catalog_only")], [add(null)], []]) {
+  it("rechaza catalog_only y la ficha legacy null", async () => {
+    for (const records of [[add("catalog_only")], [add(null)]]) {
       const deps = fakeDeps()
       deps.graph.mockResolvedValue({ data: mapVariants([["var_1", "prod_01"]]) })
       deps.list.mockResolvedValue(records)
@@ -238,6 +238,14 @@ describe("validación de modalidad en el carrito", () => {
         type: MedusaError.Types.NOT_ALLOWED,
       })
     }
+  })
+
+  it("permite comprar un producto publicado sin ficha editorial", async () => {
+    const deps = fakeDeps()
+    deps.graph.mockResolvedValue({ data: mapVariants([["var_1", "prod_01"]]) })
+    deps.list.mockResolvedValue([])
+
+    await expect(assertVariantsSellable(variantData("var_1"), deps)).resolves.toBe(true)
   })
 
   it("rechaza si alguna de varias variantes no es vendible", async () => {

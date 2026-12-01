@@ -4,8 +4,9 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
-import { Alert, Button, Card, LoadingBlock, StatusBadge, TextField, buttonClass } from "@/components/ui/primitives"
+import { Alert, Button, Card, LoadingBlock, Skeleton, StatusBadge, TextField, buttonClass } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
+import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { CheckoutDraft, CheckoutPayment, ShippingOption } from "@/lib/medusa/store"
 import type { Customer, CustomerAddress } from "@/lib/medusa/customer"
@@ -46,6 +47,8 @@ const EMPTY_ADDRESS: AddressFields = {
 
 const STEP_ORDER: Step[] = ["details", "shipping", "payment"]
 
+type PostError = Error & { status?: number; uncertain?: boolean }
+
 async function postJson<T extends { message?: string }>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
     method: "POST",
@@ -53,7 +56,12 @@ async function postJson<T extends { message?: string }>(path: string, body: unkn
     body: JSON.stringify(body),
   })
   const payload = (await response.json().catch(() => null)) as T | null
-  if (!response.ok || !payload) throw new Error(payload?.message ?? "No se pudo completar la operación.")
+  if (!response.ok || !payload) {
+    const error = new Error(payload?.message ?? "No se pudo completar la operación.") as PostError
+    error.status = response.status
+    error.uncertain = Boolean((payload as { uncertain?: boolean } | null)?.uncertain)
+    throw error
+  }
   return payload
 }
 
@@ -89,6 +97,8 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [payment, setPayment] = useState<CheckoutPayment | null>(null)
+  const [phase, setPhase] = useState<"idle" | "confirming" | "checking">("idle")
+  const [uncertain, setUncertain] = useState(false)
   const completing = useRef(false)
   const progressHeading = useRef<HTMLHeadingElement>(null)
 
@@ -112,6 +122,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     if (busy) return
     if (STEP_ORDER.indexOf(target) >= currentIndex) return
     if (target !== "payment") setPayment(null)
+    setUncertain(false)
     setError("")
     setStep(target)
   }
@@ -134,18 +145,31 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
 
   if (loading && !cart) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20">
-        <LoadingBlock label={copy.loading} />
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-0 sm:px-6 lg:px-8">
+        <div className="grid gap-6">
+          <div className="grid gap-2">
+            <Skeleton className="h-3 w-44" />
+            <Skeleton className="h-9 w-72 max-w-full" />
+            <Skeleton className="h-4 w-full max-w-2xl" />
+          </div>
+          <Skeleton className="h-14 w-full" />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <Skeleton className="h-[520px] w-full" />
+            <Skeleton className="h-[320px] w-full" />
+          </div>
+        </div>
       </div>
     )
   }
   if (!cart || !cart.items.length) {
     return (
-      <div className="mx-auto grid max-w-xl place-items-center gap-5 px-4 py-24 text-center">
-        <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink">{copy.emptyCheckout}</h1>
-        <Link href={`/${locale}/catalogo`} className={buttonClass("primary", "md")}>
-          {copy.continueShopping}
-        </Link>
+      <div className="mx-auto flex min-h-[calc(100svh-6rem)] max-w-6xl items-start justify-center px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        <div className="mx-auto grid w-full place-items-center gap-5 py-16 text-center">
+          <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink">{copy.emptyCheckout}</h1>
+          <Link href={`/${locale}/catalogo`} className={buttonClass("primary", "md")}>
+            {copy.continueShopping}
+          </Link>
+        </div>
       </div>
     )
   }
@@ -241,12 +265,53 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     completing.current = true
     setBusy(true)
     setError("")
+    setUncertain(false)
+    setPhase("confirming")
     try {
       await verifyOrder()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : copy.error)
+      const failure = reason as PostError
+      // Un fallo de transporte al confirmar no permite saber si el pedido se
+      // creó. La UI no debe invitar a pagar de nuevo: ofrece consultar el estado.
+      const unknownOutcome =
+        failure.uncertain ||
+        typeof failure.status !== "number" ||
+        failure.status >= 500
+      if (unknownOutcome) {
+        setUncertain(true)
+      } else {
+        setError(failure instanceof Error ? failure.message : copy.error)
+      }
       setBusy(false)
       completing.current = false
+    } finally {
+      setPhase("idle")
+    }
+  }
+
+  const checkOrder = async () => {
+    if (completing.current) return
+    completing.current = true
+    setBusy(true)
+    setError("")
+    setPhase("checking")
+    try {
+      await verifyOrder()
+    } catch (reason) {
+      const failure = reason as PostError
+      const unknownOutcome =
+        failure.uncertain ||
+        typeof failure.status !== "number" ||
+        failure.status >= 500
+      if (unknownOutcome) {
+        setUncertain(true)
+      } else {
+        setError(failure instanceof Error ? failure.message : copy.error)
+      }
+      setBusy(false)
+      completing.current = false
+    } finally {
+      setPhase("idle")
     }
   }
 
@@ -330,6 +395,32 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
           </details>
 
           {error ? <Alert tone="error">{error}</Alert> : null}
+
+          {uncertain ? (
+            <Alert
+              tone="warning"
+              title={spanish ? "No sabemos si el pedido quedó creado" : "We could not confirm whether the order was created"}
+            >
+              <p>
+                {spanish
+                  ? "La conexión falló mientras confirmábamos el pedido. No vuelvas a pagar: consulta el estado para recuperar el pedido si Medusa ya lo creó."
+                  : "The connection failed while confirming your order. Do not pay again: check the status to recover the order if Medusa already created it."}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button variant="secondary" onClick={() => void checkOrder()} disabled={busy}>
+                  {busy
+                    ? (spanish ? "Consultando…" : "Checking…")
+                    : (spanish ? "Consultar pedido" : "Check order")}
+                </Button>
+                <Link
+                  href={`/${locale}/checkout/retorno`}
+                  className="text-sm font-semibold text-jovy-ink underline underline-offset-4"
+                >
+                  {spanish ? "Ver estado del pedido" : "View order status"}
+                </Link>
+              </div>
+            </Alert>
+          ) : null}
 
           {step === "details" ? (
             <form onSubmit={submitAddress} className="jovy-animate-in grid grid-cols-1 gap-6 rounded-jovy border border-jovy-ink-line bg-white p-5 shadow-jovy-card sm:p-7">
@@ -540,7 +631,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
                     <li key={item.id} className="flex justify-between gap-3 text-sm">
                       <span className="min-w-0 text-jovy-ink-soft">
                         {item.quantity} × {item.productTitle}
-                        {item.variantTitle ? <span className="block text-xs">{item.variantTitle}</span> : null}
+                        {visibleVariantTitle(item.variantTitle) ? <span className="block text-xs">{visibleVariantTitle(item.variantTitle)}</span> : null}
                       </span>
                       <span className="shrink-0 font-medium text-jovy-ink">{formatMoney(item.total, cart.currencyCode, locale)}</span>
                     </li>
@@ -590,9 +681,21 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
                       {spanish ? "Este pedido no requiere pago. Confírmalo para terminar." : "This order does not require payment. Confirm it to finish."}
                     </Alert>
                   )}
-                  <Button size="lg" onClick={() => void placeOrder()} disabled={busy}>
-                    {busy ? copy.processing : copy.placeOrder}
+                  <Button size="lg" onClick={() => void placeOrder()} disabled={busy} aria-busy={busy}>
+                    {busy
+                      ? (phase === "checking"
+                        ? (spanish ? "Consultando el pedido…" : "Checking your order…")
+                        : (spanish ? "Confirmando pedido…" : "Confirming order…"))
+                      : copy.placeOrder}
                   </Button>
+                  {busy ? (
+                    <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-jovy-ink-soft">
+                      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-jovy-teal-deep motion-safe:animate-pulse" />
+                      {phase === "checking"
+                        ? (spanish ? "Consultando el estado del pedido con Medusa." : "Checking the order status with Medusa.")
+                        : (spanish ? "Confirmando tu pedido con Medusa. No cierres esta página." : "Confirming your order with Medusa. Keep this page open.")}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 

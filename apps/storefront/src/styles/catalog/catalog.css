@@ -870,13 +870,25 @@
 
 .catalog-card__placeholder {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 0.45rem;
   height: 100%;
   padding: 1rem;
   color: var(--catalog-muted);
   font-size: 0.7rem;
   font-weight: 800;
   text-align: center;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(0, 169, 183, 0.1), transparent 58%),
+    repeating-linear-gradient(135deg, #fbfcfd 0 10px, #f6f8fa 10px 20px);
+}
+
+.catalog-card__placeholder-mark {
+  color: rgba(13, 59, 110, 0.24);
+  font-size: 1.35rem;
+  font-weight: 950;
+  letter-spacing: -0.045em;
 }
 
 /* El catálogo oficial ocupa el ancho completo, sin max-width. */
@@ -1123,11 +1135,16 @@
   border-block: 1px solid #e4e8ed;
 }
 
+.product-specs > div {
+  min-width: 0;
+}
+
 .product-specs dt {
   color: var(--catalog-muted);
-  font-size: 0.62rem;
+  font-size: 0.66rem;
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
   text-transform: uppercase;
 }
 
@@ -1136,6 +1153,7 @@
   color: #202a35;
   font-size: 0.9rem;
   font-weight: 800;
+  overflow-wrap: break-word;
 }
 
 .product-buy {

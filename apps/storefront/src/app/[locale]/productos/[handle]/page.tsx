@@ -4,13 +4,13 @@ import { notFound } from "next/navigation"
 import { ProductDetail } from "@/features/catalog/product-detail"
 import { CatalogError } from "@/features/catalog/catalog-error"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
-import { getHomeContent } from "@/lib/cms/client"
+import { getHomeContent, getHomeContentFresh } from "@/lib/cms/client"
 import {
   getCommerceProduct,
   getMexicoRegion,
   listCommerceProducts,
 } from "@/lib/medusa/store"
-import { getDictionary, isLocale } from "@/lib/i18n"
+import { getDictionary, isLocale, type Locale } from "@/lib/i18n"
 
 import "@/styles/catalog/catalog.css"
 
@@ -18,10 +18,21 @@ type ProductPageProps = {
   params: Promise<{ locale: string; handle: string }>
 }
 
+/**
+ * La caché de contenido puede seguir mostrando el catálogo anterior justo
+ * después de publicar en Admin. Si el handle no está en la copia cacheada se
+ * relee sin caché una sola vez antes de responder 404.
+ */
+async function contentForHandle(locale: Locale, handle: string) {
+  const content = await getHomeContent(locale)
+  if (content.products.some((item) => item.handle === handle)) return content
+  return getHomeContentFresh(locale)
+}
+
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { locale, handle } = await params
   if (!isLocale(locale)) return { title: "Jovy Candy" }
-  const content = await getHomeContent(locale)
+  const content = await contentForHandle(locale, handle)
   if (!content.productsAvailable) return { title: "Jovy Candy" }
   const product = content.products.find((item) => item.handle === handle)
   if (!product) notFound()
@@ -37,7 +48,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const { locale, handle } = await params
   if (!isLocale(locale)) notFound()
   const dictionary = getDictionary(locale)
-  const content = await getHomeContent(locale)
+  const content = await contentForHandle(locale, handle)
   if (!content.productsAvailable) return <CatalogError />
   const viewableProducts: ViewableProduct[] = content.products.filter(
     (item): item is ViewableProduct => Boolean(item.handle),

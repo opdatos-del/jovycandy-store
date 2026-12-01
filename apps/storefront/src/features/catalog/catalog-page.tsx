@@ -22,8 +22,8 @@ type CatalogPageProps = {
   locale: Locale
   dictionary: Dictionary
   products: CatalogProduct[]
+  allProducts: CatalogProduct[]
   categories: CatalogCategory[]
-  categoryCounts: Record<string, number>
   totalProducts: number
   selectedCategoryKey?: string
   selectedCategoryName?: string | null
@@ -72,8 +72,7 @@ function matchesFilters(
   filters: Filters,
   skip?: "family" | "gramaje" | "certification" | "mode",
   categoryNamesByKey?: Map<string, string>,
-) {
-  if (filters.query) {
+) {  if (filters.query) {
     const haystack = normalize(
       [
         product.title,
@@ -111,6 +110,15 @@ function matchesFilters(
   return true
 }
 
+function belongsToCategory(product: CatalogProduct, category: CatalogCategory) {
+  if (category.medusaCategoryId) {
+    return Boolean(
+      product.commerce?.categories.some((item) => item.id === category.medusaCategoryId),
+    )
+  }
+  return product.categoryKeys.includes(category.key)
+}
+
 function SearchIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -124,8 +132,8 @@ export function CatalogPage({
   locale,
   dictionary,
   products,
+  allProducts,
   categories,
-  categoryCounts,
   totalProducts,
   selectedCategoryKey,
   selectedCategoryName,
@@ -143,6 +151,23 @@ export function CatalogPage({
   const categoryNamesByKey = useMemo(
     () => new Map(categories.map((category) => [category.key, category.name])),
     [categories],
+  )
+
+  // Los conteos se recalculan con los filtros activos (familia, gramaje,
+  // certificación, búsqueda) para que el número no contradiga la lista.
+  const categoryCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        categories.map((category) => [
+          category.key,
+          allProducts.filter(
+            (product) =>
+              belongsToCategory(product, category) &&
+              matchesFilters(product, filters, undefined, categoryNamesByKey),
+          ).length,
+        ]),
+      ) as Record<string, number>,
+    [allProducts, categories, filters, categoryNamesByKey],
   )
 
   const filtered = useMemo(
@@ -522,6 +547,7 @@ export function CatalogPage({
             ref={resultsRef}
             className="catalog-results"
             tabIndex={-1}
+            role="region"
             aria-label={dictionary.catalog.title}
           >
             <p className="sr-only" aria-live="polite">

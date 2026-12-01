@@ -332,7 +332,7 @@ export function CategoryExplorer({ locale, dictionary, categories, products, fal
     <section id="tienda" className="category-grid-section relative z-10 flex flex-col bg-white pb-0 text-stone-900">
       <div className="flex w-full flex-grow flex-col">
         <div className="category-grid-heading flex justify-center">
-          <h2 className="category-grid-title font-mono text-xs uppercase text-stone-400 opacity-90 sm:text-sm lg:text-base xl:text-lg 2xl:text-xl">
+          <h2 className="category-grid-title font-mono text-xs uppercase text-jovy-ink-soft sm:text-sm lg:text-base xl:text-lg 2xl:text-xl">
             {dictionary.catalog.title}
           </h2>
         </div>

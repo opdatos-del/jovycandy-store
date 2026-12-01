@@ -26,7 +26,7 @@ import {
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows"
 import type { ExecArgs } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
+import { ApiKeyType, ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import {
   createJovyLabFulfillmentSetWorkflow,
   markJovyLabFulfillmentSetWorkflow,
@@ -54,6 +54,14 @@ type TaxService = {
   createTaxRegions: (data: Record<string, unknown>) => Promise<unknown>
 }
 
+type ApiKeyService = {
+  createApiKeys: (data: {
+    title: string
+    type: ApiKeyType.PUBLISHABLE
+    created_by: string
+  }) => Promise<{ id: string; redacted: string }>
+}
+
 const REGION_NAME = "Mexico"
 const CURRENCY = "mxn"
 const COUNTRY = "MX"
@@ -67,6 +75,10 @@ async function runCommerceSeed({ container }: ExecArgs) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
   const fulfillment = container.resolve(Modules.FULFILLMENT) as unknown as FulfillmentService
   const tax = container.resolve(Modules.TAX) as unknown as TaxService
+  const apiKeys = container.resolve(Modules.API_KEY) as ApiKeyService
+  const link = container.resolve(ContainerRegistrationKeys.LINK) as {
+    create: (payload: Record<string, Record<string, string>>) => Promise<unknown>
+  }
 
   const { data: stores } = await query.graph({
     entity: "store",
@@ -249,6 +261,47 @@ async function runCommerceSeed({ container }: ExecArgs) {
   if (!salesChannelId) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "No hay sales channel disponible.")
   }
+
+  const publishableKeyTitle = "JovyCandy DEV storefront"
+  const { data: apiKeyRows } = await query.graph({
+    entity: "api_key",
+    fields: ["id", "title", "type", "revoked_at", "sales_channels.id"],
+    filters: { type: "publishable", title: publishableKeyTitle },
+    pagination: { take: 100, skip: 0 },
+  })
+  const activeKeys = (apiKeyRows as Array<{
+    id: string
+    title: string
+    type: string
+    revoked_at?: string | Date | null
+    sales_channels?: Array<{ id?: string } | null> | null
+  }>).filter((key) => !key.revoked_at || new Date(key.revoked_at).getTime() > Date.now())
+  if (activeKeys.length > 1) {
+    throw new MedusaError(
+      MedusaError.Types.CONFLICT,
+      `Hay ${activeKeys.length} publishable keys activas con el título ${publishableKeyTitle}.`,
+    )
+  }
+
+  const publishableKey: {
+    id: string
+    redacted?: string
+    sales_channels?: Array<{ id?: string } | null> | null
+  } = activeKeys[0] ?? await apiKeys.createApiKeys({
+    title: publishableKeyTitle,
+    type: ApiKeyType.PUBLISHABLE,
+    created_by: "jovy-dev-bootstrap",
+  })
+  const keyHasChannel = (publishableKey.sales_channels ?? []).some(
+    (channel) => channel?.id === salesChannelId,
+  )
+  if (!keyHasChannel) {
+    await link.create({
+      [Modules.API_KEY]: { publishable_key_id: publishableKey.id },
+      [Modules.SALES_CHANNEL]: { sales_channel_id: salesChannelId },
+    })
+  }
+  logger.info(`[jovy-commerce] publishable key ${publishableKey.redacted ?? publishableKey.id} lista para el canal`)
 
   if (!(stockLocation.sales_channels ?? []).some((channel) => channel?.id === salesChannelId)) {
     await linkSalesChannelsToStockLocationWorkflow(container).run({

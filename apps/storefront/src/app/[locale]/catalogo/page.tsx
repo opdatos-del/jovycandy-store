@@ -33,10 +33,36 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   ])
   const commerceByHandle = new Map(commerceProducts.map((product) => [product.handle, product]))
 
-  // Todos los productos publicados del canal son parte del mismo catálogo.
-  const collection: ViewableProduct[] = content.products.filter(
-    (product): product is ViewableProduct => Boolean(product.handle),
+  // Todos los productos publicados del canal son parte del mismo catálogo. Si
+  // Medusa ya los publica pero la caché editorial aún no los incluye, se usa una
+  // ficha mínima: el producto no desaparece del catálogo recién publicado.
+  const cmsHandles = new Set(
+    content.products
+      .map((product) => product.handle)
+      .filter((handle): handle is string => Boolean(handle)),
   )
+  const commerceOnly = commerceProducts
+    .filter((product) => !cmsHandles.has(product.handle))
+    .map<ViewableProduct>((product) => ({
+      id: product.id,
+      productId: product.id,
+      title: product.title,
+      handle: product.handle,
+      thumbnail: product.thumbnail,
+      commercialMode: "SELLABLE",
+      gramaje: null,
+      certifications: [],
+      isNew: false,
+      categoryKeys: [],
+      family: null,
+    }))
+
+  const collection: ViewableProduct[] = [
+    ...content.products.filter(
+      (product): product is ViewableProduct => Boolean(product.handle),
+    ),
+    ...commerceOnly,
+  ]
   const catalogProducts: CatalogProduct[] = collection.map((product) => ({
     ...product,
     commerce: commerceByHandle.get(product.handle) ?? null,
@@ -83,20 +109,14 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   const products = selected
     ? catalogProducts.filter((product) => belongsToCategory(product, selected))
     : catalogProducts
-  const categoryCounts = Object.fromEntries(
-    categories.map((category) => [
-      category.key,
-      catalogProducts.filter((product) => belongsToCategory(product, category)).length,
-    ]),
-  )
 
   return (
     <CatalogPage
       locale={locale}
       dictionary={dictionary}
       products={products}
+      allProducts={catalogProducts}
       categories={categories}
-      categoryCounts={categoryCounts}
       totalProducts={collection.length}
       selectedCategoryKey={selected?.key}
       selectedCategoryName={selected?.name}

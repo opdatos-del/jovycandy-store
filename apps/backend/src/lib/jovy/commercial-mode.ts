@@ -101,10 +101,12 @@ export async function resolveVariantProductIds(
 }
 
 /**
- * Rechaza el carrito si alguna variante resuelve a un producto sin ficha o cuya
- * modalidad efectiva es CATALOG_ONLY. Es fail-closed: si el subsistema editorial
- * no está disponible, la compra se rechaza; las migraciones y la lectura del
- * catálogo no dependen de esta función. Nunca muta el carrito.
+ * Rechaza el carrito si alguna variante resuelve a un producto con ficha
+ * editorial explícita cuya modalidad efectiva no es SELLABLE (CATALOG_ONLY,
+ * draft heredado o null histórico). Un producto sin ficha se considera vendible
+ * porque ya fue publicado en Medusa; el catálogo lo sintetiza igual. Es
+ * fail-closed ante fallos del subsistema editorial: si no se puede comprobar una
+ * ficha existente, la compra se rechaza. Nunca muta el carrito.
  */
 export async function assertVariantsSellable(data: unknown, deps: CommercialModeDeps): Promise<boolean> {
   const variantIds = extractVariantIds(data)
@@ -118,8 +120,11 @@ export async function assertVariantsSellable(data: unknown, deps: CommercialMode
     )
 
     for (const productId of productIds) {
-      // Producto sin ficha ⇒ CATALOG_ONLY ⇒ rechazo deliberado.
-      if (modes.get(productId) !== "SELLABLE") {
+      // Producto sin ficha ⇒ la publicación comercial de Medusa es la decisión
+      // por defecto y se permite comprar; una ficha explícita CATALOG_ONLY,
+      // draft o legacy null sigue bloqueando.
+      const mode = modes.get(productId)
+      if (modes.has(productId) && mode !== "SELLABLE") {
         throw new MedusaError(
           MedusaError.Types.NOT_ALLOWED,
           "Uno de los productos del carrito no está disponible para compra.",

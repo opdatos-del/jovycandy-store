@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { ArrowRightIcon, CartIcon, HeartIcon, MapPinIcon, UserIcon } from "@/components/icons"
-import { Alert, Button, LoadingBlock, TextField } from "@/components/ui/primitives"
+import { Alert, Button, Skeleton, TextField } from "@/components/ui/primitives"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { Customer } from "@/lib/medusa/customer"
 
@@ -157,9 +157,19 @@ export function AccountShell({ locale, dictionary, children }: Props) {
 
   if (loading) {
     return (
-      <div className="grid gap-4">
-        <LoadingBlock label={dictionary.commerce.loading} />
-        <LoadingBlock label={dictionary.commerce.loading} />
+      <div className="mx-auto w-full max-w-5xl" aria-busy="true">
+        <span className="sr-only">{dictionary.commerce.loading}</span>
+        <div className="grid overflow-hidden rounded-jovy-lg border border-jovy-ink-line bg-white shadow-jovy-card lg:grid-cols-[0.92fr_1.08fr]">
+          <Skeleton className="hidden min-h-[560px] rounded-none lg:block" />
+          <div className="grid gap-4 p-6 sm:p-8">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-8 w-56 max-w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-40" />
+          </div>
+        </div>
       </div>
     )
   }
@@ -345,20 +355,20 @@ export function AccountShell({ locale, dictionary, children }: Props) {
 
         <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
           <nav aria-label={spanish ? "Secciones de mi cuenta" : "Account sections"} className="min-w-0 max-w-full lg:sticky lg:top-28">
-            <ul className="flex w-full max-w-full flex-wrap gap-1 pb-1 lg:flex-col lg:flex-nowrap lg:pb-0">
+            <ul className="grid w-full max-w-full grid-cols-2 gap-1 pb-1 lg:flex lg:flex-col lg:flex-nowrap lg:pb-0">
               {navItems.map((item) => {
                 const active = isActive(item.path)
                 return (
-                  <li key={item.key} className="shrink-0">
+                  <li key={item.key} className="min-w-0">
                     <Link
                       href={`${base}${item.path}`}
                       aria-current={active ? "page" : undefined}
-                      className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold transition ${
+                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-semibold transition ${
                         active ? "bg-jovy-ink text-white" : "text-jovy-ink hover:bg-white"
                       }`}
                     >
                       <NavIcon name={item.icon} />
-                      <span className="whitespace-nowrap">{labels[item.key]}</span>
+                      <span className="min-w-0 truncate">{labels[item.key]}</span>
                     </Link>
                   </li>
                 )

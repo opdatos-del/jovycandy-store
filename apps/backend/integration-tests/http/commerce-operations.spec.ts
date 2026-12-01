@@ -951,6 +951,102 @@ medusaIntegrationTestRunner({
         expect(accepted.status).toBe(200)
         expect(accepted.data.cart.items?.[0]?.quantity).toBe(3)
       })
+
+      it("calcula disponibilidad del canal, reserva al comprar y libera al cancelar", async () => {
+        // Regresión del defecto P1: el nivel físico existía en Admin, pero la
+        // Store API devolvía 0 porque la variante no tenía nivel en una ubicación
+        // vinculada al canal de la publishable key. La disponibilidad autoritativa
+        // es la que calcula Medusa para ese canal, no el total de Admin.
+        const product = await createProduct({
+          manageInventory: true,
+          allowBackorder: false,
+          amount: 6_000,
+        })
+
+        const availability = async () => {
+          const response = await api.get(
+            `/store/products?handle=${encodeURIComponent(product.handle)}&region_id=${regionId}&fields=variants.id,variants.manage_inventory,variants.inventory_quantity`,
+            storeConfig(),
+          )
+          expect(response.status).toBe(200)
+          const variant = (
+            response.data.products?.[0]?.variants as Array<{
+              id: string
+              manage_inventory: boolean
+              inventory_quantity: number | null
+            }>
+          )?.find((candidate) => candidate.id === product.variantId)
+          expect(variant?.manage_inventory).toBe(true)
+          return variant?.inventory_quantity
+        }
+
+        // Sin nivel creado, el inventario gestionado no es vendible en el canal.
+        expect(await availability()).toBe(0)
+
+        const inventoryItemId = await createInventoryForVariant(
+          product.productId,
+          product.variantId,
+          25,
+        )
+        expect(await availability()).toBe(25)
+
+        const cartId = await createCart()
+        expect((await addLineItem(cartId, product.variantId, 1)).status).toBe(200)
+        await setCartShippingAddress(cartId)
+
+        const shipping = await api.post(
+          `/store/carts/${cartId}/shipping-methods`,
+          { option_id: shippingOptionId },
+          storeConfig(),
+        )
+        expect(shipping.status).toBe(200)
+
+        const collection = await api.post(
+          "/store/payment-collections",
+          { cart_id: cartId },
+          storeConfig(),
+        )
+        expect(collection.status).toBe(200)
+
+        const session = await api.post(
+          `/store/payment-collections/${collection.data.payment_collection.id}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+          storeConfig(),
+        )
+        expect(session.status).toBe(200)
+
+        const completed = await api.post(
+          `/store/carts/${cartId}/complete`,
+          {},
+          storeConfig(),
+        )
+        expect(completed.status).toBe(200)
+        expect(completed.data.type).toBe("order")
+        expect(await availability()).toBe(24)
+
+        const inventory = getContainer().resolve(Modules.INVENTORY)
+        const [reserved] = await inventory.listInventoryLevels({
+          inventory_item_id: inventoryItemId,
+          location_id: stockLocationId,
+        })
+        expect(Number(reserved.reserved_quantity)).toBe(1)
+        expect(Number(reserved.available_quantity)).toBe(24)
+
+        const canceled = await api.post(
+          `/admin/orders/${completed.data.order.id}/cancel`,
+          {},
+          adminConfig(),
+        )
+        expect(canceled.status).toBe(200)
+        expect(await availability()).toBe(25)
+
+        const [released] = await inventory.listInventoryLevels({
+          inventory_item_id: inventoryItemId,
+          location_id: stockLocationId,
+        })
+        expect(Number(released.reserved_quantity)).toBe(0)
+        expect(Number(released.available_quantity)).toBe(25)
+      })
     })
 
     describe("Catálogo gobernado por Medusa", () => {

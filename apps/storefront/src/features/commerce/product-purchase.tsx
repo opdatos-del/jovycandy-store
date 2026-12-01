@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { ContactTrigger } from "@/components/contact-trigger"
 import { formatMoney } from "@/lib/commerce/format"
+import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import { sortByWeight, weightLabel } from "@/lib/commerce/weight"
 import type { CommerceProduct, CommerceVariant } from "@/lib/medusa/store"
 import type { Dictionary, Locale } from "@/lib/i18n"
@@ -92,7 +93,7 @@ export function ProductPurchase({
     try {
       await addItem(variant.id, purchaseQuantity, {
         productTitle,
-        variantTitle: variant.title,
+        variantTitle: visibleVariantTitle(variant.title),
         thumbnail: commerce?.thumbnail ?? null,
         unitPrice: price ?? 0,
         productHandle: commerce?.handle ?? null,
@@ -100,7 +101,7 @@ export function ProductPurchase({
       })
       notify({
         title: copy.addedToCart,
-        description: `${productTitle} · ${weightLabel(variant.title) ?? variant.title}`,
+        description: `${productTitle}${visibleVariantTitle(variant.title) ? ` · ${weightLabel(variant.title) ?? variant.title}` : ""}`,
       })
       setJustAdded(true)
       confirmationTimer.current = setTimeout(() => setJustAdded(false), 1600)

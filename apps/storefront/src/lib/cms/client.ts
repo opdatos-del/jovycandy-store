@@ -443,6 +443,20 @@ export async function getHomeContent(locale: Locale): Promise<HomeContent> {
   cacheLife("minutes")
   cacheTag("jovy-content")
 
+  return loadHomeContent(locale)
+}
+
+/**
+ * Lectura sin la caché de contenido. Se usa solo cuando una ruta concreta no
+ * encuentra un producto recién publicado: evita un 404 falso mientras el TTL
+ * de `jovy-content` sigue vigente, sin renunciar a la caché en el resto de
+ * navegaciones.
+ */
+export async function getHomeContentFresh(locale: Locale): Promise<HomeContent> {
+  return loadHomeContent(locale)
+}
+
+async function loadHomeContent(locale: Locale): Promise<HomeContent> {
   const [heroPayload, promoPayload, categoriesPayload, productsPayload, eventsPayload, galleryPayload, announcementPayload] =
     await Promise.all([
       jovyGet<{ hero_items?: Array<{ id: string; translations?: Record<string, { title?: string; description?: string; cta_label?: string }>; media_url?: string | null; cta_url?: string | null; background_color?: string | null }> }>("/store/jovy/marketing/hero"),

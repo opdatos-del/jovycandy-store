@@ -154,6 +154,38 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
   })
   add("sales-channel", channels.length > 0, `${channels.length} canal(es)`)
 
+  const { data: apiKeys } = await query.graph({
+    entity: "api_key",
+    fields: ["id", "title", "type", "revoked_at", "sales_channels.id"],
+    filters: { type: "publishable" },
+    pagination: { take: 1000, skip: 0 },
+  })
+  const channelIds = new Set(
+    (channels as Array<{ id: string }>).map((channel) => channel.id),
+  )
+  const now = Date.now()
+  const linkedPublishableKey = (apiKeys as Array<{
+    id: string
+    title?: string | null
+    type?: string | null
+    revoked_at?: string | Date | null
+    sales_channels?: Array<{ id?: string } | null> | null
+  }>).find((key) => {
+    const revokedAt = key.revoked_at ? new Date(key.revoked_at).getTime() : null
+    return (
+      key.type === "publishable" &&
+      (revokedAt === null || revokedAt > now) &&
+      (key.sales_channels ?? []).some((channel) => channel?.id && channelIds.has(channel.id))
+    )
+  })
+  add(
+    "publishable-key",
+    Boolean(linkedPublishableKey),
+    linkedPublishableKey
+      ? `${linkedPublishableKey.title ?? "Publishable key"} (${linkedPublishableKey.id}) ligada a un canal`
+      : "sin publishable key activa ligada a un canal",
+  )
+
   const { data: locations } = await query.graph({
     entity: "stock_location",
     fields: ["id", "name", "metadata"],

@@ -64,8 +64,8 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
       locale={locale}
       dictionary={dictionary}
       products={products}
+      allProducts={products}
       categories={[]}
-      categoryCounts={{}}
       totalProducts={products.length}
       selectedCategoryName={collection.title}
       selectedCategoryDescription={dictionary.catalog.collectionsLead}

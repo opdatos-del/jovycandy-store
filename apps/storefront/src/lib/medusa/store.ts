@@ -53,6 +53,8 @@ type RequestOptions = {
   timeoutMs?: number
   /** Reintentos solo para operaciones idempotentes o garantizadas por Medusa. */
   retryOnTimeout?: number
+  /** Estados transitorios que admiten reintento. Por defecto solo el timeout. */
+  retryStatuses?: number[]
 }
 
 async function storeFetchOnce<T>(path: string, options: RequestOptions): Promise<T> {
@@ -115,11 +117,13 @@ async function storeFetch<T>(path: string, options: RequestOptions = {}): Promis
   // un segundo intento evita un fallo espurio de navegación o checkout.
   const retries = options.retryOnTimeout ?? (method === "GET" ? 1 : 0)
   const attempts = 1 + Math.max(0, retries)
+  const retryStatuses = options.retryStatuses ?? [504]
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await storeFetchOnce<T>(path, options)
     } catch (error) {
-      const retryable = error instanceof StoreApiError && error.status === 504
+      const retryable =
+        error instanceof StoreApiError && retryStatuses.includes(error.status)
       if (!retryable || attempt >= attempts) throw error
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
     }
@@ -205,7 +209,7 @@ type RawProduct = {
 }
 
 const PRODUCT_FIELDS =
-  "id,external_id,title,description,handle,thumbnail,images.url,metadata,categories.id,categories.handle,categories.name,collection.id,collection.handle,collection.title,variants.id,variants.title,variants.sku,variants.weight,variants.metadata,variants.manage_inventory,variants.allow_backorder,variants.inventory_quantity,variants.calculated_price"
+  "id,external_id,title,description,handle,thumbnail,images.url,metadata,*categories,collection.id,collection.handle,collection.title,variants.id,variants.title,variants.sku,variants.weight,variants.metadata,variants.manage_inventory,variants.allow_backorder,variants.inventory_quantity,variants.calculated_price"
 
 function normalizeSpecs(value: unknown): Array<{ label: string; value: string }> {
   if (!Array.isArray(value)) return []
@@ -855,7 +859,7 @@ export async function applyStoreCartPromotion(
   try {
     return await applyStoreCartPromotionOnce(cartId, code)
   } catch (error) {
-    if (!(error instanceof StoreApiError) || error.status !== 504) throw error
+    if (!(error instanceof StoreApiError) || ![503, 504].includes(error.status)) throw error
     const current = await readCartForPromotion(cartId)
     if (promotionApplied(current, code)) return current as StoreCart
     return applyStoreCartPromotionOnce(cartId, code)
@@ -882,7 +886,7 @@ export async function removeStoreCartPromotion(
   try {
     return await removeStoreCartPromotionOnce(cartId, code)
   } catch (error) {
-    if (!(error instanceof StoreApiError) || error.status !== 504) throw error
+    if (!(error instanceof StoreApiError) || ![503, 504].includes(error.status)) throw error
     const current = await readCartForPromotion(cartId)
     if (current && !promotionApplied(current, code)) return current
     return removeStoreCartPromotionOnce(cartId, code)
@@ -983,7 +987,8 @@ async function paymentCart(cartId: string) {
   return { ...cart, total: cart.total }
 }
 
-function paymentProvider(cart: Awaited<ReturnType<typeof paymentCart>>) {  if (cart.total === 0) return null
+function paymentProvider(cart: Awaited<ReturnType<typeof paymentCart>>) {
+  if (cart.total === 0) return null
   const mode = checkoutPaymentMode(process.env)
   if (mode === "disabled") throw new StoreApiError("El pago no está habilitado.", 503)
   return mode === "stripe" ? STRIPE_PROVIDER : MANUAL_PROVIDER
@@ -1140,16 +1145,34 @@ export function normalizeOrder(raw: RawOrder): CompletedOrder | null {
 }
 
 export async function completeStoreCart(cartId: string): Promise<CompletedOrder> {
-  const payload = await storeFetch<{
-    type?: string
-    order?: RawOrder
-    error?: { message?: string } | null
-  }>(`/carts/${encodeURIComponent(cartId)}/complete`, {
-    method: "POST",
-    body: {},
-    timeoutMs: COMPLETE_TIMEOUT_MS,
-    retryOnTimeout: 1,
-  })
+  const send = () =>
+    storeFetch<{
+      type?: string
+      order?: RawOrder
+      error?: { message?: string } | null
+    }>(`/carts/${encodeURIComponent(cartId)}/complete`, {
+      method: "POST",
+      body: {},
+      timeoutMs: COMPLETE_TIMEOUT_MS,
+    })
+
+  let payload: Awaited<ReturnType<typeof send>>
+  try {
+    payload = await send()
+  } catch (error) {
+    // Un 503/504 no prueba que Medusa no haya creado el pedido: el socket pudo
+    // cerrarse después de ejecutar el workflow. Antes de reintentar se consulta
+    // el carrito; el reintento es seguro porque `completeCartWorkflow` devuelve
+    // el pedido existente cuando ya existe el vínculo order↔cart.
+    if (!(error instanceof StoreApiError) || ![503, 504].includes(error.status)) {
+      throw error
+    }
+    await storeFetch<{ cart?: { completed_at?: string | null } }>(
+      `/carts/${encodeURIComponent(cartId)}?fields=id,completed_at`,
+      { retryOnTimeout: 1 },
+    ).catch(() => null)
+    payload = await send()
+  }
 
   if (payload.type !== "order" || !payload.order) {
     throw new StoreApiError(

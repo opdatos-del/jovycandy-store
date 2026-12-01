@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { formatMoney } from "@/lib/commerce/format"
+import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import type { Locale } from "@/lib/i18n"
 
 type Alternative = {
@@ -87,7 +88,7 @@ export function CartAlternatives({
                   >
                     <span className="min-w-0 truncate">
                       {alternative.title}
-                      {alternative.variantTitle ? ` · ${alternative.variantTitle}` : ""}
+                      {visibleVariantTitle(alternative.variantTitle) ? ` · ${visibleVariantTitle(alternative.variantTitle)}` : ""}
                     </span>
                     <span className="shrink-0 font-semibold">
                       {formatMoney(alternative.price, alternative.currencyCode, locale)}

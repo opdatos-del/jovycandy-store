@@ -33,8 +33,15 @@ export async function POST(request: Request) {
     await clearCartId()
     return NextResponse.json({ order })
   } catch (error) {
-    if (error instanceof StoreApiError && error.status >= 500) {
-      return NextResponse.json({ message: "No se pudo verificar el pedido. Vuelve a consultar el estado." }, { status: 503 })
+    if (error instanceof StoreApiError && [503, 504].includes(error.status)) {
+      return NextResponse.json(
+        {
+          message:
+            "No pudimos confirmar si el pedido quedó creado. No vuelvas a pagar: consulta el estado del pedido.",
+          uncertain: true,
+        },
+        { status: 503 },
+      )
     }
     return errorResponse(error)
   }

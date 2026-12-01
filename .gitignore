@@ -39,3 +39,5 @@ apps/storefront/pnpm-workspace.yaml
 apps/backend/static/
 .serena
 .playwright-mcp/
+.agents
+skills-lock.json

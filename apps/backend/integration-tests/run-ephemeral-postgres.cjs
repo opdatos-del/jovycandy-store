@@ -83,6 +83,16 @@ function appendPostgresConfiguration(dataDirectory, port, cluster) {
     `port = ${assertSafePort(port)}`,
     "password_encryption = 'scram-sha-256'",
     `cluster_name = '${cluster}'`,
+    // El clúster es efímero: no se necesita durabilidad ante caída. En Windows
+    // el fsync de WAL y los checkpoints pueden bloquear peticiones durante
+    // decenas de segundos y producir fallos de transporte espurios.
+    "fsync = off",
+    "synchronous_commit = off",
+    "full_page_writes = off",
+    "wal_level = minimal",
+    "max_wal_senders = 0",
+    "checkpoint_timeout = '30min'",
+    "max_wal_size = '2GB'",
     "",
   ].join("\n")
   fs.appendFileSync(path.join(dataDirectory, "postgresql.conf"), configuration, "utf8")

@@ -53,7 +53,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   return (
     <html lang={locale} data-scroll-behavior="smooth">
-      <body className="bg-[#fff5d4]">
+      <body className="flex min-h-svh flex-col bg-[#fff5d4]">
         <a
           href="#contenido"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-[#0d3b6e] focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white"
@@ -64,7 +64,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
           <CommerceProvider>
             <SiteHeader locale={locale as Locale} dictionary={dictionary} />
             <UpcomingEventsDialog banners={content.promo} events={content.events} dictionary={dictionary} />
-            {children}
+            <div className="flex min-w-0 flex-1 flex-col">{children}</div>
             <SiteFooter locale={locale as Locale} dictionary={dictionary} />
             <ContactDialog locale={locale as Locale} dictionary={dictionary} />
             <LocationDialog locale={locale as Locale} dictionary={dictionary} />

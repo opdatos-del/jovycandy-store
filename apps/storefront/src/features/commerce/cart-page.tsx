@@ -42,13 +42,15 @@ export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: D
 
   if (!cart || !cart.items.length) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-10">
-        <EmptyState
-          title={copy.emptyCart}
-          description={copy.emptyCartLead}
-          titleAs="h1"
-          action={<Link href={`/${locale}/catalogo`} className={buttonClass("primary", "md")}>{copy.continueShopping}</Link>}
-        />
+      <div className="mx-auto min-h-[60vh] max-w-6xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl py-10">
+          <EmptyState
+            title={copy.emptyCart}
+            description={copy.emptyCartLead}
+            titleAs="h1"
+            action={<Link href={`/${locale}/catalogo`} className={buttonClass("primary", "md")}>{copy.continueShopping}</Link>}
+          />
+        </div>
       </div>
     )
   }

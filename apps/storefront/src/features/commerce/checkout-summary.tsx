@@ -1,6 +1,7 @@
 "use client"
 
 import { formatMoney } from "@/lib/commerce/format"
+import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { StoreCart } from "@/lib/medusa/store"
 
@@ -43,8 +44,8 @@ export function CheckoutSummary({
               <span className="block text-sm font-semibold leading-5 text-jovy-ink">
                 {item.productTitle}
               </span>
-              {item.variantTitle ? (
-                <span className="block text-xs text-jovy-ink-soft">{item.variantTitle}</span>
+              {visibleVariantTitle(item.variantTitle) ? (
+                <span className="block text-xs text-jovy-ink-soft">{visibleVariantTitle(item.variantTitle)}</span>
               ) : null}
               <span className="mt-0.5 block text-xs text-jovy-ink-soft">
                 {item.quantity} × {formatMoney(item.unitPrice, cart.currencyCode, locale)}

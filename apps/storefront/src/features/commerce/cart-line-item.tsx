@@ -4,6 +4,7 @@ import Link from "next/link"
 
 import { StatusBadge } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
+import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { StoreCartItem } from "@/lib/medusa/store"
 
@@ -90,8 +91,8 @@ export function CartLineItem({
             ) : (
               <p className="text-sm font-semibold leading-5 text-jovy-ink sm:text-base">{item.productTitle}</p>
             )}
-            {item.variantTitle ? (
-              <p className="mt-0.5 text-xs text-jovy-ink-soft">{item.variantTitle}</p>
+            {visibleVariantTitle(item.variantTitle) ? (
+              <p className="mt-0.5 text-xs text-jovy-ink-soft">{visibleVariantTitle(item.variantTitle)}</p>
             ) : null}
             {item.provisional ? (
               <div className="mt-1.5">

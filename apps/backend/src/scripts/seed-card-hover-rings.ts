@@ -123,7 +123,10 @@ export default async function seedCardHoverRings({ container }: ExecArgs) {
   })
   const product = (data as ProductRow[])[0]
   if (!product) {
-    throw new MedusaError(MedusaError.Types.NOT_FOUND, `No existe el producto ${handle}`)
+    logger.warn(
+      `[jovy-hover] no existe el producto ${handle}; se omite la carga de assets Rings en este catálogo`,
+    )
+    return
   }
 
   const metadata = (product.metadata ?? {}) as Record<string, unknown>

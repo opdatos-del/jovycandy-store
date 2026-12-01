@@ -64,7 +64,12 @@ export function ProductCardVisual({
           onError={() => setBaseFailed(true)}
         />
       ) : (
-        <span className="catalog-card__placeholder">{noImageLabel}</span>
+        <span className="catalog-card__placeholder">
+          <span aria-hidden="true" className="catalog-card__placeholder-mark">
+            JOVY
+          </span>
+          <span>{noImageLabel}</span>
+        </span>
       )}
 
       {showSwap ? (

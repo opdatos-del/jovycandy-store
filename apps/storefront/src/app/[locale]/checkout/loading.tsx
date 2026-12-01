@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function CheckoutLoading() {
   return (
-    <main className="bg-jovy-cream pb-20 pt-24 sm:pt-28">
+    <main className="min-h-[calc(100svh-6rem)] bg-jovy-cream pb-20 pt-24 sm:pt-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Skeleton width={220} height={12} />
         <Skeleton className="mt-3" width={320} height={40} />
