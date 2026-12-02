@@ -16,6 +16,16 @@
 
 **Límites importantes:** el middleware se aplica a todas las claves Store, no solo al canal Jovy; falta acordar y probar el alcance por canal. No cubre `/store/search` ni otras relaciones y endpoints; falta comprobar filtros, paginación extensa, caché y fallos. La enumeración paginada no prueba consistencia frente a cambios concurrentes, ni escalabilidad con muchos productos. No desplegar ni declarar cerrada la privacidad comercial con este experimento.
 
+**Entrega A, reproducción de aislamiento:** en PostgreSQL efímero, una clave vinculada a un segundo canal consultó por ID un producto compartido: HTTP 200 antes de marcar la categoría vinculada como próximamente, HTTP 404 después, pese a que el segundo canal debía conservar acceso. La prueba de regresión `conserva visibilidad de producto restringido en otro canal autorizado` queda fallando deliberadamente; demuestra el defecto, no su solución. La asociación editorial por sí sola no identifica el canal al que debe aplicarse la política. No se ha elegido una arquitectura final.
+
+**Incremento posterior:** el middleware experimental usa `JOVY_SALES_CHANNEL_ID` y el contexto de canales de la clave validado por Medusa para omitir el filtro solo cuando la clave tiene canales y ninguno coincide. Si falta la configuración o el contexto se mantiene el filtro restrictivo; una clave de varios canales que incluya Jovy queda restringida. En PostgreSQL efímero `117fccfa-7c13-4645-b9a6-413e65c24109`, la suite HTTP pasó 8/8, incluido el segundo canal y los controles previos de carrito y preparación de pago. El launcher confirmó limpieza. Esta mejora no cubre búsqueda ni relaciones y sigue enumerando productos: no constituye solución definitiva. Un ID configurado incorrectamente podría tratar una clave Jovy como otro canal; falta validación autoritativa de configuración antes de usarlo como control de seguridad.
+
+**Comprobación adicional:** se reprodujo HTTP 200 para un producto restringido cuando el ID configurado no existía. Ahora se consulta el Sales Channel Module antes de omitir el filtro; un ID inexistente conserva el filtrado y un fallo de consulta devuelve error cerrado. La prueba focalizada pasó en el clúster efímero `d1b6640b-d8d0-4fc7-adf9-3e354b1bdeae`, con limpieza confirmada. Esto **no identifica un ID equivocado que sí exista**: el riesgo de configuración sigue abierto. La suite del módulo de catálogo pasó 6/6 en `e84dfe79-544e-456e-8f2f-422bb36761f4`, también con limpieza confirmada. Typecheck y build backend pasaron; build reportó 46 advertencias.
+
+**Decisión posterior de seguridad:** se retiró el bypass experimental por variable de entorno: comprobar que un ID existe no demuestra que identifique el canal Jovy. El filtro vuelve a aplicarse a todas las claves Store, de modo conservador; por tanto el aislamiento por canal no está resuelto y la prueba de segundo canal vuelve a fallar. Ni el canal predeterminado ni el nombre de una clave demuestran por sí mismos pertenencia a Jovy. Hace falta una fuente autoritativa y verificable de la política por canal; no se modificaron asociaciones persistentes. Búsqueda y relaciones permanecen sin protección demostrada.
+
+La documentación oficial Medusa 2.22.3 indica que `/store/search` restringe el índice por publicación y canales de la clave, pero no por estados editoriales Jovy. Sincronizar asociaciones nativas de canal podría evitar enumeración por GET y preservar el otro canal, pero requiere resolver actualización consistente, reactivación, fallos de sincronización, cambios de producto y retraso del índice antes de considerarla segura. El filtro actual consulta productos bloqueados y no cubre búsqueda. Ninguna alternativa está validada para relaciones, concurrencia ni carga.
+
 La regla actual considera restringida cualquier categoría editorial inactiva o próximamente vinculada por `medusa_category_id`. En productos multicategoría prevalece la restricción. Un vínculo ausente no identifica productos y no puede hacerse cumplir; tampoco se debe inferir por nombre.
 
 ### Alternativas investigadas
@@ -51,6 +61,39 @@ Resultado: una crítica, cinco altas, once moderadas. `@medusajs/dashboard@2.22.
 La ejecución `46884840085` sobre `189eb8b` terminó fallida en «Secretos y dependencias»; integración de módulos, integración HTTP, tipos y build Medusa, y tipos/lint/unitarias terminaron correctamente. No equivale a CI verde.
 
 Nueva comprobación con `pnpm audit --audit-level high`: 1 crítica, 5 altas y 11 moderadas. Con `pnpm audit --prod --audit-level high`: 4 altas y 9 moderadas; este resultado no descarta riesgos de dependencias de desarrollo. Las versiones corregidas indicadas actualmente son `cross-spawn >=7.1.0`, `react-router >=7.18.5`, `minimatch >=11.0.7` y `zod >=4.6.6`. No se ha verificado compatibilidad ni aplicado una actualización.
+
+**Actualización posterior para la release DEV:** una actualización transitiva selectiva generada por pnpm corrigió `cross-spawn`, `minimatch` y `zod` en el lockfile local. Auditoría completa: 3 altas y 10 moderadas; auditoría de producción: 3 altas y 7 moderadas. Las altas restantes corresponden a `react-router` de Dashboard. No se ha aprobado excepción ni cambiado `pnpm-workspace.yaml`. Evidencia y gates actuales en [documento 109](109-CIERRE-RELEASE-ECOMMERCE-CORE-DEV.md).
+
+**Entrega A:** el registro indica que Dashboard 2.22.7 aún fija `react-router-dom` 7.18.2; Dashboard 2.23.0 y 2.23.1 fijan 7.18.5. Dashboard 2.23.1 también declara React 19 y paquetes Medusa 2.23.1, mientras 2.22.6 declara React 18 y `admin-shared` 2.22.6. No se ha demostrado compatibilidad de Admin ni que actualizar solo Dashboard elimine las copias transitivas; no se aplicó esa actualización. Un override en `pnpm-workspace.yaml` sigue requiriendo autorización y pruebas, y todavía no se ha demostrado indispensable frente a la actualización coordinada.
+
+La instalación frozen local completó, pero al iniciar integración HTTP Medusa 2.22.6 no resolvió `zod` desde su validador Admin; el paquete Medusa instalado no lo declara en dependencias ni peers. Se ejecutó la prueba de aislamiento con `NODE_PATH` temporal apuntando a `apps/backend/node_modules`; esto solo permitió investigar, no corrige la instalación ni valida reproducibilidad. Investigar una solución soportada sin alterar la política protegida.
+
+**Incremento posterior:** `zod@4.6.7` se agregó como dependencia raíz explícita, sin cambiar `pnpm-workspace.yaml`; `pnpm install --frozen-lockfile` y la suite HTTP de ocho pruebas se ejecutaron sin `NODE_PATH`. Es una solución de resolución en este monorepo, no una corrección del manifiesto publicado por Medusa. Las auditorías siguen reportando tres altas de React Router.
+
+**Experimento de remediación de React Router:** se actualizó la dependencia directa de backend `react-router-dom` de 7.18.2 a 7.18.5. Instalación frozen, build backend y typecheck pasaron; build produjo 46 advertencias. El primer typecheck coincidió con la regeneración de tipos del build y falló por archivos temporales ausentes; al ejecutarlo después del build pasó. La auditoría real todavía reporta tres altas porque Dashboard 2.22.6 fija 7.18.2.
+
+En una copia temporal de manifiestos y lockfile, sin datos ni secretos, se probaron overrides a 7.18.5 para la dependencia directa de backend y la dependencia de Dashboard 2.22.6. `pnpm install --frozen-lockfile` pasó en esa copia; auditoría completa: 0 críticas, 0 altas, 7 moderadas; producción: 0 críticas, 0 altas, 4 moderadas. Solo se ha validado resolución del árbol, no funcionamiento del Admin. Tras actualizar la dependencia directa real, el override restante propuesto es `@medusajs/dashboard@2.22.6>react-router-dom: 7.18.5` en `pnpm-workspace.yaml`; no se aplicó al repositorio porque la política exige autorización específica. Requiere regenerar lockfile con pnpm y probar Admin, builds e integraciones.
+
+En esa misma copia se agregó el código backend sin archivos `.env` ni datos de
+runtime: build backend y Admin pasó con 44 advertencias, y typecheck pasó. Una
+compilación no valida login, navegación, formularios ni permisos del Admin.
+
+**Override autorizado y aplicado:** se agregó exclusivamente
+`@medusajs/dashboard@2.22.6>react-router-dom: 7.18.5` a `pnpm-workspace.yaml`
+y pnpm regeneró el lockfile. Auditoría real: 0 críticas, 0 altas, 7 moderadas;
+producción: 0 críticas, 0 altas, 4 moderadas. Instalación frozen, build backend
+(46 advertencias), build storefront, ambos typechecks, 505 unitarias backend y
+6 pruebas del módulo catálogo en PostgreSQL efímero pasaron. Build storefront
+registró indisponibilidad de Novedades; no demuestra CMS conectado. `pnpm
+peers check` falla por incompatibilidades de `@opentelemetry/api`, `picomatch`
+y TypeScript de `cva`; impacto no evaluado. Falta validación funcional del Admin,
+integración HTTP completa y CI remoto del commit candidato. No se declara cierre
+de seguridad comercial ni de la release.
+
+La suite HTTP comercial completa posterior al override terminó 7/8: falló la
+prueba conocida de aislamiento del canal independiente (esperado 200, recibió
+404). Las otras siete pasaron. Esto no constituye validación funcional del
+Admin ni permite cerrar privacidad comercial.
 
 ## Stripe, CMS y regresión
 

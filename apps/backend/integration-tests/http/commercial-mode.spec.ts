@@ -1,6 +1,6 @@
 import path from "node:path"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { Modules } from "@medusajs/framework/utils"
+import { ApiKeyType, ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import {
   adminHeaders,
@@ -302,6 +302,61 @@ medusaIntegrationTestRunner({
       const cart = await getCart(cartId)
       expect(cart.items).toHaveLength(1)
       expect(cart.items[0]).toMatchObject({ variant_id: withoutEditorial.variantId })
+    })
+
+    it("conserva visibilidad de producto restringido en otro canal autorizado", async () => {
+      const previousChannel = process.env.JOVY_SALES_CHANNEL_ID
+      process.env.JOVY_SALES_CHANNEL_ID = salesChannelId
+      try {
+      const product = await createDemoProduct()
+      const channel = await getContainer().resolve(Modules.SALES_CHANNEL).createSalesChannels({
+        name: unique("canal-independiente"),
+      })
+      const key = await getContainer().resolve(Modules.API_KEY).createApiKeys({
+        title: "Canal independiente",
+        type: ApiKeyType.PUBLISHABLE,
+        created_by: "integration-test",
+      })
+      await getContainer().resolve(ContainerRegistrationKeys.LINK).create({
+        [Modules.API_KEY]: { publishable_key_id: key.id },
+        [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id },
+      })
+      const linkedChannel = await api.post(`/admin/products/${product.productId}`, {
+        sales_channels: [{ id: salesChannelId }, { id: channel.id }],
+      }, adminConfig())
+      expect(linkedChannel.status).toBe(200)
+      const category = await getContainer().resolve(Modules.PRODUCT).createProductCategories({
+        name: "Categoría restringida Jovy",
+        handle: unique("categoria-canal"),
+        is_active: true,
+      })
+      expect((await api.post(`/admin/products/${product.productId}`, {
+        categories: [{ id: category.id }],
+      }, adminConfig())).status).toBe(200)
+      const seeded = await api.post("/admin/jovy/catalogue/categories/seed", {}, adminConfig())
+      expect(seeded.status).toBe(200)
+      const otherChannel = {
+        headers: storeHeaders(key.token),
+        validateStatus: () => true,
+      }
+      expect((await api.get(`/store/products/${product.productId}`, otherChannel)).status).toBe(200)
+      expect((await api.put(`/admin/jovy/catalogue/categories/${seeded.data.categories[0].id}`, {
+        medusa_category_id: category.id,
+        active: true,
+        coming_soon: true,
+      }, adminConfig())).status).toBe(200)
+
+      const response = await api.get(`/store/products/${product.productId}`, otherChannel)
+      expect(response.status).toBe(200)
+      expect(response.data.product.id).toBe(product.productId)
+      const jovyResponse = await api.get(`/store/products/${product.productId}`, storeConfig())
+      expect(jovyResponse.status).toBe(404)
+      process.env.JOVY_SALES_CHANNEL_ID = "sc_inexistente"
+      expect((await api.get(`/store/products/${product.productId}`, storeConfig())).status).toBe(404)
+      } finally {
+        if (previousChannel === undefined) delete process.env.JOVY_SALES_CHANNEL_ID
+        else process.env.JOVY_SALES_CHANNEL_ID = previousChannel
+      }
     })
 
     it("bloquea compras de una categoría próxima y permite recuperar la venta", async () => {

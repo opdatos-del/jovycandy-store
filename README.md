@@ -1,10 +1,15 @@
-# JovyCandy 3.0 — prototipo
+# JovyCandy 3.0 — Ecommerce Core DEV
 
 Monorepo local para la nueva plataforma JovyCandy: un storefront Next.js y Medusa v2 con su Admin nativo. Este repositorio es independiente de los proyectos históricos, que se usan solo como referencias de lectura.
 
 ## Estado
 
-La infraestructura base está validada: PostgreSQL local conectado, migraciones
+La baseline de ecommerce DEV está **en implementación y no aprobada**. El estado
+vigente, los gates y sus limitaciones están en
+[`docs/109-CIERRE-RELEASE-ECOMMERCE-CORE-DEV.md`](docs/109-CIERRE-RELEASE-ECOMMERCE-CORE-DEV.md).
+No representa preparación para producción ni autorización de pagos reales.
+
+En validaciones anteriores se comprobó infraestructura base: PostgreSQL local conectado, migraciones
 oficiales aplicadas, Medusa Health/Admin/login comprobados y el CMS Jovy
 migrado. La segunda campaña agregó Search MXN, pruebas de inventario,
 promociones y pedidos, revalidación CMS y readiness. El despliegue de staging con
@@ -12,7 +17,7 @@ GitHub Actions, GHCR, Redis y worker está preparado; Redis/S3 reales, staging y
 producción siguen pendientes de infraestructura o decisión comercial.
 
 Consulte [`docs/86-REPORTE-CIERRE-SEGUNDA-CAMPANA.md`](docs/86-REPORTE-CIERRE-SEGUNDA-CAMPANA.md)
-para el estado verificable y [`docs/03-VALIDACION-ENTORNO.md`](docs/03-VALIDACION-ENTORNO.md)
+como evidencia histórica y [`docs/03-VALIDACION-ENTORNO.md`](docs/03-VALIDACION-ENTORNO.md)
 para la base local.
 
 ## Aplicaciones

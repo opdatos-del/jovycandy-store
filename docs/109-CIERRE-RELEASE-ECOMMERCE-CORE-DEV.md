@@ -1,0 +1,165 @@
+# JovyCandy 3.0 — Ecommerce Core DEV Baseline
+
+**Estado: EN IMPLEMENTACIÓN. Dictamen provisional: NO-GO.**
+
+**Pre-release / Development Baseline — Not Production Ready.** El alcance propuesto
+no autoriza ventas públicas, pagos reales, despliegue ni certificación de seguridad.
+La inclusión de Stripe Sandbox continúa siendo obligatoria; su exclusión requiere
+aceptación explícita, que todavía no existe.
+
+## Referencia y gobierno
+
+- Rama inicial: `dev`; commit base local y remoto comprobado:
+  `3355a3cb675fa2a9551dbe609b414fc5e53f1c56`.
+- Commit candidato: pendiente; cambios locales todavía no publicados.
+- Tag propuesto: `v3.0.0-dev.1`. No se encontraron tags locales ni remotos en la
+  consulta inicial. No creado; debe apuntar al commit aprobado y probado.
+- CI inicial: [46886972539](https://github.com/opdatos-del/jovycandy-store/actions/runs/46886972539),
+  fallido en auditoría de dependencias. Integración HTTP, módulos, build y tipos
+  Medusa, y tipos/lint/unitarias aprobaron en esa ejecución. No es evidencia del
+  candidato local.
+- GitHub devolvió «Branch not protected» para la protección clásica de `main` y
+  `dev`, y lista vacía de rulesets del repositorio. No se verificaron posibles
+  reglas heredadas de organización ni permisos efectivos de merge o despliegue.
+  Recomendar checks requeridos, PR y revisión, bloqueo de force-push y control
+  de despliegues; cualquier cambio administrativo requiere autorización.
+
+## Alcance propuesto y arquitectura
+
+Monorepo pnpm con Medusa v2, Admin y módulos editoriales propios, storefront
+Next.js y PostgreSQL. Comercio, inventario y pedidos permanecen en Medusa; CMS
+administra contenido y decisiones editoriales. No se incluye rediseño, B2B,
+facturación, transportista real ni infraestructura productiva.
+
+La siguiente tabla no sustituye la aceptación final: «parcial» indica funcionalidad
+existente sin cobertura final de esta release; «pendiente» no significa inexistente.
+
+| Área | Estado para la release | Evidencia o gate pendiente |
+| --- | --- | --- |
+| Productos, variantes, categorías, colecciones, MXN, Price Lists y promociones | Parcial | Regresión final de catálogo y precios |
+| Inventario, reservas y cancelaciones | Parcial | Última unidad, concurrencia y liberación aisladas |
+| Carrito, checkout y pedidos | Parcial | Campaña completa y pedido único |
+| Cuenta, direcciones, favoritos, listas, avisos y reposición | Parcial | Campaña y comprobación final |
+| Hero, banners, Casa Jovy, eventos, novedades y lanzamientos | Parcial | Matriz CMS y estados de publicación |
+| Logos, categorías editoriales, fichas, imágenes y efectos | Parcial | Relaciones y paridad editorial; refinamiento visual fuera de alcance |
+| PostgreSQL, migraciones y bootstrap | Parcial | Reconstrucción e idempotencia en base efímera |
+| Medusa API/Admin y storefront | Parcial | Smoke tests y builds del candidato |
+| Health checks, revalidación y CI | Parcial | Revalidación HMAC y CI remoto del commit candidato |
+
+## Bloqueos de seguridad comercial y pagos
+
+El middleware experimental filtra las rutas nativas de listado y detalle antes de
+paginar; la suite HTTP anterior comprobó siete casos en PostgreSQL efímero. No se
+demostró cobertura de `/store/search`, relaciones, aislamiento por canal,
+concurrencia ni escalabilidad. Afecta actualmente a todas las claves Store. No
+representa privacidad comercial completa; ver [documento 108](108-CIERRE-SEGURIDAD-COMERCIAL-CI-STRIPE-DEV.md).
+Una prueba nueva en base efímera confirmó que el segundo canal recibe 200 antes
+de la restricción y 404 después; la prueba queda fallando hasta corregir el
+aislamiento. La solución final y las métricas de carga siguen pendientes.
+
+Incremento posterior: con `JOVY_SALES_CHANNEL_ID` configurado, un cambio
+experimental usa los canales autorizados por la clave para distinguir el canal
+independiente; suite HTTP 8/8 en base efímera. Falta validar que el ID configurado
+sea realmente el canal Jovy: una configuración incorrecta puede provocar fuga.
+No se cubren búsqueda ni relaciones y la enumeración por petición permanece.
+Una comprobación posterior evita omitir el filtro si el ID configurado no existe;
+prueba focalizada aprobada. Un ID erróneo que sí exista sigue sin detectarse.
+Integración del módulo de catálogo: 6/6 en PostgreSQL efímero.
+
+El bypass por canal se retiró posteriormente porque la existencia del ID no
+prueba que sea el canal Jovy. Se conserva el filtro restrictivo global, con
+impacto conocido en otros canales; aislamiento por canal y prueba asociada
+siguen pendientes. No se declara privacidad comercial completa.
+
+La validación de carrito en middleware de pagos no demuestra atomicidad con
+Stripe ni protección de invocaciones directas de workflows. No cancelar ni
+duplicar autorizaciones inciertas. Compra conectada, webhook genuino, rechazo,
+3DS, conciliación y pedido único siguen pendientes en Stripe test mode con
+`capture: false` y base efímera. Pago manual es una herramienta de laboratorio.
+
+## Dependencias y validación local inicial
+
+Sobre el commit base más el cambio local de lockfile generado por pnpm:
+
+- `pnpm update -r --depth 99 --lockfile-only cross-spawn minimatch zod`:
+  `cross-spawn` 7.0.6 → 7.1.2, `minimatch` 11.0.5 → 11.0.10 y `zod`
+  4.2.0 → 4.6.7 en la rama afectada. No se modificó `pnpm-workspace.yaml`.
+- `pnpm install --frozen-lockfile`: aprobado.
+- Auditoría completa: **3 altas y 10 moderadas**; auditoría de producción:
+  **3 altas y 7 moderadas**. Las tres altas restantes son de `react-router`
+  7.18.2, transitivo de `@medusajs/dashboard@2.22.6`. No hay excepción aceptada.
+  Las moderadas requieren evaluación; el alcance real de explotación no se ha
+  establecido. Auditorías fallan por las altas.
+- Unitarias backend: 54 suites y 505 pruebas aprobadas; Jest terminó con
+  `--forceExit`. Typecheck backend y storefront aprobados.
+- Build backend y Admin: aprobado, con 46 advertencias de lint. Build storefront:
+  aprobado; durante la generación se registró que no se pudo consultar
+  Novedades. Esto no valida CMS conectado.
+
+Estas comprobaciones son parciales y no sustituyen integración, campañas,
+revisión de seguridad ni CI del commit candidato.
+La integración HTTP posterior a instalación frozen falló al cargar un validador
+Admin por resolución de `zod`; `NODE_PATH` temporal permitió ejecutar la prueba
+del canal, pero no constituye una solución reproducible. La actualización
+coordinada a Medusa/Dashboard 2.23.x y su compatibilidad con React 19 no han sido
+validadas; las tres altas siguen abiertas.
+
+Posteriormente, agregar `zod@4.6.7` como dependencia raíz permitió ejecutar la
+suite HTTP sin `NODE_PATH`; instalación frozen también pasó. No se modificó
+`pnpm-workspace.yaml`. El resultado no valida la compatibilidad de Admin con una
+versión corregida de React Router.
+
+La dependencia directa `react-router-dom` del backend se actualizó a 7.18.5;
+Dashboard sigue trayendo 7.18.2 y la auditoría real conserva tres altas. Un
+experimento en copia aislada con override de Dashboard reportó cero críticas y
+altas; build backend/Admin y typecheck pasaron en esa copia, pero la interacción
+funcional con Admin no se probó ni se aplicó el override protegido al repositorio.
+La autorización y validación funcional continúan pendientes; ver documento 108.
+
+**Actualización posterior:** el usuario autorizó el override acotado para
+Dashboard y se aplicó en el workspace real. Auditoría completa: 0 críticas,
+0 altas, 7 moderadas; producción: 0 críticas, 0 altas, 4 moderadas. Builds,
+typechecks, 505 unitarias backend e integración focalizada de catálogo 6/6
+pasaron. El Admin interactivo, los conflictos de peer dependencies y el CI
+remoto del candidato siguen pendientes; ver documento 108.
+La integración HTTP comercial posterior al override terminó 7/8: falla el
+aislamiento del canal independiente, problema de visibilidad aún abierto.
+
+## Gates de aceptación pendientes
+
+1. Visibilidad y pagos seguros para el canal Jovy, sin rutas públicas conocidas
+   que eludan la política y con recuperación documentada de resultados inciertos.
+2. Auditorías sin críticas o altas no resueltas, o excepción explícita y
+   fundamentada del responsable; moderadas evaluadas.
+3. Integraciones HTTP y módulos, campaña comercial 14/14 repetida en laboratorios
+   limpios, inventario, CMS, revalidación y Stripe incluidos.
+4. Builds, typechecks, lint, escaneo de secretos, accesibilidad prioritaria,
+   mediciones representativas y revisión del diff del candidato.
+5. Bootstrap repetible, capturas visuales reproducibles y documentación final.
+6. Commit autorizado, CI verde sobre ese SHA y aprobación antes del tag.
+
+Los resultados de campañas, capturas, métricas y accesibilidad de este candidato
+están pendientes. No inferir percentiles de producción de mediciones locales.
+
+## Límites DEV y decisiones futuras
+
+CFDI, transportistas, ERP/WMS definitivo, Redis/S3 productivos, correo real,
+observabilidad desplegada, analítica, fidelización y Kubernetes no forman parte
+de este baseline. Su exclusión no implica preparación productiva. Autoridad
+definitiva de inventario y diseño visual se decidirán en etapas posteriores.
+
+Tras aprobación y publicación del marcador se propone la rama
+`design/storefront-refinement` desde el SHA aceptado. Debe conservar contratos,
+precios, inventario, carrito, pagos, pedidos y autenticación.
+
+## Notas de versión provisionales
+
+- **Consolidado propuesto:** base ecommerce Medusa, CMS y storefront DEV.
+- **Seguridad:** controles comerciales y de pagos existentes; cobertura completa
+  y auditoría de dependencias aún pendientes.
+- **Pruebas:** ver gates anteriores; ningún recorrido conectado Stripe se declara
+  aceptado.
+- **Limitaciones:** uso DEV aislado; no lista para producción ni cobros.
+
+Commit previsto: `chore(release): stabilize ecommerce core dev baseline`.
+No ejecutar commit, push, tag ni GitHub Release sin autorización explícita.

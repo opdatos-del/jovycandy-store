@@ -2,6 +2,9 @@ packages:
   - "apps/*"
   - "packages/*"
 
+overrides:
+  "@medusajs/dashboard@2.22.6>react-router-dom": "7.18.5"
+
 # Approved after reviewing the Medusa v2 generator's dependency set.
 # pnpm v11 blocks all unlisted lifecycle scripts by default.
 allowBuilds:
