@@ -12,28 +12,50 @@ type RequestOptions = {
   token?: string
 }
 
+const ACCOUNT_READ_TIMEOUT_MS = 6_000
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const response = await fetch(`${BACKEND}${path}`, {
-    method: options.method ?? "GET",
-    headers: {
-      accept: "application/json",
-      ...(options.body ? { "content-type": "application/json" } : {}),
-      ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
-      ...(path.startsWith("/store/") ? { "x-publishable-api-key": PUBLISHABLE_KEY } : {}),
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    cache: "no-store",
-  })
-  const payload = (await response.json().catch(() => null)) as
-    | { message?: string; error?: string }
-    | null
-  if (!response.ok) {
-    throw new StoreApiError(
-      payload?.message ?? payload?.error ?? "No se pudo completar la operación de cuenta.",
-      response.status,
-    )
+  const method = options.method ?? "GET"
+  const attempts = method === "GET" ? 2 : 1
+  for (let attempt = 1; ; attempt += 1) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), ACCOUNT_READ_TIMEOUT_MS)
+    try {
+      const response = await fetch(`${BACKEND}${path}`, {
+        method,
+        headers: {
+          accept: "application/json",
+          ...(options.body ? { "content-type": "application/json" } : {}),
+          ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+          ...(path.startsWith("/store/") ? { "x-publishable-api-key": PUBLISHABLE_KEY } : {}),
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        cache: "no-store",
+        signal: controller.signal,
+      })
+      const payload = (await response.json().catch(() => null)) as
+        | { message?: string; error?: string }
+        | null
+      if (!response.ok) {
+        throw new StoreApiError(
+          payload?.message ?? payload?.error ?? "No se pudo completar la operación de cuenta.",
+          response.status,
+        )
+      }
+      return payload as T
+    } catch (error) {
+      if (error instanceof StoreApiError) throw error
+      const timedOut = error instanceof Error && error.name === "AbortError"
+      if (!timedOut || attempt >= attempts) {
+        if (timedOut) {
+          throw new StoreApiError("La cuenta tardó demasiado en responder.", 504)
+        }
+        throw error
+      }
+    } finally {
+      clearTimeout(timer)
+    }
   }
-  return payload as T
 }
 
 export type Customer = {
@@ -249,7 +271,10 @@ export async function listCustomerOrders(
 }
 
 export async function getCustomerOrder(token: string, id: string) {
-  const { orders } = await listCustomerOrders(token, { id, limit: 1 })
+  // El filtro `id` del listado de pedidos puede quedar bloqueado en Medusa
+  // después de completar una orden; la lista paginada es estable. El pedido se
+  // localiza en la primera página del cliente autenticado.
+  const { orders } = await listCustomerOrders(token, { limit: 50 })
   return orders.find((order) => order.id === id) ?? null
 }
 
@@ -329,6 +354,10 @@ export async function enrichCustomerLists(
   lists: CustomerList[],
   regionId: string | null,
 ): Promise<CustomerList[]> {
+  // Sin región no se puede calcular precio. No enviar `region_id=` vacío:
+  // Medusa lo rechaza tras una espera prolongada y bloquea peticiones
+  // posteriores del mismo proceso.
+  if (!regionId) return lists
   const handles = [...new Set(
     lists.flatMap((list) => list.items.map((item) => item.variant?.product.handle))
       .filter((handle): handle is string => Boolean(handle)),

@@ -203,3 +203,23 @@ No ejecutar commit, push, tag ni GitHub Release sin autorización explícita.
 - Typecheck y build backend OK; auditoría sin nuevas críticas ni altas (7 moderadas, 4 de producción).
 - Criterios abiertos: bootstrap completo sin legacy, validación funcional del Admin, Stripe Sandbox, campaña 14/14, CI remoto del SHA final y decisión del marcador `v3.0.0-dev.1`.
 - Sin commit, push, tag ni despliegue.
+## Consolidación Entrega A — 2026-12-02
+
+**SHA publicado: `c25b7c6d1b524bac6c54e81775fbdb4684fa3da1`. Dictamen: ENTREGA A APROBABLE.**
+
+- CI remoto verde en run `46934235259`: cinco jobs aprobados. HTTP 121 aprobadas, 3 omitidas, 124 totales; módulos 47/47; unitarias 546/546.
+- La corrección `test(ci): authorize Jovy identity init in ephemeral legacy suites` limita la autorización a PostgreSQL efímero o servicio CI descartable y restaura el entorno.
+- Controles aprobados: identidad/multicanal 12/12; operaciones comerciales 21/21; autorización 18/18; catálogo 6/6; unitarias focalizadas 68/68; Admin E2E 6/6; build y typecheck OK.
+- Dependencias: 4 moderadas de producción, 0 críticas y 0 altas; peers conocidos sin impacto demostrado en build/typecheck.
+- Rendimiento: con 1.000 productos restringidos, helper ~330 ms y listado ~72 ms; sin bloqueo para la baseline actual.
+- Entrega B (Stripe conectado, atomicidad, campaña 14/14) y Entrega C (CMS, capturas, bootstrap de release, marcador) permanecen fuera de este dictamen.
+## Incremento Entrega B — 2026-12-02
+
+**Estado: ENTREGA B PARCIAL. Release completa: NO-GO.**
+
+- Integridad de pago implementada en el hook de finalización y probada: 6/6 unitarias, `commerce-operations` 23/23, comercial 12/12.
+- Finalización repetida y concurrente: un solo pedido por carrito. Inventario concurrente: 2 unidades reservadas de 3 solicitudes.
+- Stripe test mode: credencial válida (`livemode=false`) y `capture:false`; faltan PaymentIntent conectado, webhook firmado, 3DS, rechazo y resultado incierto.
+- Campaña comercial: 11/14; bloqueo en notificaciones de cuenta después de la orden. Dos escenarios no se ejecutaron por el modo serial.
+- Typechecks y builds backend/storefront OK; scripts storefront 16/16; auditoría 4 moderadas de producción, 0 críticas/altas.
+- Sin commit/push: CI remoto de Entrega B pendiente.

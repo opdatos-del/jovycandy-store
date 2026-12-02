@@ -265,3 +265,92 @@ La ejecución sin `--forceExit` también registró `Connection ended unexpectedl
 - `/store/jovy/products` conserva la restricción editorial para todas las claves (sobre-oculta en canales independientes); no se detectó fuga.
 - La protección de `Store.metadata` es global y debe revisarse para no bloquear rutas internas legítimas.
 - Atomicidad de pagos, Stripe Sandbox, campaña 14/14 y validación funcional del Admin siguen pendientes.
+## Consolidación Entrega A — 2026-12-02 (SHA `c25b7c6`)
+
+### CI remoto
+
+- Run `46931851295` sobre `4e08b74`: cuatro jobs aprobados; `Integración HTTP` falló porque las suites legacy ejecutaban `seed:commerce` en base efímera sin `JOVY_IDENTITY_INIT_AUTHORIZED=1`.
+- Corrección publicada en `c25b7c6`: autorización limitada a `JOVY_EPHEMERAL_POSTGRES=1` o `JOVY_CI_POSTGRES_SERVICE=1`, con restauración en `afterAll`. Resultados locales: 2/2 y 1/1.
+- Run `46934235259` sobre `c25b7c6`: **cinco jobs aprobados**. HTTP 121 aprobadas, 3 omitidas, 124 totales; módulos 47/47; unitarias 546/546.
+
+### Medusa Admin
+
+- Playwright real sobre PostgreSQL efímero, backend en `9001` y superadministrador temporal.
+- 6/6: navegación CMS, cuatro pruebas de catálogo/extensiones y smoke de producto/variantes, inventario, categorías y logout.
+- Login UI vía `signIn`; roles, permisos y protección de `Store.metadata` cubiertos por HTTP `authz` 18/18.
+- Sin regresión observada del override de React Router.
+
+### Contrato de `/store/jovy/products`
+
+- Es superficie del storefront Jovy y aplica siempre la política editorial Jovy.
+- Los canales independientes deben usar las rutas nativas `/store/products`, que aplican la política por canal.
+- No se cambió el comportamiento; el contrato queda documentado en este apartado. No se detectó fuga.
+
+### Rendimiento de restricciones
+
+PostgreSQL efímero, datos sintéticos, un producto visible y productos restringidos:
+
+| Restringidos | Helper | Listado | Count | Detalle restringido |
+|---:|---:|---:|---:|---:|
+| 100 | 44 ms | 183 ms | 1 | 404 |
+| 500 | 174 ms | 76 ms | 1 | 404 |
+| 1.000 | 330 ms | 72 ms | 1 | 404 |
+
+Consultas: catálogo + `ceil(N/500)` páginas de IDs + listado final. A 1.000 restringidos son unas cuatro consultas y ~400 ms en total. La baseline tiene 35 fichas; no se considera bloqueo actual. Optimización futura si el catálogo restringido crece de forma material.
+
+### Dependencias
+
+- Producción: 4 moderadas (`ajv` ReDoS con `$data`, `uuid` bounds check, `i18next` deepExtend, `glob` ignore braceExpandMax). 0 críticas y 0 altas.
+- Peers conocidos: `@opentelemetry/api` 1.10.0 frente a `<1.10.0`; `picomatch` 4 frente a 3.x de `fdir`; `cva` solicita TypeScript `>=6` con 5.9.3 instalado. Build y typecheck pasan; riesgo evaluado como no bloqueante para DEV.
+- El override autorizado de React Router 7.18.5 se conserva.
+
+### Reproducibilidad del bootstrap
+
+- Perfil mínimo: migraciones, `seed:commerce` e identidad comercial.
+- Perfil con catálogo histórico: añade `-ApplyLegacy`.
+- Perfil demo: catálogo histórico más assets visuales.
+- Sin `-ApplyLegacy`, el check final falla por inventario, familias y editoriales ausentes. No es un fallo de identidad y no se insertan datos sintéticos automáticamente en instalaciones existentes. Queda como gate de reproducibilidad para Entrega C.
+## Incremento Entrega B — 2026-12-02 (local, sin commit)
+
+**Estado: PARCIAL. No es un cierre de release.**
+
+### Integridad de finalización
+
+- Se añadió `assertCartPaymentIntegrity` en el hook `completeCartWorkflow.hooks.validate`.
+- Valida que Payment Collection y cada Payment Session conserven el total y la moneda del carrito.
+- Para Stripe valida `livemode === false`, moneda y monto en unidades menores contra el total.
+- Carritos de total cero siguen permitidos sin proveedor.
+- Cubre invocaciones HTTP y directas del workflow de finalización.
+
+### Pruebas de integridad
+
+- Unitarias nuevas: 6/6.
+- `commerce-operations`: 23/23.
+- Casos nuevos: cambio de total después de la sesión no crea pedido; finalización repetida devuelve o conserva un solo pedido; dos finalizaciones concurrentes producen un solo vínculo `order_cart`.
+- Inventario existente: 3 reservas concurrentes para 2 unidades dejan exactamente 2 reservadas; finalización descuenta y cancelación libera.
+- Producto restringido después de crear la sesión sigue rechazado.
+- Regresión multicanal: 12/12.
+
+### Stripe Sandbox
+
+- Clave test mode local validada con `GET /v1/balance`: HTTP 200, `livemode=false`.
+- `capture: false` se conserva en el provider.
+- No se ejecutaron cobros reales ni claves live.
+- **Pendiente:** PaymentIntent conectado de un carrito real, webhook genuino firmado, 3DS, rechazo y recuperación de resultado incierto. El preflight de balance no sustituye esos gates.
+
+### Campaña comercial
+
+- Se integró la autorización de identidad Jovy al seed efímero de campaña.
+- Resultado más reciente: **11/14 PASS, 1 FAIL, 2 no ejecutadas** por el modo serial.
+- Fallo: la cuenta móvil carga, pero el resumen/notificaciones no termina.
+- Causa observada: `GET /store/jovy/customer-notices` queda sin respuesta después de `order.placed`; también se observó `GET /store/orders?...&id=...` bloqueado.
+- Se corrigieron dos problemas previos: `enrichCustomerLists` ya no envía `region_id` vacío (Medusa tardaba ~51 s en rechazarlo) y `GET /api/account/lists` ya no crea carritos como efecto secundario.
+- El bloqueo de notificaciones persiste; no se modificaron expectativas para ocultarlo.
+
+### Calidad
+
+- Backend typecheck OK; build backend OK (0 errores, 44 advertencias).
+- Storefront typecheck OK; build OK.
+- Pruebas de scripts storefront: 16/16.
+- Auditoría producción: 4 moderadas, 0 críticas, 0 altas.
+- Sin commit, push ni CI remoto para estos cambios.

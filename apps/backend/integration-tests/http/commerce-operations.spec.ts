@@ -1057,6 +1057,97 @@ medusaIntegrationTestRunner({
       })
     })
 
+    describe("Integridad de finalización", () => {
+      const preparePaidCart = async (amount = 10_000) => {
+        const product = await createProduct({ amount })
+        const cartId = await createCart()
+        expect((await addLineItem(cartId, product.variantId, 1)).status).toBe(200)
+        await setCartShippingAddress(cartId)
+        expect((await api.post(
+          `/store/carts/${cartId}/shipping-methods`,
+          { option_id: shippingOptionId },
+          storeConfig(),
+        )).status).toBe(200)
+        const collection = await api.post(
+          "/store/payment-collections",
+          { cart_id: cartId },
+          storeConfig(),
+        )
+        expect(collection.status).toBe(200)
+        expect((await api.post(
+          `/store/payment-collections/${collection.data.payment_collection.id}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+          storeConfig(),
+        )).status).toBe(200)
+        return { cartId, product }
+      }
+
+      const orderLinks = async (cartId: string) => {
+        const { data } = await getContainer().resolve(ContainerRegistrationKeys.QUERY).graph({
+          entity: "order_cart",
+          fields: ["cart_id", "order_id"],
+          filters: { cart_id: cartId },
+        })
+        return data as Array<{ cart_id: string; order_id: string }>
+      }
+
+      it("rechaza completar si el total cambió después de crear la sesión", async () => {
+        const { cartId, product } = await preparePaidCart()
+        expect((await addLineItem(cartId, product.variantId, 1)).status).toBe(200)
+
+        const completed = await api.post(`/store/carts/${cartId}/complete`, {}, storeConfig())
+        expect([400, 409]).toContain(completed.status)
+        expect(completed.data).not.toHaveProperty("order")
+        expect(await orderLinks(cartId)).toHaveLength(0)
+      })
+
+      it("rechaza completar si la Payment Collection conserva un monto anterior", async () => {
+        const { cartId } = await preparePaidCart()
+        const query = getContainer().resolve(ContainerRegistrationKeys.QUERY)
+        const { data: carts } = await query.graph({
+          entity: "cart",
+          fields: ["id", "total", "payment_collection.id", "payment_collection.amount"],
+          filters: { id: cartId },
+        })
+        const cart = carts[0] as {
+          total: number
+          payment_collection?: { id?: string } | null
+        }
+        const collectionId = cart.payment_collection?.id
+        expect(collectionId).toBeTruthy()
+        const payments = getContainer().resolve(Modules.PAYMENT) as unknown as {
+          updatePaymentCollections: (id: string, data: { amount: number }) => Promise<unknown>
+        }
+        await payments.updatePaymentCollections(collectionId!, { amount: cart.total + 100 })
+
+        const completed = await api.post(`/store/carts/${cartId}/complete`, {}, storeConfig())
+        expect([400, 409]).toContain(completed.status)
+        expect(completed.data.message).toBe("El pago ya no coincide con el carrito. Vuelve a revisar el total.")
+        expect(completed.data).not.toHaveProperty("order")
+        expect(await orderLinks(cartId)).toHaveLength(0)
+      })
+
+      it("no duplica pedidos ante finalización repetida o concurrente", async () => {
+        const sequential = await preparePaidCart()
+        const first = await api.post(`/store/carts/${sequential.cartId}/complete`, {}, storeConfig())
+        expect(first.status).toBe(200)
+        expect(first.data.type).toBe("order")
+        const second = await api.post(`/store/carts/${sequential.cartId}/complete`, {}, storeConfig())
+        if (second.status === 200) expect(second.data.order.id).toBe(first.data.order.id)
+        else expect([400, 409, 422]).toContain(second.status)
+        expect(await orderLinks(sequential.cartId)).toHaveLength(1)
+
+        const concurrent = await preparePaidCart()
+        const results = await Promise.allSettled([
+          api.post(`/store/carts/${concurrent.cartId}/complete`, {}, storeConfig()),
+          api.post(`/store/carts/${concurrent.cartId}/complete`, {}, storeConfig()),
+        ])
+        expect(results.some((result) =>
+          result.status === "fulfilled" && result.value.status === 200)).toBe(true)
+        expect(await orderLinks(concurrent.cartId)).toHaveLength(1)
+      })
+    })
+
     describe("Catálogo gobernado por Medusa", () => {
       it("publica en el storefront un producto creado en Admin sin ficha editorial", async () => {
         const handle = unique("demo-admin-only")

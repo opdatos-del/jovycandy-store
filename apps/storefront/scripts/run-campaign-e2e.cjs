@@ -293,6 +293,7 @@ async function main() {
         cwd: BACKEND_DIRECTORY,
         env: {
           ...databaseEnvironment,
+          JOVY_IDENTITY_INIT_AUTHORIZED: "1",
           JOVY_E2E_ADMIN_EMAIL: adminEmail,
           JOVY_E2E_ADMIN_PASSWORD: adminPassword,
         },

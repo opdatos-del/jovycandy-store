@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { getOrCreateCart } from "@/lib/medusa/cart-session"
+import { getCart, getOrCreateCart } from "@/lib/medusa/cart-session"
 import { changeCustomerList, enrichCustomerLists, getCustomerLists } from "@/lib/medusa/customer"
 import { getCustomerToken } from "@/lib/medusa/customer-session"
 import { assertSameOrigin, errorResponse, requiredString } from "@/lib/medusa/http"
@@ -10,7 +10,12 @@ export async function GET() {
   try {
     const token = await getCustomerToken()
     if (!token) return NextResponse.json({ message: "Inicia sesión para ver tus listas." }, { status: 401 })
-    const [{ lists }, cart] = await Promise.all([getCustomerLists(token), getOrCreateCart().catch(() => null)])
+    // Una lectura no debe crear ni transferir un carrito. Ese efecto secundario
+    // puede bloquear el resumen de cuenta después de completar una compra.
+    const [{ lists }, cart] = await Promise.all([
+      getCustomerLists(token),
+      getCart().catch(() => null),
+    ])
     return NextResponse.json({ lists: await enrichCustomerLists(lists, cart?.regionId ?? null) })
   } catch (error) {
     return errorResponse(error)
