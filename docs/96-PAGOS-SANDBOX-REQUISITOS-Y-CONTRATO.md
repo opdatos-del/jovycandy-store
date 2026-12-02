@@ -45,20 +45,25 @@ punta: **PENDIENTE**. Sin webhooks remotos ni cobros reales.
    de otro perfil para que el listener use el sandbox seleccionado.
 
    ```powershell
-   stripe listen --events payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.requires_action,payment_intent.canceled --forward-to http://localhost:9000/hooks/payment/stripe_stripe
+   stripe listen --events="payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.requires_action,payment_intent.canceled" --forward-to http://localhost:9000/hooks/payment/stripe_stripe
    ```
+
+   En PowerShell, la lista debe ir entre comillas dentro de `--events="…"`.
+   Sin comillas, el shell separa los nombres y la CLI avisa de que la lista no
+   es un evento válido, por lo que ningún evento de pago se reenvía.
 
 4. Variables, fuera de Git y sin copiar sus valores a tickets o chats:
 
    | Entorno local | Variable | Valor esperado |
    |---|---|---|
    | Backend y storefront | `DEPLOYMENT_ENV` | `development` |
-   | Backend y storefront | `JOVY_STRIPE_SANDBOX_ENABLED` | `true`, solo cuando el laboratorio esté preparado |
-   | Backend | `DATABASE_URL` | PostgreSQL loopback, puerto de laboratorio explícito, sin query params |
+   | Backend y storefront | `JOVY_STRIPE_SANDBOX_ENABLED` | `true`, solo cuando el entorno autorizado esté preparado |
+   | Backend | `DATABASE_URL` | PostgreSQL loopback, puerto explícito, sin query params; puertos protegidos requieren la excepción DEV |
    | Backend | `STRIPE_API_KEY` | `sk_test_` o `rk_test_` con permisos del sandbox |
    | Backend | `STRIPE_WEBHOOK_SECRET` | Firma `whsec_` del listener de **esa** CLI |
    | Backend | `STRIPE_PAYMENT_METHOD_CONFIGURATION` | ID `pmc_` opcional de la configuración del sandbox |
    | Backend | `JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE` | **Retirado.** Cualquier valor distinto de vacío hace fallar el arranque; el sandbox exige base aislada |
+   | Backend | `JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE` | `true` solo para DEV local compartido expresamente autorizado |
    | Storefront | `MEDUSA_BACKEND_URL` | URL loopback del Medusa de laboratorio |
    | Storefront | `STRIPE_PUBLISHABLE_KEY` | `pk_test_` del mismo sandbox |
    | Storefront | `JOVY_COMMERCE_SECRET` | Secreto aleatorio único de al menos 32 caracteres para firmar la confirmación |
@@ -108,6 +113,18 @@ endpoint (distinto del de CLI). Sigue pendiente contar con TLS,
 base independiente, custodia de secretos, observabilidad sin datos sensibles,
 restauración probada, pruebas de humo y rollback. Esta implementación
 rechaza staging y producción.
+
+## Excepción para DEV local compartido
+
+Por defecto, el sandbox sigue rechazando PostgreSQL en los puertos 5432 y
+55432. Para un entorno DEV local compartido expresamente autorizado, el backend
+admite `JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE=true`. La excepción no habilita
+bases remotas, parámetros en `DATABASE_URL`, claves live ni perfiles fuera de
+`development`; el antiguo `JOVY_STRIPE_SANDBOX_ALLOW_SHARED_DATABASE` sigue
+retirado. Las pruebas de checkout pueden crear pedidos y modificar inventario
+en esa base persistente. Para desactivar la excepción, elimina la variable y
+reinicia el backend. Las pruebas automatizadas destructivas siguen requiriendo
+una base efímera identificada.
 
 ## Laboratorio actual
 

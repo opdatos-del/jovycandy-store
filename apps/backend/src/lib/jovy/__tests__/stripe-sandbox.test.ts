@@ -88,6 +88,21 @@ describe("Stripe sandbox registration", () => {
       }, "development")).toThrow(/^Stripe sandbox exige PostgreSQL local aislado/)
     },
   )
+
+  it.each(["5432", "55432"])("permits an explicitly authorized local DEV database on port %s", (port) => {
+    expect(stripeSandboxModule({
+      ...environment,
+      DATABASE_URL: `postgresql://127.0.0.1:${port}/dev_fixture`,
+      JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE: "true",
+    }, "development")).toMatchObject({ resolve: "@medusajs/medusa/payment" })
+  })
+
+  it("never allows a remote database or live key with the DEV opt-in", () => {
+    const optIn = { ...environment, JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE: "true" }
+    expect(() => stripeSandboxModule({ ...optIn, DATABASE_URL: "postgresql://remote.test:5432/dev" }, "development")).toThrow()
+    expect(() => stripeSandboxModule({ ...optIn, DATABASE_URL: "postgresql://localhost:5432/dev", STRIPE_API_KEY: "sk_live_fixture" }, "development")).toThrow(/clave de pruebas/)
+    expect(() => stripeSandboxModule(optIn, "production")).toThrow(/entorno local/)
+  })
 })
 
 describe("installed Stripe provider webhook contract (offline)", () => {
