@@ -212,6 +212,16 @@ describe("resolución variant_id → product_id", () => {
       filters: { id: ["var_1", "var_2", "var_3"] },
     })
   })
+
+  it("rechaza cualquier variante que no resuelve a un producto, aunque otras sí", async () => {
+    const deps = fakeDeps()
+    deps.graph.mockResolvedValue({
+      data: [{ id: "var_1", product_id: "prod_01" }, { id: "var_2", product_id: null }],
+    })
+    await expect(resolveVariantProductIds(deps.query, ["var_1", "var_2"])).rejects.toMatchObject({
+      type: "not_allowed",
+    })
+  })
 })
 
 describe("validación de modalidad en el carrito", () => {

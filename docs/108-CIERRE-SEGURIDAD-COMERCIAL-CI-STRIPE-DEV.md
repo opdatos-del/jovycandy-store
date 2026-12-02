@@ -1,0 +1,53 @@
+# Seguridad comercial, CI y Stripe DEV
+
+**Estado: EN IMPLEMENTACIÓN. No es un cierre ni una autorización de despliegue.**
+
+## Estado inicial
+
+- Rama `dev`, HEAD y referencia local `origin/dev`: `696b983580eadc13660634397af3bda3f25d2005`. Árbol limpio al inicio; no se actualizó la referencia remota con fetch.
+- CI `46880252057`, sobre ese commit: falla auditoría de dependencias; integración HTTP, módulos, tipos, lint y builds aprobaron en esa ejecución.
+- Puerto PostgreSQL 5432 ocupado; no se conectó ni escribió en esa instancia. `ux-lab status`: sin laboratorio registrado.
+
+## Visibilidad comercial
+
+**P0 abierto:** la prueba HTTP existente demuestra que `/store/products` expone un producto con categoría marcada próximamente. `/store/jovy/products` sí lo excluye. La compra se rechaza al añadir, actualizar y completar, pero la misma prueba demuestra que pueden crearse colección y sesión de pago antes de la finalización. No se declara privacidad ni checkout seguros.
+
+La regla actual considera restringida cualquier categoría editorial inactiva o próximamente vinculada por `medusa_category_id`. En productos multicategoría prevalece la restricción. Un vínculo ausente no identifica productos y no puede hacerse cumplir; tampoco se debe inferir por nombre.
+
+### Alternativas investigadas
+
+1. **Canales de venta:** Medusa filtra productos publicados por canales asociados a la publishable key. Requiere sincronizar con las decisiones editoriales, preservar asociaciones de otros canales y resolver cambios simultáneos, fallos y recuperación. Un cambio masivo en DEV no está autorizado.
+2. **Filtro Store:** middleware/extensión compatible requiere demostrar cobertura de listado, detalle, búsqueda, relaciones, paginación y todas las formas de consulta, con política de fallo cerrado. Filtrar después de paginar podría filtrar incorrectamente el total o exponer datos en otras rutas.
+
+Documentación Medusa 2.22.3 consultada: el índice de búsqueda Store filtra por estado publicado y canales; esto por sí solo no implementa la restricción editorial. No se selecciona ni declara segura una alternativa sin pruebas en base efímera.
+
+### Cambio acotado
+
+La resolución servidor de variantes ahora rechaza un conjunto parcialmente resuelto cuando alguna variante carece de `product_id`, incluso si otras sí resuelven. Prueba de regresión reprodujo fallo antes de corregirlo; unitarias focalizadas 27/27 y typecheck backend correctos. No resuelve las brechas anteriores.
+
+## Dependencias y CI
+
+Auditoría local `pnpm audit --audit-level high --json`:
+
+| Paquete | Instalado | Avisos | Versión corregida reportada |
+| --- | --- | --- | --- |
+| `cross-spawn` | 7.0.6 | GHSA-ghv9-86vm-4v8m, crítica, dependencias de desarrollo | >=7.1.0 |
+| `react-router` | 7.18.2 | GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj, GHSA-x8j4-g9rr-8j87, altas | >=7.18.5 cubre las tres |
+| `minimatch` | 11.0.5 | GHSA-cf2h-pxjq-68xw, alta | >=11.0.7 |
+| `zod` | 4.2.0 | GHSA-mrhx-c7xc-m3w5, alta, dependencias de desarrollo | >=4.6.6 |
+
+Resultado: una crítica, cinco altas, once moderadas. `@medusajs/dashboard@2.22.6` fija `react-router-dom@7.18.2`; una actualización normal filtrada de la dependencia directa no cambió ni el lockfile ni el árbol. La política del proyecto prohíbe modificar `pnpm-workspace.yaml`; no se aplicó override ni se ocultó la auditoría. Remediación compatible y validación Admin pendientes. CI remoto sigue fallido; no hay commit nuevo.
+
+## Stripe, CMS y regresión
+
+- Stripe: evidencia previa de creación de sesión y firma local no equivale a pago conectado ni entrega real; 3DS, rechazo, reconciliación y pedido único pendientes. Sin cambios en `capture: false` ni compras de prueba en DEV.
+- CMS: revalidación HMAC, logos de familia, Admin UI y accesibilidad multimedia pendientes de pruebas completas.
+- Campaña comercial anterior: 6 aprobadas, una fallida y siete no ejecutadas; causa no confirmada. No se repitió en este incremento.
+- Build storefront en CI pasó en Linux sobre el commit inicial; un `EPERM` local anterior no demuestra fallo en Linux. Sin build final para este incremento.
+
+## Próximos pasos
+
+1. Demostrar estrategia de exposición y control de pagos en PostgreSQL efímero, incluidas rutas nativas y carritos anteriores.
+2. Resolver dependencias con actualizaciones compatibles sin modificar la política de scripts; si un override en `pnpm-workspace.yaml` es imprescindible, solicitar cambio de esa restricción.
+3. Preparar sandbox aislado y demostrar pago, webhook genuino y reconciliación sin capturas automáticas.
+4. Completar CMS, campañas y validaciones; mantener cada fase abierta hasta contar con evidencia.

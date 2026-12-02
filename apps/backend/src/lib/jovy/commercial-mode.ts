@@ -91,8 +91,9 @@ export async function resolveVariantProductIds(
   const productIds = new Set<string>()
   const resolvedVariantIds = new Set<string>()
   for (const variant of data as Array<{ id?: string | null; product_id?: string | null }>) {
-    if (typeof variant?.id === "string") resolvedVariantIds.add(variant.id)
-    if (typeof variant?.product_id === "string" && variant.product_id) productIds.add(variant.product_id)
+    if (typeof variant?.id !== "string" || typeof variant.product_id !== "string" || !variant.product_id.trim()) continue
+    resolvedVariantIds.add(variant.id)
+    productIds.add(variant.product_id)
   }
 
   // Un conjunto parcialmente resuelto no autoriza la compra: no se puede
