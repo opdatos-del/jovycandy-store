@@ -330,6 +330,14 @@ medusaIntegrationTestRunner({
       const added = await addLine(cartId, { variant_id: product.variantId, quantity: 1 })
       expect(added.status).toBe(200)
       const itemId = added.data.cart.items[0].id
+      const collection = await api.post("/store/payment-collections", { cart_id: cartId }, storeConfig())
+      expect(collection.status).toBe(200)
+      const collectionId = collection.data.payment_collection.id
+      const session = await api.post(
+        `/store/payment-collections/${collectionId}/payment-sessions`,
+        { provider_id: "pp_system_default" }, storeConfig(),
+      )
+      expect(session.status).toBe(200)
       const before = await api.get("/store/jovy/products", storeConfig())
       expect(before.data.products).toContainEqual(expect.objectContaining({
         product: expect.objectContaining({ id: product.productId }),
@@ -351,13 +359,15 @@ medusaIntegrationTestRunner({
       expectCatalogRejection(await api.post(
         `/store/carts/${cartId}/line-items/${itemId}`, { quantity: 2 }, storeConfig(),
       ))
-      const collection = await api.post("/store/payment-collections", { cart_id: cartId }, storeConfig())
-      expect(collection.status).toBe(200)
-      const session = await api.post(
-        `/store/payment-collections/${collection.data.payment_collection.id}/payment-sessions`,
+      expectCatalogRejection(await api.post("/store/payment-collections", { cart_id: cartId }, storeConfig()))
+      expectCatalogRejection(await api.post(
+        `/store/payment-collections/${collectionId}/payment-sessions`,
         { provider_id: "pp_system_default" }, storeConfig(),
-      )
-      expect(session.status).toBe(200)
+      ))
+      expectCatalogRejection(await api.post(
+        `/store/payment-collections/${collectionId}/payment-sessions/payses_nonexistent`,
+        { client_data: {} }, storeConfig(),
+      ))
       const completed = await api.post(`/store/carts/${cartId}/complete`, {}, storeConfig())
       expectCatalogRejection(completed)
       expect(completed.data).not.toHaveProperty("order")
@@ -385,26 +395,27 @@ medusaIntegrationTestRunner({
       expect(added.status).toBe(200)
 
       try {
-        // La línea se creó cuando la ficha era SELLABLE; ahora cambia la
-        // modalidad en servidor, sin tocar el carrito.
-        await setCommercialMode(sellable.productId, "catalog_only")
-
-        // Sesión de pago del proveedor de sistema: nunca se autoriza ni se
-        // captura. Sólo existe para que el workflow alcance su hook `validate`.
-        const collection = await api.post(
-          "/store/payment-collections",
-          { cart_id: cartId },
-          storeConfig(),
-        )
+        const collection = await api.post("/store/payment-collections", { cart_id: cartId }, storeConfig())
         expect(collection.status).toBe(200)
         const paymentCollectionId = collection.data.payment_collection.id as string
-
         const session = await api.post(
           `/store/payment-collections/${paymentCollectionId}/payment-sessions`,
           { provider_id: "pp_system_default" },
           storeConfig(),
         )
         expect(session.status).toBe(200)
+        // La línea se creó cuando la ficha era SELLABLE; ahora cambia la
+        // modalidad en servidor, sin tocar el carrito.
+        await setCommercialMode(sellable.productId, "catalog_only")
+
+        // Sesión de pago del proveedor de sistema: nunca se autoriza ni se
+        // captura. Sólo existe para que el workflow alcance su hook `validate`.
+        expectCatalogRejection(await api.post("/store/payment-collections", { cart_id: cartId }, storeConfig()))
+        expectCatalogRejection(await api.post(
+          `/store/payment-collections/${paymentCollectionId}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+          storeConfig(),
+        ))
 
         const completed = await api.post(`/store/carts/${cartId}/complete`, {}, storeConfig())
         expectCatalogRejection(completed)

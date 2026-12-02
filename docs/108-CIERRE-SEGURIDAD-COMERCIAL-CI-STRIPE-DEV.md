@@ -10,7 +10,7 @@
 
 ## Visibilidad comercial
 
-**P0 abierto:** la prueba HTTP existente demuestra que `/store/products` expone un producto con categoría marcada próximamente. `/store/jovy/products` sí lo excluye. La compra se rechaza al añadir, actualizar y completar, pero la misma prueba demuestra que pueden crearse colección y sesión de pago antes de la finalización. No se declara privacidad ni checkout seguros.
+**P0 abierto:** la prueba HTTP demuestra que `/store/products` expone un producto con categoría marcada próximamente. `/store/jovy/products` sí lo excluye. No se declara privacidad ni checkout seguros.
 
 La regla actual considera restringida cualquier categoría editorial inactiva o próximamente vinculada por `medusa_category_id`. En productos multicategoría prevalece la restricción. Un vínculo ausente no identifica productos y no puede hacerse cumplir; tampoco se debe inferir por nombre.
 
@@ -24,6 +24,12 @@ Documentación Medusa 2.22.3 consultada: el índice de búsqueda Store filtra po
 ### Cambio acotado
 
 La resolución servidor de variantes ahora rechaza un conjunto parcialmente resuelto cuando alguna variante carece de `product_id`, incluso si otras sí resuelven. Prueba de regresión reprodujo fallo antes de corregirlo; unitarias focalizadas 27/27 y typecheck backend correctos. No resuelve las brechas anteriores.
+
+### Preparación de pago: validación parcial
+
+Middleware Store consulta el carrito persistido y reutiliza `assertVariantsSellable` antes de crear una colección, crear una sesión o actualizar una sesión. Para sesiones resuelve la relación `cart_payment_collection`; si no puede identificar exactamente un carrito, rechaza. No cancela ni altera autorizaciones existentes. Esto cambia la respuesta de operaciones que antes aceptaban una colección sin carrito vinculado; su compatibilidad con otros flujos Store debe evaluarse.
+
+Pruebas HTTP focalizadas 7/7 en PostgreSQL efímero `cd97d811-58f5-47da-b9d2-48e33810adbc`, con limpieza verificada: categoría próxima y `CATALOG_ONLY` rechazan nueva colección y sesión; se comprobó rechazo de ruta de actualización, alta, cantidad y finalización, y recuperación tras reactivar. La sesión anterior se creó con el proveedor manual de prueba; no se autorizó pago Stripe. No se demuestra atomicidad ante cambio concurrente entre validación y creación ni cobertura de invocaciones de workflow fuera de las rutas Store.
 
 ## Dependencias y CI
 
