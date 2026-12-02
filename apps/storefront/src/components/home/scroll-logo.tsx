@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 
-import { responsiveSrcSet } from "@/lib/images"
+import type { CmsBanner } from "@/lib/cms/client"
 
 const TOTAL_FRAMES = 60
 const FRAMES = Array.from({ length: TOTAL_FRAMES }, (_, index) => {
@@ -22,7 +22,7 @@ function getReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches
 }
 
-export function ScrollLogo() {
+export function ScrollLogo({ banner }: { banner: CmsBanner | null }) {
   const sectionRef = useRef<HTMLElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -186,18 +186,16 @@ export function ScrollLogo() {
             />
           ) : null}
         </div>
-        <img
-          src="/brand/hero/es-tu-mejor-seleccion-800.webp"
-          srcSet={responsiveSrcSet("/brand/hero/es-tu-mejor-seleccion.webp", [480, 800])}
-          sizes="(max-width: 640px) 62vw, 30rem"
-          alt="Es tu mejor selección"
-          className={`mt-1 w-[min(62vw,30rem)] object-contain mix-blend-multiply transition-[opacity,transform] duration-700 ease-out sm:mt-3 ${
+        {banner?.image ? <img
+          src={banner.image}
+          alt={banner.alt}
+          className={`mt-1 w-[min(62vw,30rem)] object-contain transition-[opacity,transform] duration-700 ease-out sm:mt-3 ${
             reducedMotion || completed ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
           }`}
           width={800}
           height={200}
           aria-hidden={!reducedMotion && !completed || undefined}
-        />
+        /> : null}
       </div>
     </section>
   )

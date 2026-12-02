@@ -13,6 +13,8 @@ export type CmsCategory = {
   name: string
   description: string | null
   image: string | null
+  /** Isotipo técnico local; no sustituye la imagen editorial del CMS. */
+  logo?: string | null
   hoverImage: string | null
   accent: string
   active: boolean
@@ -52,6 +54,15 @@ export type CmsGalleryItem = {
   image: string
 }
 
+export type CmsLaunch = {
+  id: string
+  productId: string | null
+  handle: string | null
+  title: string
+  description: string | null
+  image: string | null
+}
+
 export type CmsBanner = {
   id: string
   title: string
@@ -81,11 +92,14 @@ export type HomeContent = {
     backgroundColor: string | null
   } | null
   promo: CmsBanner[]
+  hint: CmsBanner[]
   categories: CmsCategory[]
   products: CmsProduct[]
   productsAvailable: boolean
   events: CmsEvent[]
   gallery: CmsGalleryItem[]
+  launches: CmsLaunch[]
+  launchesBackgroundColor: string | null
   announcement: CmsAnnouncement | null
 }
 
@@ -129,8 +143,10 @@ type RawBanner = {
 type RawEvent = {
   id: string
   title?: string
+  title_en?: string | null
   description?: string | null
   media_url?: string | null
+  media_type?: string | null
   image_url?: string | null
   video_url?: string | null
   starts_at?: string | null
@@ -431,7 +447,7 @@ function normalizeBanner(raw: RawBanner, locale: Locale): CmsBanner {
     alt: translation.alt ?? translation.title ?? "",
     ctaLabel: translation.cta_label ?? null,
     ctaUrl: raw.cta_url ?? null,
-    image: raw.media_url ?? null,
+    image: mediaUrl(raw.media_url) || null,
     autoOpen: Boolean(raw.auto_open),
     frequency,
     rotationSeconds: typeof raw.rotation_seconds === "number" ? raw.rotation_seconds : 8,
@@ -457,15 +473,17 @@ export async function getHomeContentFresh(locale: Locale): Promise<HomeContent> 
 }
 
 async function loadHomeContent(locale: Locale): Promise<HomeContent> {
-  const [heroPayload, promoPayload, categoriesPayload, productsPayload, eventsPayload, galleryPayload, announcementPayload] =
+  const [heroPayload, promoPayload, hintPayload, categoriesPayload, productsPayload, eventsPayload, galleryPayload, announcementPayload, launchesPayload] =
     await Promise.all([
       jovyGet<{ hero_items?: Array<{ id: string; translations?: Record<string, { title?: string; description?: string; cta_label?: string }>; media_url?: string | null; cta_url?: string | null; background_color?: string | null }> }>("/store/jovy/marketing/hero"),
       jovyGet<{ banners?: RawBanner[] }>("/store/jovy/marketing/banners/promo"),
+      jovyGet<{ banners?: RawBanner[] }>("/store/jovy/marketing/banners/hint"),
       jovyGet<{ categories?: RawCategory[] }>("/store/jovy/catalogue/categories"),
       jovyGet<{ products?: RawProduct[] }>("/store/jovy/products"),
       jovyGet<{ events?: RawEvent[] }>("/store/jovy/events"),
       jovyGet<{ items?: RawGalleryItem[] }>("/store/jovy/brand/gallery"),
       jovyGet<{ settings?: { corporate_message_es?: string | null; corporate_message_en?: string | null } }>("/store/jovy/announcements/settings"),
+      jovyGet<{ settings?: { background_color?: string | null }; launches?: Array<{ id: string; product_id?: string | null; title?: string | null; description?: string | null; image_url?: string | null }> }>("/store/jovy/launches"),
     ])
 
   const rawHero = heroPayload?.hero_items?.[0]
@@ -488,8 +506,9 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
     return {
       key: item.key,
       name: item.name,
-      description: item.description ?? fallback?.description ?? null,
-      image: fallback?.image ?? item.image_url ?? null,
+      description: item.description ?? null,
+      image: mediaUrl(item.image_url) || null,
+      logo: fallback?.image ?? null,
       hoverImage: fallback?.hoverImage ?? null,
       accent: fallback?.accent ?? "#00AFAA",
       active: item.active !== false,
@@ -498,14 +517,7 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
       medusaCategoryId: item.medusa_category_id ?? null,
     }
   })
-  const categories = [
-    ...FALLBACK_CATEGORIES.map(
-      (fallback) => mappedCategories.find((category) => category.key === fallback.key) ?? fallback,
-    ),
-    ...mappedCategories.filter(
-      (category) => !FALLBACK_CATEGORIES.some((fallback) => fallback.key === category.key),
-    ),
-  ]
+  const categories = mappedCategories
 
   const products = (productsPayload?.products ?? [])
     .map(normalizeProduct)
@@ -515,12 +527,15 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
     .filter((event) => event.id)
     .map((event) => ({
       id: event.id,
-      title: event.title ?? "Jovy",
+      title: (locale === "en" ? event.title_en : null) || event.title || "Jovy",
       description: event.description ?? null,
-      image: event.image_url ?? event.media_url ?? null,
-      video: event.video_url ?? null,
+      image: mediaUrl(event.image_url ?? (event.media_type !== "video" ? event.media_url : null)) || null,
+      video: mediaUrl(event.video_url ?? (event.media_type === "video" ? event.media_url : null)) || null,
       startsAt: event.starts_at ?? null,
     }))
+  if (eventsPayload === null) {
+    console.warn("[cms] No se pudo consultar Novedades; no se publicarán eventos de respaldo.")
+  }
 
   const cmsGallery = (galleryPayload?.items ?? [])
     .filter((item) => item.media_url)
@@ -530,18 +545,35 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
       description: item.description ?? null,
       image: item.media_url as string,
     }))
-    .filter((item) => !/demo|mermaid|guerrero|defensa/i.test(item.title))
 
   return {
     hero,
     promo: (promoPayload?.banners ?? [])
       .map((banner) => normalizeBanner(banner, locale))
-      .filter((banner) => banner.image && !/demo/i.test(`${banner.title} ${banner.alt}`)),
+      .filter((banner) => banner.image),
+    hint: (hintPayload?.banners ?? [])
+      .map((banner) => normalizeBanner(banner, locale))
+      .filter((banner) => banner.image),
     categories,
-    products: products.length ? products : FALLBACK_PRODUCTS,
+    products,
     productsAvailable: productsPayload !== null,
-    events: cmsEvents.length ? cmsEvents : FALLBACK_EVENTS,
-    gallery: cmsGallery.length >= 2 ? cmsGallery : FALLBACK_GALLERY,
+    events: cmsEvents,
+    gallery: cmsGallery,
+    launches: (launchesPayload?.launches ?? []).flatMap((launch) => {
+      const product = launch.product_id
+        ? products.find((item) => item.productId === launch.product_id)
+        : null
+      if (launch.product_id && (!product || product.commercialMode !== "SELLABLE")) return []
+      return [{
+        id: launch.id,
+        productId: launch.product_id ?? null,
+        handle: product?.handle ?? null,
+        title: launch.title || product?.title || "",
+        description: launch.description ?? null,
+        image: mediaUrl(launch.image_url) || null,
+      }]
+    }),
+    launchesBackgroundColor: launchesPayload?.settings?.background_color ?? null,
     announcement: announcementPayload?.settings
       ? {
           es: announcementPayload.settings.corporate_message_es ?? "",

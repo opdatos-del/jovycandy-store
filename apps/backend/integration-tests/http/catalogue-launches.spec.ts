@@ -133,7 +133,7 @@ medusaIntegrationTestRunner({
       expect(publicSazonador.image_url).toBe("https://example.test/sazonador.png")
     })
 
-    it("normaliza próximamente, no lo publica y protege lecturas de filas históricas", async () => {
+    it("publica la tarjeta próxima bloqueada y normaliza filas históricas", async () => {
       const { category: chamoy, family } = await linkPublicFamily("chamoy", "upcoming-transition")
 
       const locked = await adminSend("put", `/admin/jovy/catalogue/categories/${chamoy.id}`, {
@@ -144,7 +144,9 @@ medusaIntegrationTestRunner({
       expect(locked.data.category).toMatchObject({ active: false, coming_soon: true, interaction_locked: true })
 
       const visible = await store("/store/jovy/catalogue/categories")
-      expect((visible.data.categories as Category[]).map((category) => category.key)).not.toContain("chamoy")
+      expect(categoryByKey(visible.data.categories as Category[], "chamoy")).toMatchObject({
+        active: false, coming_soon: true, interaction_locked: true,
+      })
       const lockedFamilies = await store("/store/jovy/catalogue/families", { category_key: "chamoy" })
       expect(lockedFamilies.data.families).toEqual([])
 
@@ -173,7 +175,9 @@ medusaIntegrationTestRunner({
         interaction_locked: true,
       })
       const historicalStore = await store("/store/jovy/catalogue/categories")
-      expect((historicalStore.data.categories as Category[]).map((category) => category.key)).not.toContain("chamoy")
+      expect(categoryByKey(historicalStore.data.categories as Category[], "chamoy")).toMatchObject({
+        active: false, coming_soon: true, interaction_locked: true,
+      })
 
       const unmarked = await adminSend("put", `/admin/jovy/catalogue/categories/${chamoy.id}`, {
         coming_soon: false,

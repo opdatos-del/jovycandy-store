@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 
 import { CatalogPage } from "@/features/catalog/catalog-page"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
-import { getHomeContent } from "@/lib/cms/client"
+import { getHomeContentFresh } from "@/lib/cms/client"
 import { getDictionary, isLocale } from "@/lib/i18n"
 import {
   getMexicoRegion,
@@ -35,7 +35,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   const { locale, handle } = await params
   if (!isLocale(locale)) notFound()
   const dictionary = getDictionary(locale)
-  const content = await getHomeContent(locale)
+  const content = await getHomeContentFresh(locale)
 
   const region = await getMexicoRegion().catch(() => null)
   const [commerceProducts, collections] = await Promise.all([

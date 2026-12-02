@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { ProductDetail } from "@/features/catalog/product-detail"
 import { CatalogError } from "@/features/catalog/catalog-error"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
-import { getHomeContent, getHomeContentFresh } from "@/lib/cms/client"
+import { getHomeContentFresh } from "@/lib/cms/client"
 import {
   getCommerceProduct,
   getMexicoRegion,
@@ -19,20 +19,17 @@ type ProductPageProps = {
 }
 
 /**
- * La caché de contenido puede seguir mostrando el catálogo anterior justo
- * después de publicar en Admin. Si el handle no está en la copia cacheada se
- * relee sin caché una sola vez antes de responder 404.
+ * La visibilidad se consulta sin caché tanto para la ficha como para metadata:
+ * una revocación no debe quedar expuesta hasta el vencimiento del TTL.
  */
-async function contentForHandle(locale: Locale, handle: string) {
-  const content = await getHomeContent(locale)
-  if (content.products.some((item) => item.handle === handle)) return content
+async function contentForHandle(locale: Locale) {
   return getHomeContentFresh(locale)
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { locale, handle } = await params
   if (!isLocale(locale)) return { title: "Jovy Candy" }
-  const content = await contentForHandle(locale, handle)
+  const content = await contentForHandle(locale)
   if (!content.productsAvailable) return { title: "Jovy Candy" }
   const product = content.products.find((item) => item.handle === handle)
   if (!product) notFound()
@@ -48,7 +45,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const { locale, handle } = await params
   if (!isLocale(locale)) notFound()
   const dictionary = getDictionary(locale)
-  const content = await contentForHandle(locale, handle)
+  const content = await contentForHandle(locale)
   if (!content.productsAvailable) return <CatalogError />
   const viewableProducts: ViewableProduct[] = content.products.filter(
     (item): item is ViewableProduct => Boolean(item.handle),

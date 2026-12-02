@@ -15,24 +15,6 @@ type CategoryExplorerProps = {
   fallbackProducts: CmsProduct[]
 }
 
-const DISPLAY_ORDER = [
-  "sazonador",
-  "chamoy",
-  "gomitas_almidon",
-  "dulces_paletas",
-  "pinatero",
-  "gomitas_grenetina",
-] as const
-
-const TITLE_OVERRIDES: Record<string, string> = {
-  sazonador: "Sazonadores",
-  chamoy: "Grenetina Chamoy",
-  gomitas_almidon: "Almidón Chamoy",
-  dulces_paletas: "Caramelos y Paletas",
-  pinatero: "Piñateros",
-  gomitas_grenetina: "Gomitas Grenetina",
-}
-
 const PRODUCT_IMAGE_PREFIX = "/assets/catalog/products/"
 
 function productImage(image: string | null) {
@@ -42,7 +24,7 @@ function productImage(image: string | null) {
 }
 
 function displayTitle(category: CmsCategory) {
-  return TITLE_OVERRIDES[category.key] ?? category.name
+  return category.name
 }
 
 function parseGrams(label: string) {
@@ -83,7 +65,7 @@ function CategoryCard({ category, title, active, comingSoonLabel, onSelect }: Ca
           <img
             src={category.image}
             alt=""
-            className={`absolute inset-0 h-full w-full scale-[0.84] object-contain transition-opacity duration-500 ${hovered ? "opacity-0" : "opacity-100"}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${hovered && category.hoverImage ? "opacity-0" : "opacity-100"}`}
             width={400}
             height={400}
             loading="lazy"
@@ -98,6 +80,18 @@ function CategoryCard({ category, title, active, comingSoonLabel, onSelect }: Ca
             className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${hovered ? "opacity-100" : "opacity-0"}`}
             width={719}
             height={480}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+          />
+        ) : null}
+        {category.logo ? (
+          <img
+            src={category.logo}
+            alt=""
+            className={`absolute inset-0 h-full w-full scale-[0.84] object-contain transition-opacity duration-500 ${hovered && category.hoverImage ? "opacity-0" : "opacity-100"}`}
+            width={400}
+            height={400}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -161,12 +155,12 @@ function ProductPanel({ category, title, products, locale }: ProductPanelProps) 
         <h3 className="catalog-carousel-title text-sm font-semibold uppercase text-white/90 sm:text-base">{title}</h3>
 
         <div className="catalog-carousel-layout grid grid-cols-1 items-center gap-0 md:grid-cols-[auto_1fr] md:gap-6">
-          <div className="catalog-carousel-logo-column flex items-center justify-center pb-4 md:pb-0">
-            {category.image ? (
+          {category.logo ? (
+            <div className="catalog-carousel-logo-column flex items-center justify-center pb-4 md:pb-0">
               <div className="catalog-carousel-logo-frame catalog-carousel-logo-frame--desktop">
                 <div className="catalog-carousel-logo-slot catalog-carousel-logo-slot--desktop">
                   <img
-                    src={category.image}
+                    src={category.logo}
                     alt=""
                     className="catalog-carousel-logo catalog-carousel-logo--desktop object-contain"
                     width={400}
@@ -177,8 +171,8 @@ function ProductPanel({ category, title, products, locale }: ProductPanelProps) 
                   />
                 </div>
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
 
           <div className="flex min-w-0 flex-col gap-4 overflow-hidden">
             {gramajes.length > 0 ? (
@@ -288,12 +282,7 @@ function ProductPanel({ category, title, products, locale }: ProductPanelProps) 
 
 export function CategoryExplorer({ locale, dictionary, categories, products, fallbackProducts }: CategoryExplorerProps) {
   const available = useMemo(() => {
-    const active = categories.filter((category) => category.active)
-    return [...active].sort((left, right) => {
-      const leftIndex = DISPLAY_ORDER.indexOf(left.key as (typeof DISPLAY_ORDER)[number])
-      const rightIndex = DISPLAY_ORDER.indexOf(right.key as (typeof DISPLAY_ORDER)[number])
-      return (leftIndex < 0 ? 99 : leftIndex) - (rightIndex < 0 ? 99 : rightIndex)
-    })
+    return categories.filter((category) => category.active || category.comingSoon)
   }, [categories])
 
   const [selected, setSelected] = useState<string | null>(null)
@@ -352,7 +341,7 @@ export function CategoryExplorer({ locale, dictionary, categories, products, fal
           <div className="hidden md:block">
             <div className="category-grid-row grid gap-px bg-stone-200">{available.slice(0, 3).map(renderCard)}</div>
             {panel}
-            <div className="category-grid-row grid gap-px bg-stone-200">{available.slice(3, 6).map(renderCard)}</div>
+            <div className="category-grid-row grid gap-px bg-stone-200">{available.slice(3).map(renderCard)}</div>
           </div>
         </div>
       </div>

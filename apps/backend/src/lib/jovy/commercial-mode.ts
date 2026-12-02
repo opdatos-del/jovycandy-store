@@ -17,6 +17,13 @@ export type CommercialModeEditorialService = {
 export type CommercialModeDeps = {
   query: QueryGraph
   editorialService: CommercialModeEditorialService
+  catalogueService: {
+    listCatalogueCategories: () => Promise<Array<{
+      active: boolean
+      coming_soon: boolean
+      medusa_category_id?: string | null
+    }>>
+  }
   /** Aviso acotado cuando la tabla editorial aún no existe (arranque/db:migrate). */
   onMissingTable?: (error: unknown) => void
   /** Diagnóstico saneado para fallos de validación no esperados. */
@@ -114,7 +121,35 @@ export async function assertVariantsSellable(data: unknown, deps: CommercialMode
 
   try {
     const productIds = await resolveVariantProductIds(deps.query, variantIds)
-    const records = await deps.editorialService.listProductEditorials({ product_id: productIds })
+    const [records, categories] = await Promise.all([
+      deps.editorialService.listProductEditorials({ product_id: productIds }),
+      deps.catalogueService.listCatalogueCategories(),
+    ])
+    const restrictedIds = new Set(
+      categories
+        .filter((category) => category.coming_soon || !category.active)
+        .map((category) => category.medusa_category_id)
+        .filter((id): id is string => Boolean(id)),
+    )
+    if (restrictedIds.size) {
+      const { data } = await deps.query.graph({
+        entity: "product",
+        fields: ["id", "categories.id"],
+        filters: { id: productIds },
+        pagination: { take: Math.max(productIds.length, 50), skip: 0 },
+      })
+      const products = data as Array<{ id: string; categories?: Array<{ id: string }> | null }>
+      const resolved = new Set(products.map((product) => product.id))
+      if (productIds.some((id) => !resolved.has(id)) || products.some((product) =>
+        !Array.isArray(product.categories) ||
+        product.categories.some((category) => restrictedIds.has(category.id)),
+      )) {
+        throw new MedusaError(
+          MedusaError.Types.NOT_ALLOWED,
+          "Uno de los productos del carrito no está disponible para compra.",
+        )
+      }
+    }
     const modes = new Map(
       records.map((record) => [record.product_id, resolveCommercialMode(record.commercial_mode)]),
     )

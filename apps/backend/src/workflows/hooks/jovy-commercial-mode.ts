@@ -11,6 +11,7 @@ import {
 } from "@jovy/lib/jovy/commercial-mode"
 import type { QueryGraph } from "@jovy/lib/jovy/product-editorial-graph"
 import { JOVY_PRODUCT_EDITORIAL_MODULE } from "@jovy/modules/jovy-product-editorial"
+import { JOVY_CATALOGUE_MODULE } from "@jovy/modules/jovy-catalogue"
 
 /**
  * Registro de los hooks `validate` del carrito. Medusa importa los archivos de
@@ -31,6 +32,7 @@ function buildDeps(container: HookContainer): CommercialModeDeps {
   return {
     query: container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph,
     editorialService: container.resolve(JOVY_PRODUCT_EDITORIAL_MODULE) as CommercialModeDeps["editorialService"],
+    catalogueService: container.resolve(JOVY_CATALOGUE_MODULE) as CommercialModeDeps["catalogueService"],
     onMissingTable: (error: unknown) => {
       // Un solo aviso por proceso, sin SQL ni mensajes largos del driver.
       if (warnedMissingEditorialTable) return

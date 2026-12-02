@@ -134,13 +134,25 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const service = req.scope.resolve(JOVY_PRODUCT_EDITORIAL_MODULE) as EditorialService
-  const [publishedProducts, records] = await Promise.all([
+  const [allPublishedProducts, records] = await Promise.all([
     listPublishedProducts(req as StoreRequest),
     service.listProductEditorials(
       {},
       { order: { sort_order: "ASC", created_at: "ASC" } },
     ),
   ])
+  const restrictedCategoryIds = new Set(
+    catalogue.categories
+      .filter((category) => category.coming_soon || category.active === false)
+      .map((category) => category.medusa_category_id)
+      .filter((id): id is string => Boolean(id)),
+  )
+  const publishedProducts = restrictedCategoryIds.size
+    ? allPublishedProducts.filter((product) =>
+        Array.isArray(product.categories) &&
+        !product.categories.some((category) => category.id && restrictedCategoryIds.has(category.id)),
+      )
+    : allPublishedProducts
 
   const productMap = new Map(publishedProducts.map((product) => [product.id, product]))
   const context = {

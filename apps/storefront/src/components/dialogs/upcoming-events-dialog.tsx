@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 
 import { CloseIcon } from "@/components/icons"
-import type { CmsBanner, CmsEvent } from "@/lib/cms/client"
+import type { CmsBanner } from "@/lib/cms/client"
 import type { Dictionary } from "@/lib/i18n"
 
 type UpcomingEventsDialogProps = {
   banners: CmsBanner[]
-  events: CmsEvent[]
   dictionary: Dictionary
 }
 
@@ -18,7 +17,6 @@ type Slide = {
   alt: string
 }
 
-const EVENTS_IMAGE_PREFIX = "/assets/marketing/events/"
 const AUTO_OPEN_DELAY_MS = 900
 const ONCE_KEY = "jovy:announcements:once"
 const SESSION_KEY = "jovy:announcements:session"
@@ -34,11 +32,6 @@ function subscribeReducedMotion(onChange: () => void) {
 
 function getReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches
-}
-
-function eventImage(image: string) {
-  if (!image.startsWith(EVENTS_IMAGE_PREFIX)) return image
-  return image.replace(/\.webp$/, "-960.webp")
 }
 
 function canAutoOpen(frequency: CmsBanner["frequency"]) {
@@ -65,7 +58,7 @@ function canAutoOpen(frequency: CmsBanner["frequency"]) {
   return true
 }
 
-export function UpcomingEventsDialog({ banners, events, dictionary }: UpcomingEventsDialogProps) {
+export function UpcomingEventsDialog({ banners, dictionary }: UpcomingEventsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -86,16 +79,8 @@ export function UpcomingEventsDialog({ banners, events, dictionary }: UpcomingEv
         alt: banner.alt || banner.title,
       }))
 
-    const eventSlides = events
-      .filter((event) => Boolean(event.image))
-      .map((event) => ({
-        id: `event-${event.id}`,
-        image: eventImage(event.image as string),
-        alt: event.title,
-      }))
-
-    return [...bannerSlides, ...eventSlides].slice(0, 9)
-  }, [banners, events])
+    return bannerSlides
+  }, [banners])
 
   const rotationMs = useMemo(() => {
     const seconds = banners.find((banner) => banner.image)?.rotationSeconds ?? 8

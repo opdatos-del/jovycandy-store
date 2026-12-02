@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { getHomeContentFresh } from "@/lib/cms/client"
 
 import {
   getCommerceProduct,
@@ -43,15 +44,20 @@ export async function GET(request: Request) {
   try {
     const region = await getMexicoRegion()
     if (!region) return NextResponse.json({ alternatives: [] })
-    const [product, products] = await Promise.all([
+    const [product, products, content] = await Promise.all([
       getCommerceProduct(handle, region.id),
       listCommerceProducts(region.id),
+      getHomeContentFresh("es"),
     ])
-    if (!product) return NextResponse.json({ alternatives: [] })
+    if (!content.productsAvailable) return NextResponse.json({ alternatives: [] })
+    const allowed = new Set(content.products
+      .filter((item) => item.commercialMode === "SELLABLE" && item.productId)
+      .map((item) => item.productId))
+    if (!product || !allowed.has(product.id)) return NextResponse.json({ alternatives: [] })
 
     const categoryIds = new Set(product.categories.map((category) => category.id))
     const scored = products
-      .filter((candidate) => candidate.id !== product.id)
+      .filter((candidate) => candidate.id !== product.id && allowed.has(candidate.id))
       .map((candidate) => {
         const sameCollection = Boolean(
           product.collection?.id && candidate.collection?.id === product.collection.id,

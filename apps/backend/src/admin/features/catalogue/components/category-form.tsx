@@ -135,6 +135,11 @@ export const CatalogueCategoryForm = ({
               <Text size="xsmall" className="text-ui-fg-subtle">
                 Vincula familias y productos de la taxonomía comercial.
               </Text>
+              {(draft.coming_soon || !draft.active) && !draft.medusa_category_id && (
+                <Text size="small" className="text-ui-fg-error" role="status">
+                  Sin categoría comercial vinculada no se restringen productos. Selecciona una categoría de Medusa para aplicar el bloqueo.
+                </Text>
+              )}
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 import { FacebookIcon, InstagramIcon, TikTokIcon } from "@/components/icons"
 import type { CmsGalleryItem } from "@/lib/cms/client"
-import { responsiveSrcSet } from "@/lib/images"
+import { mediaUrl } from "@/lib/cms/client"
 import type { Dictionary } from "@/lib/i18n"
 
 type CasaJovyProps = {
@@ -29,7 +29,7 @@ export function CasaJovy({ dictionary, gallery }: CasaJovyProps) {
       <div className="h-[clamp(3.25rem,6vw,6.25rem)]" />
 
       <div className="relative z-10 w-full">
-        <div className="grid lg:min-h-[39rem] lg:grid-cols-[0.95fr_1.1fr_0.95fr]">
+        <div className={`grid lg:min-h-[39rem] ${images.length ? "lg:grid-cols-[0.95fr_1.1fr_0.95fr]" : "lg:grid-cols-2"}`}>
           <article className="flex flex-col justify-center border-b border-white/30 px-6 py-10 sm:px-8 md:px-10 lg:min-h-[39rem] lg:border-b-0 lg:border-r lg:px-10 xl:px-12">
             <p className="text-xs font-bold uppercase tracking-[0.34em] text-white/85">Casa Jovy</p>
             <h2 className="mt-4 max-w-[min(90vw,14ch)] text-4xl font-semibold tracking-[0.03em] text-white sm:text-5xl lg:text-6xl">
@@ -40,36 +40,29 @@ export function CasaJovy({ dictionary, gallery }: CasaJovyProps) {
             </div>
           </article>
 
-          <article className="flex flex-col justify-center border-b border-white/30 px-6 py-10 sm:px-8 md:px-10 lg:min-h-[39rem] lg:border-b-0 lg:border-r lg:px-10 xl:px-12">
+          {images.length > 0 && <article className="flex flex-col justify-center border-b border-white/30 px-6 py-10 sm:px-8 md:px-10 lg:min-h-[39rem] lg:border-b-0 lg:border-r lg:px-10 xl:px-12">
             <div className="flex h-full flex-col justify-center">
               <div className="mb-5">
                 <p className="text-xs font-bold uppercase tracking-[0.34em] text-white/85">{dictionary.tagline.gallery}</p>
                 <h3 className="mt-3 text-2xl font-semibold tracking-[0.03em] text-white sm:text-3xl lg:text-4xl">{dictionary.tagline.galleryLabel}</h3>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                {images.length ? (
-                  images.map((item, index) => (
+              <div className={`grid ${images.length === 1 ? "grid-cols-1" : "grid-cols-2"} gap-3 sm:gap-4`}>
+                  {images.map((item, index) => (
                     <figure key={item.id} className="aspect-square overflow-hidden bg-[#e9d3c4]">
                       <img
-                        src={item.image.startsWith("/assets/marketing/about/casa-jovy") ? item.image.replace(/\.webp$/, "-800.webp") : item.image}
-                        srcSet={item.image.startsWith("/assets/marketing/about/casa-jovy") ? responsiveSrcSet(item.image, [480, 800]) : undefined}
+                        src={mediaUrl(item.image)}
                         sizes="(max-width: 1024px) 45vw, 25vw"
-                        alt={dictionary.tagline.imgAlt.replace("{{index}}", String(index + 1))}
+                        alt={item.title || dictionary.tagline.imgAlt.replace("{{index}}", String(index + 1))}
                         className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.04]"
                         width={800}
                         height={533}
                         loading="lazy"
                       />
                     </figure>
-                  ))
-                ) : (
-                  <div className="col-span-2 flex aspect-[2/1] items-center justify-center border border-dashed border-white/35 bg-white/10 px-4 text-center text-sm text-white/70">
-                    {dictionary.tagline.noImages}
-                  </div>
-                )}
+                  ))}
               </div>
             </div>
-          </article>
+          </article>}
 
           <article className="flex flex-col justify-center px-6 py-10 sm:px-8 md:px-10 lg:min-h-[39rem] lg:px-10 xl:px-12">
             <p className="text-xs font-bold uppercase tracking-[0.34em] text-white/85">{dictionary.tagline.socialTitle}</p>

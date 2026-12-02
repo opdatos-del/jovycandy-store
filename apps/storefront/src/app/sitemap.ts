@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 
-import { getHomeContent } from "@/lib/cms/client"
+import { getHomeContentFresh } from "@/lib/cms/client"
 import { locales } from "@/lib/i18n"
 import { listCommerceCollections } from "@/lib/medusa/store"
 import { SITE_URL } from "@/lib/site"
@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site"
 const base = SITE_URL
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const content = await getHomeContent("es")
+  const content = await getHomeContentFresh("es")
   const collections = await listCommerceCollections().catch(() => [])
   const pages: MetadataRoute.Sitemap = locales.flatMap((locale) => [
     { url: `${base}/${locale}`, changeFrequency: "weekly", priority: 1 },

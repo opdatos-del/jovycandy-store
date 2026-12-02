@@ -170,6 +170,7 @@ function fakeDeps(overrides: Partial<CommercialModeDeps> = {}): CommercialModeDe
   return {
     query: { graph } as unknown as CommercialModeDeps["query"],
     editorialService: { listProductEditorials: list },
+    catalogueService: { listCatalogueCategories: jest.fn().mockResolvedValue([]) },
     onMissingTable,
     onValidationError,
     graph,
@@ -217,6 +218,37 @@ describe("validación de modalidad en el carrito", () => {
   const add = (mode: CommercialMode | null) => ({
     product_id: "prod_01",
     commercial_mode: mode,
+  })
+
+  it("rechaza un producto multicategoría si una categoría vinculada está próxima", async () => {
+    const deps = fakeDeps({
+      catalogueService: { listCatalogueCategories: jest.fn().mockResolvedValue([
+        { active: false, coming_soon: true, medusa_category_id: "cat_hidden" },
+        { active: true, coming_soon: false, medusa_category_id: "cat_active" },
+      ]) },
+    })
+    deps.graph.mockImplementation(async ({ entity }: { entity: string }) =>
+      entity === "product_variant"
+        ? { data: mapVariants([["var_1", "prod_01"]]) }
+        : { data: [{ id: "prod_01", categories: [{ id: "cat_active" }, { id: "cat_hidden" }] }] },
+    )
+    await expect(assertVariantsSellable(variantData("var_1"), deps)).rejects.toMatchObject({
+      type: MedusaError.Types.NOT_ALLOWED,
+    })
+  })
+
+  it("permite productos sin relación con categorías ocultas", async () => {
+    const deps = fakeDeps({
+      catalogueService: { listCatalogueCategories: jest.fn().mockResolvedValue([
+        { active: false, coming_soon: false, medusa_category_id: "cat_hidden" },
+      ]) },
+    })
+    deps.graph.mockImplementation(async ({ entity }: { entity: string }) =>
+      entity === "product_variant"
+        ? { data: mapVariants([["var_1", "prod_01"]]) }
+        : { data: [{ id: "prod_01", categories: [{ id: "cat_other" }] }] },
+    )
+    await expect(assertVariantsSellable(variantData("var_1"), deps)).resolves.toBe(true)
   })
 
   it("permite una variante de producto vendible", async () => {

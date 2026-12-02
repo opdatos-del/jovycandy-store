@@ -1,6 +1,6 @@
 ﻿"use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { CmsEvent, HomeContent } from "@/lib/cms/client"
 import { responsiveSrcSet } from "@/lib/images"
@@ -32,8 +32,65 @@ function fullImage(image: string) {
   return image.replace(/\.webp$/, "-960.webp")
 }
 
+/** El vídeo solo descarga y reproduce cerca del viewport; nunca reproduce audio. */
+function EventVideoPreview({ src }: { src: string }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [visible, setVisible] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    if (typeof IntersectionObserver === "undefined") {
+      const frame = window.requestAnimationFrame(() => {
+        setLoaded(true)
+        setVisible(true)
+      })
+      return () => window.cancelAnimationFrame(frame)
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setLoaded(true)
+      setVisible(entry.isIntersecting)
+    }, { threshold: 0.1 })
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const sync = () => {
+      if (visible && !motion.matches) void video.play().catch(() => undefined)
+      else video.pause()
+    }
+    sync()
+    motion.addEventListener("change", sync)
+    return () => {
+      motion.removeEventListener("change", sync)
+      video.pause()
+    }
+  }, [visible, src])
+
+  return (
+    <video
+      ref={videoRef}
+      src={loaded ? src : undefined}
+      {...({ loading: "lazy" } as Record<string, string>)}
+      aria-hidden="true"
+      className="events-card-media aspect-[3/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+      width={720}
+      height={1200}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+    />
+  )
+}
+
 export function EventsSection({ content, dictionary }: EventsSectionProps) {
-  const events = useMemo(() => content.events.slice(0, 8), [content.events])
+  const events = content.events
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const trackRef = useRef<HTMLDivElement | null>(null)
   const dialogRef = useRef<HTMLDialogElement | null>(null)
@@ -68,7 +125,7 @@ export function EventsSection({ content, dictionary }: EventsSectionProps) {
     observer.observe(viewport)
     if (track) observer.observe(track)
     return () => observer.disconnect()
-  }, [updateScrollState])
+  }, [updateScrollState, events.length])
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
@@ -142,6 +199,8 @@ export function EventsSection({ content, dictionary }: EventsSectionProps) {
 
   const activePage = Math.round(progress * (pages - 1))
 
+  if (!events.length) return null
+
   return (
     <section
       id="eventos"
@@ -208,7 +267,13 @@ export function EventsSection({ content, dictionary }: EventsSectionProps) {
                             decoding="async"
                             draggable={false}
                           />
-                        ) : null}
+                        ) : event.video ? (
+                          <EventVideoPreview src={event.video} />
+                        ) : (
+                          <span className="flex aspect-[3/5] items-center justify-center px-6 text-center text-xl font-semibold text-stone-800">
+                            {event.title}
+                          </span>
+                        )}
                         <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent_30%,rgba(0,0,0,0.1)_100%)]" />
                       </span>
                     </button>
@@ -309,7 +374,12 @@ export function EventsSection({ content, dictionary }: EventsSectionProps) {
                 draggable={false}
                 onClick={(event) => event.stopPropagation()}
               />
-            ) : null}
+            ) : (
+              <div className="max-w-xl rounded-2xl bg-white p-8 text-stone-800">
+                <h3 className="text-2xl font-semibold">{activeEvent.title}</h3>
+                {activeEvent.description ? <p className="mt-4">{activeEvent.description}</p> : null}
+              </div>
+            )}
           </div>
         ) : null}
       </dialog>

@@ -111,6 +111,7 @@ export async function loadEditorialCatalogue(scope: ReadScope): Promise<Editoria
       key: category.key,
       medusa_category_id: category.medusa_category_id ?? null,
       active: category.active ?? null,
+      coming_soon: category.coming_soon ?? null,
     })),
     families: families.map((family) => ({
       id: family.id,

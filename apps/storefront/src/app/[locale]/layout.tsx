@@ -63,7 +63,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <ToastProvider>
           <CommerceProvider>
             <SiteHeader locale={locale as Locale} dictionary={dictionary} />
-            <UpcomingEventsDialog banners={content.promo} events={content.events} dictionary={dictionary} />
+            <UpcomingEventsDialog banners={content.promo} dictionary={dictionary} />
             <div className="flex min-w-0 flex-1 flex-col">{children}</div>
             <SiteFooter locale={locale as Locale} dictionary={dictionary} />
             <ContactDialog locale={locale as Locale} dictionary={dictionary} />

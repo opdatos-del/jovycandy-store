@@ -3,15 +3,13 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 
 import { ArrowRightIcon } from "@/components/icons"
-import type { CmsProduct, HomeContent } from "@/lib/cms/client"
-import { responsiveSrcSet } from "@/lib/images"
+import type { HomeContent } from "@/lib/cms/client"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 type HeroPromoProps = {
   locale: Locale
   dictionary: Dictionary
   content: HomeContent
-  fallbackProducts: CmsProduct[]
 }
 
 type HeroPromoItem = {
@@ -19,13 +17,13 @@ type HeroPromoItem = {
   image: string
   name: string
   srcSet?: string
+  handle?: string | null
 }
 
 const MARQUEE = "NUEVO PRODUCTO • NUEVO PRODUCTO • NUEVO PRODUCTO • NUEVO PRODUCTO • NUEVO PRODUCTO •"
 
 const ROTATION_INTERVAL_MS = 4000
 const MAX_PROMOS = 5
-const FALLBACK_IMAGE = "/assets/marketing/hero/mini-sharks.webp"
 
 const RAYS_STYLE = {
   backgroundImage:
@@ -40,9 +38,6 @@ const RAYS_STYLE = {
   translate: "-50% -50%",
 } as const
 
-// Imágenes de demostración del seed de Medusa que no pertenecen a Jovy.
-const DEMO_IMAGE_HINTS = ["medusa-public-images"]
-
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
 
 function subscribeReducedMotion(onChange: () => void) {
@@ -55,62 +50,31 @@ function getReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches
 }
 
-function isUsableProductImage(image: string | null | undefined): image is string {
-  if (!image) return false
-  return !DEMO_IMAGE_HINTS.some((hint) => image.includes(hint))
+function buildPromos(content: HomeContent): HeroPromoItem[] {
+  const launches = content.launches
+    .filter((launch): launch is typeof launch & { image: string } => Boolean(launch.image))
+    .slice(0, MAX_PROMOS)
+    .map((launch) => ({
+      id: launch.id,
+      image: launch.image,
+      name: launch.title,
+      handle: launch.handle,
+    }))
+  if (launches.length || !content.hero?.image) return launches
+  return [{ id: content.hero.id, image: content.hero.image, name: content.hero.title, handle: null }]
 }
 
-function optimizedImage(image: string): { src: string; srcSet?: string } {
-  if (image === "/assets/marketing/hero/mini-sharks.webp") {
-    return {
-      src: "/assets/marketing/hero/mini-sharks-800.webp",
-      srcSet: responsiveSrcSet(image, [480, 800, 1200]),
-    }
-  }
-  if (image.startsWith("/assets/catalog/products/") && image.endsWith(".webp")) {
-    return { src: image.replace(/\.webp$/, "-640.webp") }
-  }
-  return { src: image }
-}
-
-function buildPromos(content: HomeContent, fallbackProducts: CmsProduct[]): HeroPromoItem[] {
-  // El hero histórico rotaba los productos del CMS; aquí se reutilizan los
-  // mismos productos publicados y, si aún no hay CMS, los del catálogo local.
-  const seen = new Set<string>()
-  const promos: HeroPromoItem[] = []
-
-  for (const product of [...content.products, ...fallbackProducts]) {
-    if (!isUsableProductImage(product.thumbnail) || seen.has(product.thumbnail)) continue
-    seen.add(product.thumbnail)
-    const optimized = optimizedImage(product.thumbnail)
-    promos.push({ id: product.id, image: optimized.src, srcSet: optimized.srcSet, name: product.title })
-    if (promos.length === MAX_PROMOS) break
-  }
-
-  if (promos.length > 0) return promos
-
-  const optimized = optimizedImage(content.hero?.image || FALLBACK_IMAGE)
-  return [
-    {
-      id: "hero-fallback",
-      image: optimized.src,
-      srcSet: optimized.srcSet,
-      name: content.hero?.title || "MINI SHARKS",
-    },
-  ]
-}
-
-export function HeroPromo({ locale, dictionary, content, fallbackProducts }: HeroPromoProps) {
+export function HeroPromo({ locale, dictionary, content }: HeroPromoProps) {
   const hero = content.hero
-  const promos = useMemo(() => buildPromos(content, fallbackProducts), [content, fallbackProducts])
+  const promos = useMemo(() => buildPromos(content), [content])
   const [activeIndex, setActiveIndex] = useState(0)
   const [renderIndices, setRenderIndices] = useState<Set<number>>(() => new Set([0, 1]))
   const previousIndexRef = useRef(0)
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => false)
 
-  const activePromo = promos[activeIndex % promos.length] ?? promos[0]
-  const title = activePromo?.name || hero?.title || "MINI SHARKS"
-  const ctaUrl = hero?.ctaUrl || `/${locale}/catalogo`
+  const activePromo = promos.length ? promos[activeIndex % promos.length] : undefined
+  const title = activePromo?.name || hero?.title || "Jovy Candy"
+  const ctaUrl = activePromo?.handle ? `/${locale}/productos/${activePromo.handle}` : hero?.ctaUrl || `/${locale}/catalogo`
 
   useEffect(() => {
     if (promos.length < 2 || reducedMotion) return
@@ -124,7 +88,7 @@ export function HeroPromo({ locale, dictionary, content, fallbackProducts }: Her
     // Solo se mantienen montadas la imagen activa, la saliente y la siguiente:
     // así la rotación no descarga los cinco productos al cargar el hero.
     const previous = previousIndexRef.current
-    if (previous === activeIndex) return
+    if (previous === activeIndex || !promos.length) return
     const nextIndex = (activeIndex + 1) % promos.length
 
     setRenderIndices((current) => {
@@ -146,7 +110,7 @@ export function HeroPromo({ locale, dictionary, content, fallbackProducts }: Her
     <section
       id="inicio"
       className="relative min-h-[100svh] w-full overflow-hidden"
-      style={{ backgroundColor: hero?.backgroundColor || "#00AFAA", transition: "background-color 900ms ease" }}
+      style={{ backgroundColor: (content.launches.some((launch) => launch.image) ? content.launchesBackgroundColor : hero?.backgroundColor) || "#00AFAA", transition: "background-color 900ms ease" }}
     >
       <h1 className="sr-only">{hero?.title ? `${hero.title} — Jovy Candy` : "Jovy Candy — Dulces mexicanos"}</h1>
       <svg

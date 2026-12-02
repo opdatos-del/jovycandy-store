@@ -212,8 +212,7 @@ medusaIntegrationTestRunner({
 
       catalogOnly = await createDemoProduct("catalog_only")
       sellable = await createDemoProduct("sellable")
-      // Publicado y vendible a nivel Medusa, pero sin ficha editorial: la
-      // validación debe resolverlo como CATALOG_ONLY.
+      // Publicado en Medusa y sin ficha: la publicación comercial lo habilita.
       withoutEditorial = await createDemoProduct()
     })
 
@@ -294,14 +293,85 @@ medusaIntegrationTestRunner({
       expect(noPricesList.data.products[0].sellable_requirements).toContain("prices")
     })
 
-    it("rechaza añadir al carrito una variante sin ficha editorial", async () => {
+    it("permite añadir al carrito una variante publicada sin ficha editorial", async () => {
       const cartId = await createCart("sin-ficha@demo-modalidad.test")
 
       const response = await addLine(cartId, { variant_id: withoutEditorial.variantId, quantity: 1 })
-      expectCatalogRejection(response)
+      expect(response.status).toBe(200)
 
       const cart = await getCart(cartId)
-      expect(cart.items).toEqual([])
+      expect(cart.items).toHaveLength(1)
+      expect(cart.items[0]).toMatchObject({ variant_id: withoutEditorial.variantId })
+    })
+
+    it("bloquea compras de una categoría próxima y permite recuperar la venta", async () => {
+      const product = await createDemoProduct()
+      const category = await getContainer().resolve(Modules.PRODUCT).createProductCategories({
+        name: "Categoría de prueba",
+        handle: unique("categoria-restringida"),
+        is_active: true,
+      })
+      const linked = await api.post(
+        `/admin/products/${product.productId}`,
+        { categories: [{ id: category.id }] },
+        adminConfig(),
+      )
+      expect(linked.status).toBe(200)
+      const seeded = await api.post("/admin/jovy/catalogue/categories/seed", {}, adminConfig())
+      expect(seeded.status).toBe(200)
+      const editorial = seeded.data.categories[0]
+      expect((await api.put(`/admin/jovy/catalogue/categories/${editorial.id}`, {
+        medusa_category_id: category.id,
+        active: true,
+        coming_soon: false,
+      }, adminConfig())).status).toBe(200)
+
+      const cartId = await createCart("categoria@demo-modalidad.test")
+      const added = await addLine(cartId, { variant_id: product.variantId, quantity: 1 })
+      expect(added.status).toBe(200)
+      const itemId = added.data.cart.items[0].id
+      const before = await api.get("/store/jovy/products", storeConfig())
+      expect(before.data.products).toContainEqual(expect.objectContaining({
+        product: expect.objectContaining({ id: product.productId }),
+      }))
+      expect((await api.put(`/admin/jovy/catalogue/categories/${editorial.id}`, {
+        coming_soon: true,
+      }, adminConfig())).status).toBe(200)
+      const restricted = await api.get("/store/jovy/products", storeConfig())
+      expect(restricted.status).toBe(200)
+      expect(restricted.data.products).not.toContainEqual(expect.objectContaining({
+        product: expect.objectContaining({ id: product.productId }),
+      }))
+      const native = await api.get("/store/products", {
+        ...storeConfig(), params: { handle: product.handle, region_id: regionId },
+      })
+      expect(native.status).toBe(200)
+      expect(native.data.products).toContainEqual(expect.objectContaining({ id: product.productId }))
+      expectCatalogRejection(await addLine(cartId, { variant_id: product.variantId, quantity: 1 }))
+      expectCatalogRejection(await api.post(
+        `/store/carts/${cartId}/line-items/${itemId}`, { quantity: 2 }, storeConfig(),
+      ))
+      const collection = await api.post("/store/payment-collections", { cart_id: cartId }, storeConfig())
+      expect(collection.status).toBe(200)
+      const session = await api.post(
+        `/store/payment-collections/${collection.data.payment_collection.id}/payment-sessions`,
+        { provider_id: "pp_system_default" }, storeConfig(),
+      )
+      expect(session.status).toBe(200)
+      const completed = await api.post(`/store/carts/${cartId}/complete`, {}, storeConfig())
+      expectCatalogRejection(completed)
+      expect(completed.data).not.toHaveProperty("order")
+      const removed = await api.delete(`/store/carts/${cartId}/line-items/${itemId}`, storeConfig())
+      expect(removed.status).toBe(200)
+
+      expect((await api.put(`/admin/jovy/catalogue/categories/${editorial.id}`, {
+        coming_soon: false,
+      }, adminConfig())).status).toBe(200)
+      const restored = await api.get("/store/jovy/products", storeConfig())
+      expect(restored.data.products).toContainEqual(expect.objectContaining({
+        product: expect.objectContaining({ id: product.productId }),
+      }))
+      expect((await addLine(cartId, { variant_id: product.variantId, quantity: 1 })).status).toBe(200)
     })
 
     it("rechaza completar el carrito si la modalidad cambió a CATALOG_ONLY y no crea orden", async () => {

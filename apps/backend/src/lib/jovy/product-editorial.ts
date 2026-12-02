@@ -115,6 +115,7 @@ export type EditorialCatalogueCategory = {
   key: string
   medusa_category_id?: string | null
   active?: boolean | null
+  coming_soon?: boolean | null
 }
 
 export type EditorialCatalogueFamily = {

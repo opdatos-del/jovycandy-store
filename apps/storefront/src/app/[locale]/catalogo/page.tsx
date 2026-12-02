@@ -3,7 +3,7 @@
 import { CatalogPage, type CatalogCategory } from "@/features/catalog/catalog-page"
 import { CatalogError } from "@/features/catalog/catalog-error"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
-import { getHomeContent } from "@/lib/cms/client"
+import { getHomeContentFresh } from "@/lib/cms/client"
 import { getDictionary, isLocale } from "@/lib/i18n"
 import {
   getMexicoRegion,
@@ -23,7 +23,7 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   if (!isLocale(locale)) notFound()
   const { categoria } = await searchParams
   const dictionary = getDictionary(locale)
-  const content = await getHomeContent(locale)
+  const content = await getHomeContentFresh(locale)
   if (!content.productsAvailable) return <CatalogError />
 
   const region = await getMexicoRegion().catch(() => null)
@@ -33,35 +33,10 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   ])
   const commerceByHandle = new Map(commerceProducts.map((product) => [product.handle, product]))
 
-  // Todos los productos publicados del canal son parte del mismo catálogo. Si
-  // Medusa ya los publica pero la caché editorial aún no los incluye, se usa una
-  // ficha mínima: el producto no desaparece del catálogo recién publicado.
-  const cmsHandles = new Set(
-    content.products
-      .map((product) => product.handle)
-      .filter((handle): handle is string => Boolean(handle)),
-  )
-  const commerceOnly = commerceProducts
-    .filter((product) => !cmsHandles.has(product.handle))
-    .map<ViewableProduct>((product) => ({
-      id: product.id,
-      productId: product.id,
-      title: product.title,
-      handle: product.handle,
-      thumbnail: product.thumbnail,
-      commercialMode: "SELLABLE",
-      gramaje: null,
-      certifications: [],
-      isNew: false,
-      categoryKeys: [],
-      family: null,
-    }))
-
   const collection: ViewableProduct[] = [
     ...content.products.filter(
       (product): product is ViewableProduct => Boolean(product.handle),
     ),
-    ...commerceOnly,
   ]
   const catalogProducts: CatalogProduct[] = collection.map((product) => ({
     ...product,
