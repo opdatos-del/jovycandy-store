@@ -311,9 +311,14 @@ medusaIntegrationTestRunner({
         handle: unique("categoria-restringida"),
         is_active: true,
       })
+      const activeCategory = await getContainer().resolve(Modules.PRODUCT).createProductCategories({
+        name: "Categoría activa adicional",
+        handle: unique("categoria-activa"),
+        is_active: true,
+      })
       const linked = await api.post(
         `/admin/products/${product.productId}`,
-        { categories: [{ id: category.id }] },
+        { categories: [{ id: category.id }, { id: activeCategory.id }] },
         adminConfig(),
       )
       expect(linked.status).toBe(200)
@@ -354,7 +359,22 @@ medusaIntegrationTestRunner({
         ...storeConfig(), params: { handle: product.handle, region_id: regionId },
       })
       expect(native.status).toBe(200)
-      expect(native.data.products).toContainEqual(expect.objectContaining({ id: product.productId }))
+      expect(native.data.products).not.toContainEqual(expect.objectContaining({ id: product.productId }))
+      expect(native.data.count).toBe(0)
+      const nativeDetail = await api.get(`/store/products/${product.productId}`, storeConfig())
+      expect(nativeDetail.status).toBe(404)
+      const mixedIds = await api.get("/store/products", {
+        ...storeConfig(), params: { id: [product.productId, sellable.productId], region_id: regionId, limit: 1 },
+      })
+      expect(mixedIds.status).toBe(200)
+      expect(mixedIds.data.count).toBe(1)
+      expect(mixedIds.data.products).toHaveLength(1)
+      expect(mixedIds.data.products[0].id).toBe(sellable.productId)
+      const byActiveCategory = await api.get("/store/products", {
+        ...storeConfig(), params: { category_id: [activeCategory.id], region_id: regionId },
+      })
+      expect(byActiveCategory.status).toBe(200)
+      expect(byActiveCategory.data.products).not.toContainEqual(expect.objectContaining({ id: product.productId }))
       expectCatalogRejection(await addLine(cartId, { variant_id: product.variantId, quantity: 1 }))
       expectCatalogRejection(await api.post(
         `/store/carts/${cartId}/line-items/${itemId}`, { quantity: 2 }, storeConfig(),
@@ -381,6 +401,7 @@ medusaIntegrationTestRunner({
       expect(restored.data.products).toContainEqual(expect.objectContaining({
         product: expect.objectContaining({ id: product.productId }),
       }))
+      expect((await api.get(`/store/products/${product.productId}`, storeConfig())).status).toBe(200)
       expect((await addLine(cartId, { variant_id: product.variantId, quantity: 1 })).status).toBe(200)
     })
 

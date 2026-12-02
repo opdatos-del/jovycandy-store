@@ -12,6 +12,10 @@
 
 **P0 abierto:** la prueba HTTP demuestra que `/store/products` expone un producto con categoría marcada próximamente. `/store/jovy/products` sí lo excluye. No se declara privacidad ni checkout seguros.
 
+**Incremento local experimental, aún no aprobado:** middleware sobre `GET /store/products` y `GET /store/products/:id` obtiene los productos de categorías restringidas y aplica exclusión a los filtros de Medusa antes de paginación. En PostgreSQL efímero `691c856e-2362-44a8-8f47-0b271053334c` se comprobó handle, detalle 404, selección por ID mixto con límite y conteo, categoría secundaria activa, reactivación y los controles de carrito; suite HTTP 7/7. El clúster se eliminó.
+
+**Límites importantes:** el middleware se aplica a todas las claves Store, no solo al canal Jovy; falta acordar y probar el alcance por canal. No cubre `/store/search` ni otras relaciones y endpoints; falta comprobar filtros, paginación extensa, caché y fallos. La enumeración paginada no prueba consistencia frente a cambios concurrentes, ni escalabilidad con muchos productos. No desplegar ni declarar cerrada la privacidad comercial con este experimento.
+
 La regla actual considera restringida cualquier categoría editorial inactiva o próximamente vinculada por `medusa_category_id`. En productos multicategoría prevalece la restricción. Un vínculo ausente no identifica productos y no puede hacerse cumplir; tampoco se debe inferir por nombre.
 
 ### Alternativas investigadas
@@ -42,7 +46,11 @@ Auditoría local `pnpm audit --audit-level high --json`:
 | `minimatch` | 11.0.5 | GHSA-cf2h-pxjq-68xw, alta | >=11.0.7 |
 | `zod` | 4.2.0 | GHSA-mrhx-c7xc-m3w5, alta, dependencias de desarrollo | >=4.6.6 |
 
-Resultado: una crítica, cinco altas, once moderadas. `@medusajs/dashboard@2.22.6` fija `react-router-dom@7.18.2`; una actualización normal filtrada de la dependencia directa no cambió ni el lockfile ni el árbol. La política del proyecto prohíbe modificar `pnpm-workspace.yaml`; no se aplicó override ni se ocultó la auditoría. Remediación compatible y validación Admin pendientes. CI remoto sigue fallido; no hay commit nuevo.
+Resultado: una crítica, cinco altas, once moderadas. `@medusajs/dashboard@2.22.6` fija `react-router-dom@7.18.2`; una actualización normal filtrada de la dependencia directa no cambió ni el lockfile ni el árbol. La política del proyecto prohíbe modificar `pnpm-workspace.yaml`; no se aplicó override ni se ocultó la auditoría. Remediación compatible y validación Admin pendientes. CI remoto sigue fallido.
+
+La ejecución `46884840085` sobre `189eb8b` terminó fallida en «Secretos y dependencias»; integración de módulos, integración HTTP, tipos y build Medusa, y tipos/lint/unitarias terminaron correctamente. No equivale a CI verde.
+
+Nueva comprobación con `pnpm audit --audit-level high`: 1 crítica, 5 altas y 11 moderadas. Con `pnpm audit --prod --audit-level high`: 4 altas y 9 moderadas; este resultado no descarta riesgos de dependencias de desarrollo. Las versiones corregidas indicadas actualmente son `cross-spawn >=7.1.0`, `react-router >=7.18.5`, `minimatch >=11.0.7` y `zod >=4.6.6`. No se ha verificado compatibilidad ni aplicado una actualización.
 
 ## Stripe, CMS y regresión
 

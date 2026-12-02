@@ -12,6 +12,7 @@ import { customerNoticeMiddlewares } from "./store/jovy/customer-notices/middlew
 import { restockSubscriptionMiddlewares } from "./store/jovy/restock-subscriptions/middlewares"
 import { ensureOwnedStoreOrder } from "./middlewares/ensure-owned-store-order"
 import { validateCartPayment } from "./middlewares/validate-cart-payment"
+import { filterRestrictedProducts } from "./middlewares/filter-restricted-products"
 import multer from "multer"
 import {
   CONTENT_REVALIDATION_EVENT,
@@ -225,6 +226,16 @@ export default defineMiddlewares({
     ...customerListMiddlewares,
     ...customerNoticeMiddlewares,
     ...restockSubscriptionMiddlewares,
+    {
+      matcher: "/store/products",
+      method: ["GET"],
+      middlewares: [filterRestrictedProducts],
+    },
+    {
+      matcher: "/store/products/:id",
+      method: ["GET"],
+      middlewares: [filterRestrictedProducts],
+    },
     {
       matcher: "/store/payment-collections",
       method: ["POST"],
