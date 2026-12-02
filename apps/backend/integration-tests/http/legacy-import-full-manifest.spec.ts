@@ -26,6 +26,7 @@ medusaIntegrationTestRunner({
   testSuite: ({ getContainer }) => {
     const originalMode = process.env.LEGACY_IMPORT_MODE
     const originalMediaMode = process.env.LEGACY_IMPORT_MEDIA_MODE
+    const originalIdentityAuthorization = process.env.JOVY_IDENTITY_INIT_AUTHORIZED
     const catalog = legacyCatalogSchema.parse(manifest)
     const plans = buildLegacyProductPlans(catalog)
 
@@ -45,6 +46,11 @@ medusaIntegrationTestRunner({
     beforeAll(() => {
       process.env.LEGACY_IMPORT_MODE = "apply"
       process.env.LEGACY_IMPORT_MEDIA_MODE = "manifest"
+      // Solo se autoriza Init cuando el runner confirma PostgreSQL efímero o
+      // servicio CI descartable; nunca en una base persistente.
+      if (process.env.JOVY_EPHEMERAL_POSTGRES === "1" || process.env.JOVY_CI_POSTGRES_SERVICE === "1") {
+        process.env.JOVY_IDENTITY_INIT_AUTHORIZED = "1"
+      }
     })
 
     afterAll(() => {
@@ -52,6 +58,8 @@ medusaIntegrationTestRunner({
       else process.env.LEGACY_IMPORT_MODE = originalMode
       if (originalMediaMode === undefined) delete process.env.LEGACY_IMPORT_MEDIA_MODE
       else process.env.LEGACY_IMPORT_MEDIA_MODE = originalMediaMode
+      if (originalIdentityAuthorization === undefined) delete process.env.JOVY_IDENTITY_INIT_AUTHORIZED
+      else process.env.JOVY_IDENTITY_INIT_AUTHORIZED = originalIdentityAuthorization
     })
 
     it("importa 35 productos y 61 variantes normales de Medusa sin duplicar", async () => {

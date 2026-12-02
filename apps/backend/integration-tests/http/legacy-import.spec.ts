@@ -29,6 +29,7 @@ medusaIntegrationTestRunner({
   testSuite: ({ getContainer }) => {
     const originalFetch = global.fetch
     const originalMode = process.env.LEGACY_IMPORT_MODE
+    const originalIdentityAuthorization = process.env.JOVY_IDENTITY_INIT_AUTHORIZED
     let fetchSpy: jest.SpiedFunction<typeof fetch>
 
     const query = () =>
@@ -74,6 +75,11 @@ medusaIntegrationTestRunner({
 
     beforeAll(() => {
       process.env.LEGACY_IMPORT_MODE = "apply"
+      // Solo se autoriza Init cuando el runner confirma PostgreSQL efímero o
+      // servicio CI descartable; nunca en una base persistente.
+      if (process.env.JOVY_EPHEMERAL_POSTGRES === "1" || process.env.JOVY_CI_POSTGRES_SERVICE === "1") {
+        process.env.JOVY_IDENTITY_INIT_AUTHORIZED = "1"
+      }
       fetchSpy = jest
         .spyOn(globalThis, "fetch")
         .mockImplementation(async (input, init) => {
@@ -91,6 +97,8 @@ medusaIntegrationTestRunner({
       fetchSpy.mockRestore()
       if (originalMode === undefined) delete process.env.LEGACY_IMPORT_MODE
       else process.env.LEGACY_IMPORT_MODE = originalMode
+      if (originalIdentityAuthorization === undefined) delete process.env.JOVY_IDENTITY_INIT_AUTHORIZED
+      else process.env.JOVY_IDENTITY_INIT_AUTHORIZED = originalIdentityAuthorization
     })
 
     afterEach(() => {
