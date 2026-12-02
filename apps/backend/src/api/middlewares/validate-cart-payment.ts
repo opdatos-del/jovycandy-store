@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError, remoteQueryObjectFromString } f
 import { assertVariantsSellable } from "@jovy/lib/jovy/commercial-mode"
 import type { QueryGraph } from "@jovy/lib/jovy/product-editorial-graph"
 import { buildCommercialModeDeps } from "@jovy/lib/jovy/commercial-mode-deps"
+import { assertKeyAllowsCartChannel, resolveCartCommercialContext } from "@jovy/lib/jovy/commercial-channel"
 
 /**
  * Comprueba el carrito persistido antes de crear o actualizar sesiones de pago.
@@ -35,15 +36,23 @@ export async function validateCartPayment(req: MedusaRequest, _res: MedusaRespon
     const query = req.scope.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
     const { data } = await query.graph({
       entity: "cart",
-      fields: ["id", "items.variant_id"],
+      fields: ["id", "sales_channel_id", "items.variant_id"],
       filters: { id: cartId },
     })
-    const cart = data[0] as { id?: string; items?: Array<{ variant_id?: string | null }> } | undefined
+    const cart = data[0] as { id?: string; sales_channel_id?: string | null; items?: Array<{ variant_id?: string | null }> } | undefined
     if (data.length !== 1 || cart?.id !== cartId || !Array.isArray(cart.items) ||
       cart.items.some((item) => typeof item.variant_id !== "string" || !item.variant_id)) {
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "No se pudo validar el carrito del pago.")
     }
-    await assertVariantsSellable({ cart }, buildCommercialModeDeps(req.scope))
+    const keyContext = (req as MedusaRequest & {
+      publishable_key_context?: { sales_channel_ids?: string[] }
+    }).publishable_key_context
+    assertKeyAllowsCartChannel(cart.sales_channel_id, keyContext?.sales_channel_ids)
+    const context = await resolveCartCommercialContext(query, cartId)
+    if (context.channelId !== cart.sales_channel_id) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "No se pudo validar el carrito del pago.")
+    }
+    await assertVariantsSellable({ cart }, buildCommercialModeDeps(req.scope), context)
     next()
   } catch (error) {
     next(error)

@@ -13,6 +13,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import ensureStagingPublishableKey from "@jovy/scripts/ensure-staging-publishable-key"
 import seedCommerceCampaign from "@jovy/scripts/seed-commerce-campaign"
+import { initializeJovyCommercialIdentity } from "@jovy/lib/jovy/commercial-identity-bootstrap"
 
 import {
   adminHeaders,
@@ -467,6 +468,13 @@ medusaIntegrationTestRunner({
       currencyCode = region.currency_code
       salesChannelId = await ensureSalesChannel()
       await linkPublishableKeyToSalesChannel()
+      // La política comercial exige identidad persistida también en pruebas:
+      // se inicializa con el canal explícito de esta suite, no por posición.
+      await initializeJovyCommercialIdentity(
+        getContainer(),
+        getContainer().resolve(ContainerRegistrationKeys.QUERY) as never,
+        { authorizeInit: true, configuredChannelId: salesChannelId },
+      )
       stockLocationId = await ensureStockLocation()
       await linkStockLocationToSalesChannel()
       shippingOptionId = await ensureShippingOption()

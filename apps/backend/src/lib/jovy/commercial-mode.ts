@@ -116,7 +116,11 @@ export async function resolveVariantProductIds(
  * fail-closed ante fallos del subsistema editorial: si no se puede comprobar una
  * ficha existente, la compra se rechaza. Nunca muta el carrito.
  */
-export async function assertVariantsSellable(data: unknown, deps: CommercialModeDeps): Promise<boolean> {
+export async function assertVariantsSellable(
+  data: unknown,
+  deps: CommercialModeDeps,
+  context?: { channelId: string; applyJovyRestrictions: boolean },
+): Promise<boolean> {
   const variantIds = extractVariantIds(data)
   if (!variantIds.length) return true
 
@@ -132,18 +136,27 @@ export async function assertVariantsSellable(data: unknown, deps: CommercialMode
         .map((category) => category.medusa_category_id)
         .filter((id): id is string => Boolean(id)),
     )
-    if (restrictedIds.size) {
+    if (restrictedIds.size || context) {
       const { data } = await deps.query.graph({
         entity: "product",
-        fields: ["id", "categories.id"],
+        fields: ["id", "categories.id", ...(context ? ["sales_channels.id", "status"] : [])],
         filters: { id: productIds },
         pagination: { take: Math.max(productIds.length, 50), skip: 0 },
       })
-      const products = data as Array<{ id: string; categories?: Array<{ id: string }> | null }>
+      const products = data as Array<{
+        id: string
+        status?: string
+        categories?: Array<{ id: string }> | null
+        sales_channels?: Array<{ id: string }> | null
+      }>
       const resolved = new Set(products.map((product) => product.id))
       if (productIds.some((id) => !resolved.has(id)) || products.some((product) =>
-        !Array.isArray(product.categories) ||
-        product.categories.some((category) => restrictedIds.has(category.id)),
+        (context && (product.status !== "published" ||
+          !Array.isArray(product.sales_channels) ||
+          !product.sales_channels.some((channel) => channel.id === context.channelId))) ||
+        ((context?.applyJovyRestrictions ?? true) && restrictedIds.size > 0 &&
+          (!Array.isArray(product.categories) ||
+          product.categories.some((category) => restrictedIds.has(category.id)))),
       )) {
         throw new MedusaError(
           MedusaError.Types.NOT_ALLOWED,

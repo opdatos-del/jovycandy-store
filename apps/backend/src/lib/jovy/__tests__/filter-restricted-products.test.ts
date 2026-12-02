@@ -4,7 +4,11 @@ import { JOVY_CATALOGUE_MODULE } from "../../../modules/jovy-catalogue"
 
 describe("filtro de productos restringidos", () => {
   const setup = (id?: unknown) => {
-    const graph = jest.fn().mockResolvedValue({ data: [{ id: "blocked" }] })
+    const graph = jest.fn().mockImplementation(async ({ entity }: { entity: string }) => {
+      if (entity === "store") return { data: [{ metadata: { jovy_sales_channel_id: "sc_jovy" } }] }
+      if (entity === "sales_channel") return { data: [{ id: "sc_jovy", is_disabled: false }] }
+      return { data: [{ id: "blocked" }] }
+    })
     const catalogue = {
       listCatalogueCategories: jest.fn().mockResolvedValue([
         { active: true, coming_soon: true, medusa_category_id: "cat_restricted" },
@@ -13,6 +17,7 @@ describe("filtro de productos restringidos", () => {
     const filters: Record<string, unknown> = id === undefined ? {} : { id }
     const req = {
       filterableFields: filters,
+      publishable_key_context: { sales_channel_ids: ["sc_jovy"] },
       scope: {
         resolve: (key: string) => {
           if (key === JOVY_CATALOGUE_MODULE) return catalogue
@@ -38,7 +43,7 @@ describe("filtro de productos restringidos", () => {
   it("no convierte una selección vacía en una consulta global", async () => {
     const { req, filters, graph, next } = setup([])
     await filterRestrictedProducts(req as never, {} as never, next)
-    expect(graph).not.toHaveBeenCalled()
+    expect(graph.mock.calls.some(([input]) => input.entity === "product")).toBe(false)
     expect(filters.id).toEqual(["__jovy_no_matching_product__"])
     expect(next).toHaveBeenCalledWith()
   })

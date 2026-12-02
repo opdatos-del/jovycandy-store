@@ -154,6 +154,32 @@ medusaIntegrationTestRunner({
       contentPageId = page.data.page.id
     })
 
+    it("reserva la metadata de Store al administrador global", async () => {
+      const settingsUser = await createUserSession(
+        getContainer(), api as TestApi, "authz.store-metadata@jovy.test", "Authz-Test-1234",
+      )
+      const role = await createRole("it_store_metadata_guard", [
+        { resource: "medusa_settings", operation: "read" },
+        { resource: "medusa_settings", operation: "manage_settings" },
+      ])
+      await assign(settingsUser, [role])
+      const stores = await getContainer().resolve(Modules.STORE).listStores()
+      expect(stores).toHaveLength(1)
+      const id = stores[0].id
+      const ordinary = await api.post(`/admin/stores/${id}`, { name: "Tienda laboratorio" }, {
+        headers: headers(settingsUser),
+      })
+      expect(ordinary.status).toBe(200)
+      const denied = await api.post(`/admin/stores/${id}`, {
+        metadata: { jovy_sales_channel_id: "sc_untrusted" },
+      }, { headers: headers(settingsUser) })
+      expect(denied.status).toBe(403)
+      const allowed = await api.post(`/admin/stores/${id}`, {
+        metadata: { jovy_sales_channel_id: "sc_test" },
+      }, { headers: headers(admin) })
+      expect(allowed.status).toBe(200)
+    })
+
     it("devuelve 401 sin sesión", async () => {
       const response = await api.get("/admin/jovy/dashboard")
       expect(response.status).toBe(401)

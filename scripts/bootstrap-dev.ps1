@@ -121,6 +121,7 @@ Write-Host "  PostgreSQL $hostName`:$port/$databaseName OK"
 
 if ($CheckOnly) {
   Invoke-PnpmStep -Label "Verificacion DEV (solo lectura)" -Arguments @("--dir", "apps/backend", "bootstrap:check")
+  Invoke-PnpmStep -Label "Identidad comercial Jovy (solo lectura)" -Arguments @("--dir", "apps/backend", "bootstrap:identity:check")
   Write-Host ""
   Write-Host "Chequeo completado. No se ejecutaron migraciones, seeds ni importaciones."
   exit 0
@@ -129,7 +130,11 @@ if ($CheckOnly) {
 Push-Location $root
 try {
   Invoke-PnpmStep -Label "Migraciones Medusa" -Arguments @("--dir", "apps/backend", "exec", "medusa", "db:migrate")
+  # seed:commerce registra la identidad Jovy solo si JOVY_IDENTITY_INIT_AUTHORIZED=1
+  # (flujo efímero autorizado). En una base existente sin identidad aborta con
+  # diagnóstico; no se ejecuta Init sobre DEV persistente por accidente.
   Invoke-PnpmStep -Label "Infraestructura comercial de laboratorio" -Arguments @("--dir", "apps/backend", "seed:commerce")
+  Invoke-PnpmStep -Label "Identidad comercial Jovy (solo lectura)" -Arguments @("--dir", "apps/backend", "bootstrap:identity:check")
   Invoke-PnpmStep -Label "Preview del catalogo historico (sin escrituras)" -Arguments @("--dir", "apps/backend", "import:legacy:preview")
 
   if ($ApplyLegacy) {

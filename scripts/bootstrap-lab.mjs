@@ -88,18 +88,63 @@ async function main() {
       DEPLOYMENT_ENV: "development",
       JOVY_STRIPE_SANDBOX_ENABLED: "false",
       JOVY_REVALIDATION_ENABLED: "false",
+      // Solo el laboratorio efímero autoriza escribir la identidad Jovy.
+      JOVY_IDENTITY_INIT_AUTHORIZED: "1",
       JWT_SECRET: randomBytes(48).toString("base64url"),
       COOKIE_SECRET: randomBytes(48).toString("base64url"),
       PORT: "0",
     }
 
-    for (const pass of [1, 2]) {
+    const runSql = (sql) => {
+      const result = run(process.execPath, ["-e", [
+        "const { Client } = require('@medusajs/framework/pg');",
+        "const client = new Client({ host: process.env.DB_HOST, port: Number(process.env.DB_PORT), user: process.env.DB_USERNAME, password: process.env.DB_PASSWORD, database: process.env.DATABASE_NAME });",
+        `(async () => { await client.connect(); const r = await client.query(${JSON.stringify(sql)}); await client.end(); process.stdout.write(JSON.stringify(r.rows)); })().catch(async (error) => { await client.end().catch(() => undefined); console.error(error.message); process.exit(1); });`,
+      ].join("\n")], { cwd: BACKEND_DIRECTORY, env })
+      assertRun("sql", result)
+      return JSON.parse(result.stdout)
+    }
+
+    const runBootstrapPass = (pass) => {
       const bootstrapArgs = ["-ExecutionPolicy", "Bypass", "-File", path.join(REPOSITORY_ROOT, "scripts", "bootstrap-dev.ps1")]
       if (process.env.BOOTSTRAP_APPLY_LEGACY === "1") bootstrapArgs.push("-ApplyLegacy")
       const result = run("powershell", bootstrapArgs, { env })
       const output = redact(`${result.stdout ?? ""}${result.stderr ?? ""}`)
       report.runs.push({ pass, status: result.status, durationMs: result.durationMs, tail: output.slice(-3_000) })
       assertRun(`bootstrap pass ${pass}`, result)
+    }
+
+    const readStoreMetadata = () => runSql("select metadata from store order by id asc limit 1")[0]?.metadata ?? {}
+
+    runBootstrapPass(1)
+
+    // Clave ajena a la identidad: el segundo bootstrap no debe borrarla.
+    runSql("update store set metadata = coalesce(metadata, '{}'::jsonb) || '{\"jovy_bootstrap_probe\":\"keep\"}'::jsonb")
+    const firstIdentity = readStoreMetadata()
+
+    runBootstrapPass(2)
+    const secondIdentity = readStoreMetadata()
+
+    // Proceso nuevo: demuestra la resolución tras reiniciar el backend.
+    const identityCheck = run("powershell", [
+      "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+      "pnpm --dir apps/backend bootstrap:identity:check",
+    ], { env })
+    const identityOutput = redact(`${identityCheck.stdout ?? ""}${identityCheck.stderr ?? ""}`)
+    report.identityCheck = { status: identityCheck.status, tail: identityOutput.slice(-4_000) }
+    assertRun("identity check", identityCheck)
+
+    const afterCheck = readStoreMetadata()
+    report.identity = {
+      channelId: secondIdentity.jovy_sales_channel_id ?? null,
+      probePreserved: secondIdentity.jovy_bootstrap_probe === "keep",
+      stableAcrossSecondBootstrap:
+        firstIdentity.jovy_sales_channel_id === secondIdentity.jovy_sales_channel_id,
+      checkDidNotWrite: JSON.stringify(secondIdentity) === JSON.stringify(afterCheck),
+    }
+    if (!report.identity.channelId || !report.identity.probePreserved ||
+      !report.identity.stableAcrossSecondBootstrap || !report.identity.checkDidNotWrite) {
+      throw new Error("La identidad Jovy no superó la verificación de idempotencia.")
     }
 
     const query = [
@@ -115,13 +160,7 @@ async function main() {
       "union all select 'inventory_levels', count(*)::int from inventory_level",
       "order by name",
     ].join(" ")
-    const inspect = run(process.execPath, ["-e", [
-      "const { Client } = require('@medusajs/framework/pg');",
-      "const client = new Client({ host: process.env.DB_HOST, port: Number(process.env.DB_PORT), user: process.env.DB_USERNAME, password: process.env.DB_PASSWORD, database: process.env.DATABASE_NAME });",
-      `(async () => { await client.connect(); const r = await client.query(${JSON.stringify(query)}); await client.end(); process.stdout.write(JSON.stringify(r.rows)); })().catch(async (error) => { await client.end().catch(() => undefined); console.error(error.message); process.exit(1); });`,
-    ].join("\n")], { cwd: BACKEND_DIRECTORY, env })
-    assertRun("inspect", inspect)
-    report.counts = JSON.parse(inspect.stdout)
+    report.counts = runSql(query)
     report.status = "pass"
   } catch (error) {
     report.status = "fail"

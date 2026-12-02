@@ -13,6 +13,11 @@ import { restockSubscriptionMiddlewares } from "./store/jovy/restock-subscriptio
 import { ensureOwnedStoreOrder } from "./middlewares/ensure-owned-store-order"
 import { validateCartPayment } from "./middlewares/validate-cart-payment"
 import { filterRestrictedProducts } from "./middlewares/filter-restricted-products"
+import {
+  filterRestrictedProductRelations,
+  storeSearchRestrictions,
+} from "./middlewares/filter-restricted-product-relations"
+import { filterRestrictedProductVariants } from "./middlewares/filter-restricted-product-variants"
 import multer from "multer"
 import {
   CONTENT_REVALIDATION_EVENT,
@@ -237,6 +242,56 @@ export default defineMiddlewares({
       middlewares: [filterRestrictedProducts],
     },
     {
+      matcher: "/store/product-variants",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductVariants],
+    },
+    {
+      matcher: "/store/product-variants/:id",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductVariants],
+    },
+    {
+      matcher: "/store/collections",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
+      matcher: "/store/collections/:id",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
+      matcher: "/store/product-categories",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
+      matcher: "/store/product-categories/:id",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
+      matcher: "/store/product-tags",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
+      matcher: "/store/product-tags/:id",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
+      matcher: "/store/product-types",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
+      matcher: "/store/product-types/:id",
+      method: ["GET"],
+      middlewares: [filterRestrictedProductRelations],
+    },
+    {
       matcher: "/store/payment-collections",
       method: ["POST"],
       middlewares: [validateCartPayment],
@@ -291,7 +346,7 @@ export default defineMiddlewares({
       middlewares: [
         configureStoreSearch({
           allowed_indexes: {
-            product: true,
+            product: { filters: storeSearchRestrictions },
           },
         }),
       ],

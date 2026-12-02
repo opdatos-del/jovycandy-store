@@ -31,6 +31,10 @@ import {
   createJovyLabFulfillmentSetWorkflow,
   markJovyLabFulfillmentSetWorkflow,
 } from "@jovy/workflows/jovy-lab-commerce/fulfillment-set"
+import {
+  assertJovyKeyLink,
+  initializeJovyCommercialIdentity,
+} from "@jovy/lib/jovy/commercial-identity-bootstrap"
 
 type QueryGraph = {
   graph: (input: {
@@ -249,19 +253,6 @@ async function runCommerceSeed({ container }: ExecArgs) {
     logger.info(`[jovy-commerce] ubicación mexicana creada: ${stockLocation.name}`)
   }
 
-  const salesChannels = (await query.graph({
-    entity: "sales_channel",
-    fields: ["id"],
-  })).data as Array<{ id: string }>
-  const configuredChannelId = process.env.JOVY_SALES_CHANNEL_ID
-  const salesChannelId = configuredChannelId
-    ? salesChannels.find((channel) => channel.id === configuredChannelId)?.id
-    : salesChannels.find((channel) => channel.id === store.default_sales_channel_id)?.id ??
-      salesChannels[0]?.id
-  if (!salesChannelId) {
-    throw new MedusaError(MedusaError.Types.NOT_FOUND, "No hay sales channel disponible.")
-  }
-
   const publishableKeyTitle = "JovyCandy DEV storefront"
   const { data: apiKeyRows } = await query.graph({
     entity: "api_key",
@@ -292,10 +283,22 @@ async function runCommerceSeed({ container }: ExecArgs) {
     type: ApiKeyType.PUBLISHABLE,
     created_by: "jovy-dev-bootstrap",
   })
-  const keyHasChannel = (publishableKey.sales_channels ?? []).some(
-    (channel) => channel?.id === salesChannelId,
+
+  // La identidad Jovy es explícita: variable validada o relación única e
+  // inequívoca. Nunca se infiere por nombre ni por posición en la lista.
+  const identity = await initializeJovyCommercialIdentity(
+    container,
+    query as never,
+    {
+      authorizeInit: process.env.JOVY_IDENTITY_INIT_AUTHORIZED === "1",
+      configuredChannelId: process.env.JOVY_SALES_CHANNEL_ID?.trim() || undefined,
+      jovyPublishableKeyId: publishableKey.id,
+    },
   )
-  if (!keyHasChannel) {
+  const salesChannelId = identity.channelId
+  logger.info(`[jovy-commerce] identidad Jovy ${identity.status}: ${salesChannelId}`)
+
+  if ((await assertJovyKeyLink(query as never, publishableKey.id, salesChannelId)) === "unlinked") {
     await link.create({
       [Modules.API_KEY]: { publishable_key_id: publishableKey.id },
       [Modules.SALES_CHANNEL]: { sales_channel_id: salesChannelId },

@@ -15,6 +15,7 @@ import {
 
 import { JOVY_CATALOGUE_MODULE } from "@jovy/modules/jovy-catalogue"
 import { JOVY_PRODUCT_EDITORIAL_MODULE } from "@jovy/modules/jovy-product-editorial"
+import { checkJovyBootstrapIdentity } from "@jovy/lib/jovy/commercial-channel"
 
 type QueryGraph = {
   graph: (input: {
@@ -49,14 +50,14 @@ type Check = {
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"])
 const FORBIDDEN_DATABASES = ["jovycandy_medusa_proto", "jovycandy_ecommerce_proto"]
 
-function readDeploymentEnvironment() {
+export function readDeploymentEnvironment() {
   return (
     process.env.DEPLOYMENT_ENV ??
     (process.env.NODE_ENV === "production" ? "production" : "development")
   )
 }
 
-function inspectDatabaseUrl(raw: string | undefined) {
+export function inspectDatabaseUrl(raw: string | undefined) {
   if (!raw) {
     return { ok: false, detail: "DATABASE_URL no está definida", database: null }
   }
@@ -185,6 +186,30 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
       ? `${linkedPublishableKey.title ?? "Publishable key"} (${linkedPublishableKey.id}) ligada a un canal`
       : "sin publishable key activa ligada a un canal",
   )
+
+  // El título es la configuración histórica de este bootstrap; nunca se usa
+  // para deducir la identidad del canal comercial.
+  const jovyKeys = (apiKeys as Array<{
+    id: string
+    title?: string | null
+    revoked_at?: string | Date | null
+  }>).filter((key) =>
+    key.title === "JovyCandy DEV storefront" &&
+    (!key.revoked_at || new Date(key.revoked_at).getTime() > now),
+  )
+  try {
+    if (jovyKeys.length !== 1) {
+      throw new Error("Se requiere exactamente una publishable key Jovy activa.")
+    }
+    const channel = await checkJovyBootstrapIdentity(
+      query,
+      jovyKeys[0].id,
+      process.env.JOVY_SALES_CHANNEL_ID || undefined,
+    )
+    add("jovy-commercial-identity", true, `canal ${channel}; asociación inequívoca`)
+  } catch (error) {
+    add("jovy-commercial-identity", false, error instanceof Error ? error.message : "identidad inválida")
+  }
 
   const { data: locations } = await query.graph({
     entity: "stock_location",

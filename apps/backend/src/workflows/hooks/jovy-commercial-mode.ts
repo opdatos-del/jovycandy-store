@@ -8,6 +8,7 @@ import {
 import { assertVariantsSellable } from "@jovy/lib/jovy/commercial-mode"
 import { buildCommercialModeDeps } from "@jovy/lib/jovy/commercial-mode-deps"
 import { assertCartChannelUnchanged } from "@jovy/lib/jovy/cart-channel-transition"
+import { resolveCartCommercialContext } from "@jovy/lib/jovy/commercial-channel"
 
 /**
  * Registro de los hooks `validate` del carrito. Medusa importa los archivos de
@@ -21,7 +22,10 @@ import { assertCartChannelUnchanged } from "@jovy/lib/jovy/cart-channel-transiti
 type HookContainer = { resolve: (key: string) => unknown }
 
 async function assertAllowed(data: unknown, container: HookContainer) {
-  const allowed = await assertVariantsSellable(data, buildCommercialModeDeps(container))
+  const deps = buildCommercialModeDeps(container)
+  const cartId = (data as { cart?: { id?: string } })?.cart?.id
+  const context = await resolveCartCommercialContext(deps.query, cartId)
+  const allowed = await assertVariantsSellable(data, deps, context)
   if (allowed !== true) {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,

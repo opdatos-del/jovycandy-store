@@ -1,11 +1,12 @@
 import path from "node:path"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ApiKeyType, ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { resolveJovyChannel } from "../../src/lib/jovy/commercial-channel"
+import { initializeJovyCommercialIdentity } from "../../src/lib/jovy/commercial-identity-bootstrap"
 
 import {
   adminHeaders,
   createAdminSession,
-  createPublishableApiKey,
   storeHeaders,
 } from "./utils"
 
@@ -42,6 +43,7 @@ medusaIntegrationTestRunner({
     let regionId: string
     let regionCurrencyCode: string
     let salesChannelId: string
+    let jovyKeyId: string
     let stamp = 0
 
     const createdProductIds: string[] = []
@@ -86,16 +88,11 @@ medusaIntegrationTestRunner({
       }
     }
 
-    /** Reutiliza el sales channel sembrado por Medusa; sólo crea uno si no existe. */
-    const ensureSalesChannel = async () => {
-      const listed = await api.get("/admin/sales-channels", { ...adminConfig(), params: { limit: 1 } })
-      expect(listed.status).toBe(200)
-      const existing = listed.data.sales_channels?.[0]
-      if (existing) return existing.id as string
-
+    /** Crea un canal dedicado; la identidad no se infiere de la primera posición. */
+    const createJovyChannel = async () => {
       const created = await api.post(
         "/admin/sales-channels",
-        { name: "DEMO Modalidad Comercial" },
+        { name: unique("Jovy Modalidad Comercial") },
         adminConfig(),
       )
       expect([200, 201]).toContain(created.status)
@@ -202,13 +199,33 @@ medusaIntegrationTestRunner({
     }
 
     beforeAll(async () => {
-      publishableApiKey = await createPublishableApiKey(getContainer())
       adminToken = await createAdminSession(getContainer(), api)
 
       const region = await ensureRegion()
       regionId = region.id
       regionCurrencyCode = region.currency_code
-      salesChannelId = await ensureSalesChannel()
+      salesChannelId = await createJovyChannel()
+
+      // Aprovisionamiento explícito: canal propio, key propia y persistencia de
+      // la identidad mediante el mismo inicializador del bootstrap. La prueba
+      // principal no escribe `Store.metadata` a mano.
+      const key = await getContainer().resolve(Modules.API_KEY).createApiKeys({
+        title: "Jovy integration identity",
+        type: ApiKeyType.PUBLISHABLE,
+        created_by: "integration-test",
+      })
+      publishableApiKey = key.token
+      jovyKeyId = key.id
+      await getContainer().resolve(ContainerRegistrationKeys.LINK).create({
+        [Modules.API_KEY]: { publishable_key_id: key.id },
+        [Modules.SALES_CHANNEL]: { sales_channel_id: salesChannelId },
+      })
+      const identity = await initializeJovyCommercialIdentity(
+        getContainer(),
+        getContainer().resolve(ContainerRegistrationKeys.QUERY) as never,
+        { authorizeInit: true, configuredChannelId: salesChannelId, jovyPublishableKeyId: key.id },
+      )
+      expect(identity.channelId).toBe(salesChannelId)
 
       catalogOnly = await createDemoProduct("catalog_only")
       sellable = await createDemoProduct("sellable")
@@ -278,6 +295,29 @@ medusaIntegrationTestRunner({
       expect(data[0].sales_channel_id).toBe(salesChannelId)
     })
 
+    it("rechaza preparar pago con una key que no incluye el canal persistido del carrito", async () => {
+      const cartId = await createCart("pago-canal@demo-modalidad.test")
+      expect((await addLine(cartId, { variant_id: sellable.variantId, quantity: 1 })).status).toBe(200)
+      const channel = await getContainer().resolve(Modules.SALES_CHANNEL).createSalesChannels({
+        name: unique("canal-pago-independiente"),
+      })
+      const key = await getContainer().resolve(Modules.API_KEY).createApiKeys({
+        title: "Key de otro canal",
+        type: ApiKeyType.PUBLISHABLE,
+        created_by: "integration-test",
+      })
+      await getContainer().resolve(ContainerRegistrationKeys.LINK).create({
+        [Modules.API_KEY]: { publishable_key_id: key.id },
+        [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id },
+      })
+      const response = await api.post("/store/payment-collections", { cart_id: cartId }, {
+        headers: storeHeaders(key.token),
+        validateStatus: () => true,
+      })
+      expect(response.status).toBe(400)
+      expect(response.data.message).toBe("No se pudo validar el carrito del pago.")
+    })
+
     it("expone sellable_requirements en las rutas Admin y detecta la falta de precios", async () => {
       const complete = await createDemoProduct("sellable")
       const completeDetail = await api.get(
@@ -324,10 +364,47 @@ medusaIntegrationTestRunner({
       expect(cart.items[0]).toMatchObject({ variant_id: withoutEditorial.variantId })
     })
 
-    it("conserva visibilidad de producto restringido en otro canal autorizado", async () => {
-      const previousChannel = process.env.JOVY_SALES_CHANNEL_ID
-      process.env.JOVY_SALES_CHANNEL_ID = salesChannelId
+    it("resuelve la identidad registrada en Store y rechaza un canal inexistente", async () => {
+      const container = getContainer()
+      const stores = container.resolve(Modules.STORE)
+      const query = container.resolve(ContainerRegistrationKeys.QUERY)
+      const existing = await stores.listStores()
+      expect(existing).toHaveLength(1)
+      const store = existing[0]
       try {
+        await stores.updateStores(store.id, {
+          metadata: { ...(store.metadata ?? {}), jovy_sales_channel_id: salesChannelId },
+        })
+        await expect(resolveJovyChannel(query as never)).resolves.toBe(salesChannelId)
+        await stores.updateStores(store.id, {
+          metadata: { ...(store.metadata ?? {}), jovy_sales_channel_id: "sc_inexistente" },
+        })
+        await expect(resolveJovyChannel(query as never)).rejects.toThrow("Identidad comercial Jovy inválida.")
+      } finally {
+        await stores.updateStores(store.id, { metadata: store.metadata ?? {} })
+      }
+    })
+
+    it("rechaza configuración contradictoria sin reemplazar la identidad persistida", async () => {
+      const container = getContainer()
+      const query = container.resolve(ContainerRegistrationKeys.QUERY)
+      const other = await container.resolve(Modules.SALES_CHANNEL).createSalesChannels({
+        name: unique("canal-contradictorio"),
+      })
+
+      await expect(initializeJovyCommercialIdentity(container, query as never, {
+        authorizeInit: true,
+        configuredChannelId: other.id,
+        jovyPublishableKeyId: jovyKeyId,
+      })).rejects.toThrow("contradice")
+
+      const [store] = await container.resolve(Modules.STORE).listStores()
+      expect(store.metadata?.jovy_sales_channel_id).toBe(salesChannelId)
+    })
+
+    it("conserva visibilidad de producto restringido en otro canal autorizado", async () => {
+      // La identidad proviene del bootstrap del `beforeAll`; la prueba no la
+      // reescribe a mano.
       const product = await createDemoProduct()
       const channel = await getContainer().resolve(Modules.SALES_CHANNEL).createSalesChannels({
         name: unique("canal-independiente"),
@@ -360,6 +437,13 @@ medusaIntegrationTestRunner({
         validateStatus: () => true,
       }
       expect((await api.get(`/store/products/${product.productId}`, otherChannel)).status).toBe(200)
+      const cartA = await createCart("jovy-canal@demo-modalidad.test")
+      expect((await addLine(cartA, { variant_id: product.variantId, quantity: 1 })).status).toBe(200)
+      const createdB = await api.post("/store/carts", {
+        region_id: regionId, sales_channel_id: channel.id, email: "otro-canal@demo-modalidad.test",
+      }, otherChannel)
+      expect(createdB.status).toBe(200)
+      const cartB = createdB.data.cart.id
       expect((await api.put(`/admin/jovy/catalogue/categories/${seeded.data.categories[0].id}`, {
         medusa_category_id: category.id,
         active: true,
@@ -371,8 +455,95 @@ medusaIntegrationTestRunner({
       expect(response.data.product.id).toBe(product.productId)
       const jovyResponse = await api.get(`/store/products/${product.productId}`, storeConfig())
       expect(jovyResponse.status).toBe(404)
+      const jovyList = await api.get("/store/products", { ...storeConfig(), params: { id: [product.productId] } })
+      const otherList = await api.get("/store/products", { ...otherChannel, params: { id: [product.productId] } })
+      expect(jovyList.data.count).toBe(0)
+      expect(otherList.data.products).toEqual(expect.arrayContaining([expect.objectContaining({ id: product.productId })]))
+      // Relaciones públicas: etiquetas, tipos, colecciones y categorías no deben
+      // exponer el producto restringido en Jovy, sí en el canal independiente.
+      const tag = await api.post("/admin/product-tags", { value: unique("etiqueta") }, adminConfig())
+      const type = await api.post("/admin/product-types", { value: unique("tipo") }, adminConfig())
+      const collection = await api.post("/admin/collections", { title: unique("coleccion") }, adminConfig())
+      expect((await api.post(`/admin/products/${product.productId}`, {
+        tags: [{ id: tag.data.product_tag.id }],
+        type_id: type.data.product_type.id,
+        collection_id: collection.data.collection.id,
+      }, adminConfig())).status).toBe(200)
+      const relationParams = { fields: "*products", limit: 50 }
+      const ids = (rows: unknown) => (Array.isArray(rows) ? rows : []).map((row) => (row as { id: string }).id)
+      const jovyTag = await api.get("/store/product-tags", { ...storeConfig(), params: relationParams })
+      const otherTag = await api.get("/store/product-tags", { ...otherChannel, params: relationParams })
+      const tagProducts = (response: { data: { product_tags: Array<{ id: string; products?: Array<{ id: string }> }> } }, id: string) =>
+        ids(response.data.product_tags.find((row) => row.id === id)?.products)
+      expect(tagProducts(jovyTag, tag.data.product_tag.id)).not.toContain(product.productId)
+      expect(tagProducts(otherTag, tag.data.product_tag.id)).toContain(product.productId)
+      const jovyType = await api.get("/store/product-types", { ...storeConfig(), params: relationParams })
+      const otherType = await api.get("/store/product-types", { ...otherChannel, params: relationParams })
+      const typeProducts = (response: { data: { product_types: Array<{ id: string; products?: Array<{ id: string }> }> } }, id: string) =>
+        ids(response.data.product_types.find((row) => row.id === id)?.products)
+      expect(typeProducts(jovyType, type.data.product_type.id)).not.toContain(product.productId)
+      expect(typeProducts(otherType, type.data.product_type.id)).toContain(product.productId)
+      const jovyCollection = await api.get("/store/collections", { ...storeConfig(), params: relationParams })
+      const otherCollection = await api.get("/store/collections", { ...otherChannel, params: relationParams })
+      const collectionProducts = (response: { data: { collections: Array<{ id: string; products?: Array<{ id: string }> }> } }, id: string) =>
+        ids(response.data.collections.find((row) => row.id === id)?.products)
+      expect(collectionProducts(jovyCollection, collection.data.collection.id)).not.toContain(product.productId)
+      expect(collectionProducts(otherCollection, collection.data.collection.id)).toContain(product.productId)
+      const jovyCategory = await api.get("/store/product-categories", {
+        ...storeConfig(), params: { ...relationParams, id: category.id },
+      })
+      const otherCategory = await api.get("/store/product-categories", {
+        ...otherChannel, params: { ...relationParams, id: category.id },
+      })
+      const categoryProducts = (response: { data: { product_categories: Array<{ id: string; products?: Array<{ id: string }> }> } }, id: string) =>
+        ids(response.data.product_categories.find((row) => row.id === id)?.products)
+      expect(categoryProducts(jovyCategory, category.id)).not.toContain(product.productId)
+      expect(categoryProducts(otherCategory, category.id)).toContain(product.productId)
+
+      // Búsqueda: el filtro adicional del índice también respeta la restricción.
+      const searchQuery = {
+        entity: "product",
+        filters: { q: product.handle },
+        pagination: { take: 10 },
+      }
+      const jovySearch = await api.post("/store/search", searchQuery, storeConfig())
+      const otherSearch = await api.post("/store/search", searchQuery, otherChannel)
+      expect(jovySearch.status).toBe(200)
+      expect(otherSearch.status).toBe(200)
+      const searchHits = (response: { data: { results?: Array<{ hits?: Array<{ id: string }> }> } }) =>
+        ids(response.data.results?.[0]?.hits)
+      expect(searchHits(jovySearch)).not.toContain(product.productId)
+      expect(searchHits(otherSearch)).toContain(product.productId)
+
+      // Variantes: no deben revelar una variante de un producto restringido.
+      expect((await api.get(`/store/product-variants/${product.variantId}`, storeConfig())).status).toBe(404)
+      expect((await api.get(`/store/product-variants/${product.variantId}`, otherChannel)).status).toBe(200)
+      await getContainer().resolve(ContainerRegistrationKeys.LINK).create({
+        [Modules.API_KEY]: { publishable_key_id: key.id },
+        [Modules.SALES_CHANNEL]: { sales_channel_id: salesChannelId },
+      })
+      expect((await api.get(`/store/products/${product.productId}`, otherChannel)).status).toBe(404)
+      expectCatalogRejection(await addLine(cartA, { variant_id: product.variantId, quantity: 1 }))
+      const addOther = await api.post(`/store/carts/${cartB}/line-items`, {
+        variant_id: product.variantId, quantity: 1,
+      }, otherChannel)
+      expect(addOther.status).toBe(200)
+      expectCatalogRejection(await api.post("/store/payment-collections", { cart_id: cartA }, storeConfig()))
+      expect((await api.post("/store/payment-collections", { cart_id: cartB }, otherChannel)).status).toBe(200)
+
+      // Reactivación editorial: el mismo producto vuelve a ser visible en Jovy.
+      expect((await api.put(`/admin/jovy/catalogue/categories/${seeded.data.categories[0].id}`, {
+        medusa_category_id: category.id,
+        active: true,
+        coming_soon: false,
+      }, adminConfig())).status).toBe(200)
+      expect((await api.get(`/store/products/${product.productId}`, storeConfig())).status).toBe(200)
+
+      // Una variable de entorno no sustituye la identidad persistida.
+      const previousChannel = process.env.JOVY_SALES_CHANNEL_ID
       process.env.JOVY_SALES_CHANNEL_ID = "sc_inexistente"
-      expect((await api.get(`/store/products/${product.productId}`, storeConfig())).status).toBe(404)
+      try {
+        expect((await api.get(`/store/products/${product.productId}`, storeConfig())).status).toBe(200)
       } finally {
         if (previousChannel === undefined) delete process.env.JOVY_SALES_CHANNEL_ID
         else process.env.JOVY_SALES_CHANNEL_ID = previousChannel

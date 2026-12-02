@@ -35,6 +35,13 @@ function deny(res: MedusaResponse, status: 401 | 403, message: string) {
   })
 }
 
+/** La metadata de Store contiene decisiones comerciales reservadas al administrador global. */
+export function canModifyStoreMetadata(method: string, pathname: string, body: unknown, wildcard: boolean): boolean {
+  if (method.toUpperCase() !== "POST" || !/^\/admin\/stores(?:\/[^/]+)?\/?$/.test(pathname)) return true
+  if (!body || typeof body !== "object" || !Object.prototype.hasOwnProperty.call(body, "metadata")) return true
+  return wildcard
+}
+
 async function assertUserExists(req: MedusaRequest, userId: string) {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
@@ -113,6 +120,10 @@ export async function authorizeJovyAdmin(
     return deny(res, 403, "No autorizado para esta operación.")
   }
   ;(req as RequestWithAuth).jovy_authz = snapshot
+
+  if (!canModifyStoreMetadata(req.method, pathname, req.body, snapshot.wildcard)) {
+    return deny(res, 403, "No autorizado para modificar la configuración comercial.")
+  }
 
   // Lecturas mínimas necesarias para pintar el shell. Ya se validó identidad y
   // existencia del usuario; no conceden acceso a datos de negocio.

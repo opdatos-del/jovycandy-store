@@ -38,6 +38,8 @@
     "seed:campaign": "medusa exec ./src/scripts/seed-commerce-campaign.ts",
     "seed:card-hover": "medusa exec ./src/scripts/seed-card-hover-rings.ts",
     "bootstrap:check": "medusa exec ./src/scripts/check-dev-environment.ts",
+    "bootstrap:identity:check": "cross-env JOVY_IDENTITY_MODE=check medusa exec ./src/scripts/init-jovy-commercial-identity.ts",
+    "bootstrap:identity:init": "cross-env JOVY_IDENTITY_MODE=init medusa exec ./src/scripts/init-jovy-commercial-identity.ts",
     "superadmin:create": "medusa exec ./src/scripts/create-superadmin.ts"
   },
   "dependencies": {

@@ -16,6 +16,23 @@ cambió; la suite comercial total sigue fallando 8/9 por aislamiento entre
 canales. La identidad comercial, cobertura completa y Entrega A permanecen
 pendientes. Ver documento 108.
 
+**Prototipo posterior sobre `c32f9d8`:** resolver experimental de identidad
+probado solo con dobles unitarios; sin integración ni cambio de política.
+El canal independiente y la Entrega A siguen pendientes. Ver documento 108.
+
+Una prueba posterior en PostgreSQL efímero verificó lectura de metadata Store
+y rechazo de un canal inexistente. No verifica autorización administrativa ni
+aplica aún el resolver a la política comercial. Ver documento 108.
+
+El middleware de preparación de pago comprueba en cambios locales que la key
+incluya el canal persistido del carrito. Pruebas HTTP focalizadas de key
+incorrecta y pago manual elegible aprobaron; no autentica al comprador ni
+resuelve el aislamiento multicanal. Ver documento 108.
+
+Un incremento local reserva la escritura HTTP de metadata de Store al
+administrador global; la prueba HTTP focalizada pasó. No es una solución de
+visibilidad multicanal ni cubre invocaciones internas. Ver documento 108.
+
 - Rama inicial: `dev`; commit base local y remoto comprobado:
   `3355a3cb675fa2a9551dbe609b414fc5e53f1c56`.
 - Referencia publicada verificada el 2026-12-02: `dev` y `origin/dev` apuntaban
@@ -176,3 +193,13 @@ precios, inventario, carrito, pagos, pedidos y autenticación.
 
 Commit previsto: `chore(release): stabilize ecommerce core dev baseline`.
 No ejecutar commit, push, tag ni GitHub Release sin autorización explícita.
+
+## Incremento 2026-12-02 — Identidad Jovy y gate multicanal
+
+**Estado: PARCIAL. Dictamen: NO-GO.**
+
+- Identidad Jovy inicializada por bootstrap efímero e idempotente (run `e058c109-086b-44e5-a61e-6dde963cfab0`), con `bootstrap:identity:check` read-only.
+- Gate multicanal y superficies públicas: suite comercial 12/12; búsqueda, etiquetas, tipos, colecciones, categorías y variantes cubiertas; `commerce-operations` 21/21; `authz` 18/18; catálogo 6/6; unitarias focalizadas 68/68.
+- Typecheck y build backend OK; auditoría sin nuevas críticas ni altas (7 moderadas, 4 de producción).
+- Criterios abiertos: bootstrap completo sin legacy, validación funcional del Admin, Stripe Sandbox, campaña 14/14, CI remoto del SHA final y decisión del marcador `v3.0.0-dev.1`.
+- Sin commit, push, tag ni despliegue.

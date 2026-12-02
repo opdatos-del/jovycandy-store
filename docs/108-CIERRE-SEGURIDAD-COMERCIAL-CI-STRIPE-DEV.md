@@ -61,6 +61,47 @@ del workflow, carritos con pago o flujos normales completos del storefront.
 Build backend/Admin pasó con 45 advertencias; typecheck backend pasó.
 La identidad Jovy y la política compartida siguen pendientes.
 
+**Prototipo local de identidad, 2026-12-02, base `c32f9d8`:**
+`commercial-channel.ts` ensaya leer `jovy_sales_channel_id` de metadata de
+Store, exigir una tienda y verificar que el canal exista y no esté deshabilitado.
+Rechaza contextos vacíos y trata claves multicanal que incluyen Jovy como
+restringidas. Sus unitarias pasaron 8/8, typecheck y build backend pasaron
+(45 advertencias). Es código experimental **sin conectar** a Store, carrito,
+pagos ni bootstrap; no se ha verificado su asociación en PostgreSQL, control
+de escritura administrativa o idempotencia. No acredita identidad autoritativa
+ni corrige el aislamiento HTTP.
+
+**Prueba de persistencia posterior, 2026-12-02:** en PostgreSQL efímero
+`38840529-3f68-4bed-ba58-6faf24e8d2d9`, la prueba focalizada actualizó
+temporalmente metadata de Store mediante el módulo nativo, resolvió el canal
+existente con Query Graph y rechazó un canal inexistente. El launcher informó
+PostgreSQL detenido y directorio eliminado. Jest utilizó `--forceExit` y hubo
+avisos de conexión cerrada: la prueba no acredita cierre limpio de conexiones.
+Faltan control de escritura de metadata, bootstrap idempotente e integración
+de la política; el resolver sigue sin conectar y no resuelve el fallo 8/9.
+
+**Control parcial de pagos, 2026-12-02, base `c32f9d8` con cambios locales:**
+el middleware recupera `sales_channel_id` persistido del carrito y exige que
+pertenezca al contexto validado de la publishable key antes de preparar pagos.
+Una prueba HTTP con key de otro canal fue rechazada; otra permitió crear una
+colección y sesión manual para un carrito elegible y comprobó el rechazo tras
+restringir su categoría. Ambas pasaron en clusters efímeros detenidos y
+eliminados. La key es pública: esta comprobación de alcance no autentica al
+comprador ni demuestra propiedad del carrito. Quedan pendientes las pruebas
+de concurrencia, rutas alternativas e integración de identidad multicanal;
+Jest usó `--forceExit` y hubo avisos de conexiones cerradas.
+
+**Protección administrativa local, 2026-12-02, base `c32f9d8`:** el middleware
+de autorización reserva a administradores globales las escrituras HTTP de
+metadata de Store, incluida su sustitución o eliminación; usuarios con
+`medusa_settings:manage_settings` conservan actualizaciones sin metadata.
+Una prueba HTTP focalizada en PostgreSQL efímero comprobó cambio ordinario
+permitido, metadata denegada al usuario restringido y permitida al global.
+El launcher informó clúster detenido y directorio eliminado; Jest empleó
+`--forceExit` y hubo avisos de conexiones cerradas. La comprobación cubre la
+ruta HTTP probada, no invocaciones internas de servicios ni todos los caminos
+administrativos. Resolver y política multicanal siguen sin integrar.
+
 ## Estado inicial
 
 - Rama `dev`, HEAD y referencia local `origin/dev`: `696b983580eadc13660634397af3bda3f25d2005`. Árbol limpio al inicio; no se actualizó la referencia remota con fetch.
@@ -167,3 +208,60 @@ Admin ni permite cerrar privacidad comercial.
 2. Resolver dependencias con actualizaciones compatibles sin modificar la política de scripts; si un override en `pnpm-workspace.yaml` es imprescindible, solicitar cambio de esa restricción.
 3. Preparar sandbox aislado y demostrar pago, webhook genuino y reconciliación sin capturas automáticas.
 4. Completar CMS, campañas y validaciones; mantener cada fase abierta hasta contar con evidencia.
+
+## Incremento 2026-12-02 — Inicialización de identidad Jovy
+
+**Estado: PARCIAL. Release DEV: NO-GO. Cambios locales sin commit.**
+
+### Mecanismo
+
+- `resolveJovyChannel` lee `Store.metadata.jovy_sales_channel_id`; exige una sola Store y un Sales Channel existente y habilitado.
+- `initializeJovyCommercialIdentity` valida la identidad persistida, rechaza contradicciones y solo escribe cuando recibe `authorizeInit`.
+- `seed-commerce-lab` ya no selecciona canal por default ni por primera posición. Usa identidad persistida, `JOVY_SALES_CHANNEL_ID` validado o un único canal habilitado inequívoco.
+- `bootstrap:identity:check` es solo lectura. `bootstrap:identity:init` exige `JOVY_IDENTITY_INIT_AUTHORIZED=1`, entorno development, PostgreSQL loopback y base no histórica.
+- La metadata existente se preserva y la clave publishable Jovy no se vincula a un segundo canal.
+
+### Evidencia de doble bootstrap (PostgreSQL efímero)
+
+Run `e058c109-086b-44e5-a61e-6dde963cfab0`:
+
+- pass 1: status 0, 164916 ms; pass 2: status 0, 134315 ms.
+- canal persistido: `sc_01M8VSMR705999390ZJZGEM0HA` en ambas pasadas.
+- `jovy_bootstrap_probe` intacta; `stableAcrossSecondBootstrap=true`; `checkDidNotWrite=true`.
+- `bootstrap:identity:check` en proceso nuevo: status 0, `validated`, mismo canal.
+- Conteos: 39 productos, 81 variantes, 24 familias, 35 fichas, 81 niveles de inventario.
+
+### Conflictos y modo lectura
+
+- Identidad persistida más configuración distinta: aborta con conflicto; no reemplaza.
+- Canal inexistente o deshabilitado: rechazo.
+- Sin identidad y sin autorización: rechazo; no escribe.
+- Key revocada, no pública, sin canal o con varios canales: rechazo.
+- Sin configuración y varios canales habilitados: conflicto por ambigüedad.
+- `JOVY_SALES_CHANNEL_ID` no sustituye la identidad persistida durante una petición.
+
+### Gate multicanal y superficies públicas
+
+- Detalle Jovy 404 / canal independiente 200.
+- Listado Jovy excluido / independiente visible, con conteo.
+- Carrito y preparación de pago: rechazo en Jovy, permiso en canal independiente.
+- Cambio de canal persistido: rechazo.
+- Clave compartida con Jovy: conserva la restricción.
+- Reactivación editorial: el mismo producto vuelve a ser visible en Jovy.
+- Relaciones cubiertas: `/store/product-tags`, `/store/product-types`, `/store/collections` y `/store/product-categories`; en Jovy no exponen el producto restringido y en el canal independiente sí.
+- Variantes cubiertas: `/store/product-variants/:id` responde 404 en Jovy y 200 en el canal independiente; el listado excluye variantes de productos restringidos.
+- `/store/search` aplica un filtro adicional por ID cuando la clave incluye Jovy.
+- Suite HTTP comercial: 12/12. `commerce-operations`: 21/21. `authz`: 18/18. Catálogo: 6/6. Unitarias focalizadas: 68/68.
+- Typecheck OK; build backend OK (0 errores, 44 advertencias); `git diff --check` OK.
+- Auditoría: 7 moderadas totales, 4 de producción, 0 críticas y 0 altas.
+
+### Limpieza de PostgreSQL
+
+La ejecución sin `--forceExit` también registró `Connection ended unexpectedly` durante el desmontaje del harness de Medusa, aunque la suite terminó y el launcher detuvo el clúster y eliminó el directorio. No se declara cierre limpio de pools: el aviso se atribuye al teardown del test runner, no a una falla funcional observada. `--forceExit` no es evidencia de limpieza.
+
+### Riesgos residuales
+
+- El bootstrap completo sin `-ApplyLegacy` falla el check final por inventario, familias y editoriales ausentes; no es un fallo de identidad.
+- `/store/jovy/products` conserva la restricción editorial para todas las claves (sobre-oculta en canales independientes); no se detectó fuga.
+- La protección de `Store.metadata` es global y debe revisarse para no bloquear rutas internas legítimas.
+- Atomicidad de pagos, Stripe Sandbox, campaña 14/14 y validación funcional del Admin siguen pendientes.
