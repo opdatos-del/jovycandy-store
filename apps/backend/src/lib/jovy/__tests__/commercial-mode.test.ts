@@ -372,6 +372,21 @@ describe("validación de modalidad en el carrito", () => {
     expect(deps.onValidationError).toHaveBeenCalledTimes(1)
     expect(deps.onMissingTable).not.toHaveBeenCalled()
   })
+
+  it("rechaza la compra si no puede consultar las categorías editoriales", async () => {
+    const deps = fakeDeps({
+      catalogueService: {
+        listCatalogueCategories: jest.fn().mockRejectedValue(new Error("detalle interno PostgreSQL")),
+      },
+    })
+    deps.graph.mockResolvedValue({ data: mapVariants([["var_1", "prod_01"]]) })
+
+    await expect(assertVariantsSellable(variantData("var_1"), deps)).rejects.toMatchObject({
+      type: MedusaError.Types.NOT_ALLOWED,
+      message: "No se pudo validar la compra. Intenta de nuevo más tarde.",
+    })
+    expect(deps.onValidationError).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe("isEditorialTableMissing", () => {

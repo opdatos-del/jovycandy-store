@@ -9,15 +9,28 @@ aceptación explícita, que todavía no existe.
 
 ## Referencia y gobierno
 
+**Incremento local del 2026-12-02 sobre `1190f5e`:** se bloquean cambios
+efectivos del canal de un carrito mediante el hook de validación de Medusa.
+La prueba HTTP focalizada confirmó el rechazo y que el canal persistido no
+cambió; la suite comercial total sigue fallando 8/9 por aislamiento entre
+canales. La identidad comercial, cobertura completa y Entrega A permanecen
+pendientes. Ver documento 108.
+
 - Rama inicial: `dev`; commit base local y remoto comprobado:
   `3355a3cb675fa2a9551dbe609b414fc5e53f1c56`.
-- Commit candidato: pendiente; cambios locales todavía no publicados.
+- Referencia publicada verificada el 2026-12-02: `dev` y `origin/dev` apuntaban
+  a `1190f5ed0db3376da52fb78bfce1ef9774ea29a1`. No está aceptado como baseline.
 - Tag propuesto: `v3.0.0-dev.1`. No se encontraron tags locales ni remotos en la
   consulta inicial. No creado; debe apuntar al commit aprobado y probado.
 - CI inicial: [46886972539](https://github.com/opdatos-del/jovycandy-store/actions/runs/46886972539),
   fallido en auditoría de dependencias. Integración HTTP, módulos, build y tipos
   Medusa, y tipos/lint/unitarias aprobaron en esa ejecución. No es evidencia del
   candidato local.
+- CI de `1190f5e`: [46901474725](https://github.com/opdatos-del/jovycandy-store/actions/runs/46901474725)
+  terminó con fallo. Secretos y dependencias, tipos/build, módulos y
+  tipos/lint/unitarias aprobaron; HTTP terminó con 1 prueba fallida,
+  115 aprobadas y 3 omitidas. La prueba de canal independiente esperaba 200
+  en el detalle de producto y recibió 404.
 - GitHub devolvió «Branch not protected» para la protección clásica de `main` y
   `dev`, y lista vacía de rulesets del repositorio. No se verificaron posibles
   reglas heredadas de organización ni permisos efectivos de merge o despliegue.

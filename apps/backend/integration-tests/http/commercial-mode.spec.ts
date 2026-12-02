@@ -258,6 +258,26 @@ medusaIntegrationTestRunner({
       expect(body.cart).not.toHaveProperty("order")
     })
 
+    it("rechaza cambiar el canal de un carrito existente y conserva el canal persistido", async () => {
+      const cartId = await createCart("canal@demo-modalidad.test")
+      const otherChannel = await getContainer().resolve(Modules.SALES_CHANNEL).createSalesChannels({
+        name: unique("canal-transicion"),
+      })
+      const response = await api.post(`/store/carts/${cartId}`, {
+        sales_channel_id: otherChannel.id,
+      }, storeConfig())
+      expect(response.status).toBe(400)
+      expect(response.data.message).toBe("No se puede cambiar el canal de un carrito existente.")
+
+      const { data } = await getContainer().resolve(ContainerRegistrationKeys.QUERY).graph({
+        entity: "cart",
+        fields: ["id", "sales_channel_id"],
+        filters: { id: cartId },
+      })
+      expect(data).toHaveLength(1)
+      expect(data[0].sales_channel_id).toBe(salesChannelId)
+    })
+
     it("expone sellable_requirements en las rutas Admin y detecta la falta de precios", async () => {
       const complete = await createDemoProduct("sellable")
       const completeDetail = await api.get(

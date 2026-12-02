@@ -2,6 +2,65 @@
 
 **Estado: EN IMPLEMENTACIÓN. No es un cierre ni una autorización de despliegue.**
 
+## Reconciliación del 2026-12-02
+
+En `1190f5ed0db3376da52fb78bfce1ef9774ea29a1`, el job HTTP de
+[CI 46901474725](https://github.com/opdatos-del/jovycandy-store/actions/runs/46901474725)
+registró 115 pruebas aprobadas, 3 omitidas y 1 fallida: el detalle desde el
+canal independiente devolvió 404 en lugar de 200. Los otros cuatro jobs pasaron.
+Esta consulta no constituye una nueva ejecución local.
+
+El filtro nativo y `assertVariantsSellable` aplican restricciones editoriales
+sin resolver el canal; `validateCartPayment` consulta variantes del carrito
+persistido, pero no su canal. El índice de búsqueda contiene canales y estado,
+no la restricción editorial, y el middleware del filtro solo cubre listado y
+detalle nativos. `seed-commerce-lab` puede seleccionar el canal por variable,
+canal predeterminado o primer canal; ninguna de esas alternativas demuestra por
+sí misma la identidad autoritativa de Jovy.
+
+La documentación de Medusa 2.22.3 indica que una publishable key puede abarcar
+varios canales y advierte que añadir una variante al carrito no verifica por sí
+solo su disponibilidad en el canal. Esto requiere verificación específica en
+la versión instalada 2.22.6 y pruebas con canal y vínculos persistidos. Una key
+es pública y no garantiza confidencialidad global de productos publicados en
+otros canales.
+
+La asociación autoritativa, la semántica de claves multicanal y la transición
+de carritos existentes siguen sin decidir ni probar en laboratorio. No se ha
+aplicado una relajación del filtro ni cambiado datos persistentes. Entrega A
+permanece bloqueada; no hay mediciones comparativas nuevas ni validación
+interactiva del Admin.
+
+Validación adicional del 2026-12-02 sobre `1190f5e` más cambios locales de
+prueba y documentación: la prueba unitaria de fallo al consultar categorías
+aprobó dentro de su suite (28/28). La suite HTTP comercial volvió a fallar
+7/8 por el canal independiente (200 esperado, 404 recibido). El launcher informó
+en su evidencia que detuvo PostgreSQL y retuvo el directorio efímero por el
+fallo (`a123625e-e1b6-4ef8-9123-03700670bd21`); no se eliminó ese diagnóstico.
+El resultado no demuestra una solución multicanal.
+
+Incremento local posterior, 2026-12-02, base `1190f5e`: el filtro limita la
+consulta de productos restringidos cuando `filterableFields.id` contiene IDs
+explícitos; sin filtro por ID conserva la enumeración anterior. Unitarias del
+middleware 4/4 y typecheck backend pasaron. La suite HTTP comercial volvió a
+terminar 7/8 por el mismo fallo de canal independiente. No se midió el ahorro
+ni se verificó que todas las rutas de detalle proporcionen ese filtro; esto no
+resuelve el costo de listados generales ni la política multicanal.
+
+**Cambio de canal, incremento local del 2026-12-02:** sobre `1190f5e` más
+cambios locales, `updateCartWorkflow.hooks.validate` rechaza todo cambio
+efectivo del canal de un carrito existente. Es una limitación conservadora:
+no cancela pagos, no elimina artículos y exige otro carrito para cambiar de
+canal; aún no existe flujo de conciliación. Tres unitarias pasaron. Una prueba
+HTTP focalizada obtuvo 400 con el mensaje del hook y confirmó por Query Graph
+que el canal persistido no cambió; PostgreSQL efímero se detuvo y eliminó.
+La suite HTTP completa de ese archivo terminó 8/9: el canal independiente
+sigue fallando. Las conexiones terminaron con avisos y Jest usó `--forceExit`;
+esto no demuestra limpieza de conexiones ni cobertura de invocación directa
+del workflow, carritos con pago o flujos normales completos del storefront.
+Build backend/Admin pasó con 45 advertencias; typecheck backend pasó.
+La identidad Jovy y la política compartida siguen pendientes.
+
 ## Estado inicial
 
 - Rama `dev`, HEAD y referencia local `origin/dev`: `696b983580eadc13660634397af3bda3f25d2005`. Árbol limpio al inicio; no se actualizó la referencia remota con fetch.

@@ -3,9 +3,11 @@ import {
   addToCartWorkflow,
   completeCartWorkflow,
   updateLineItemInCartWorkflow,
+  updateCartWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { assertVariantsSellable } from "@jovy/lib/jovy/commercial-mode"
 import { buildCommercialModeDeps } from "@jovy/lib/jovy/commercial-mode-deps"
+import { assertCartChannelUnchanged } from "@jovy/lib/jovy/cart-channel-transition"
 
 /**
  * Registro de los hooks `validate` del carrito. Medusa importa los archivos de
@@ -38,4 +40,8 @@ updateLineItemInCartWorkflow.hooks.validate(async (data, { container }) => {
 
 completeCartWorkflow.hooks.validate(async (data, { container }) => {
   await assertAllowed(data, container)
+})
+
+updateCartWorkflow.hooks.validate(async (data) => {
+  assertCartChannelUnchanged(data)
 })
