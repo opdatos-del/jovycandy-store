@@ -354,3 +354,37 @@ Consultas: catálogo + `ceil(N/500)` páginas de IDs + listado final. A 1.000 re
 - Pruebas de scripts storefront: 16/16.
 - Auditoría producción: 4 moderadas, 0 críticas, 0 altas.
 - Sin commit, push ni CI remoto para estos cambios.
+## Incremento B1 — notificaciones post-orden (2026-12-02, local)
+
+**Estado: PARCIAL. Sin commit/push.**
+
+### Causa raíz comprobada
+
+- El subscriber `order.placed` ejecutaba `recordOrderNotice` como workflow dentro del pipeline del evento.
+- La traza mostró inserción del aviso en 14–28 ms, pero las consultas posteriores de pedidos y carrito quedaban esperando ~19 s.
+- El no-op del subscriber eliminó ese bloqueo; el problema estaba en el workflow/lock del aviso, no en el handler GET ni en la autenticación.
+- El lock transaccional por evento era redundante: `jovy_customer_notice.event_key` ya tiene índice único.
+
+### Corrección
+
+- El subscriber persiste el aviso con servicios de módulo (`ORDER`, `CUSTOMER`, `JOVY_CUSTOMER_SPACE`) fuera del workflow, diferido con `setImmediate`.
+- Se conserva `order.placed → order_placed`, `order.canceled → order_canceled` y la idempotencia por `event_key`.
+- Un fallo del aviso ya no bloquea el checkout.
+- `GET /store/jovy/customer-notices` serializa un payload plano y cierra la respuesta con longitud definida.
+- El resumen de cuenta ya no dispara avisos; su página dedicada los consulta.
+- Se añadieron cachés breves por token para cliente, región MXN y detalle de pedido, con invalidación en mutaciones de direcciones/perfil.
+- El listado de listas ya no lee ni crea un carrito; usa la región MXN cacheada.
+
+### Evidencia
+
+- Subscriber: inicio, consulta de pedido, inserción y fin en 14–28 ms.
+- `GET /store/jovy/customer-notices`: 200 con un aviso cuando se alcanza el handler; 13–90 ms en la traza final.
+- Campaña: sigue en **11 PASS / 1 FAIL / 2 no ejecutadas**.
+- Fallo restante: el reorder agota tiempo en `POST /store/carts` y en lecturas de carrito posteriores a la orden; no es el aviso.
+- No se modificaron expectativas ni timeouts. No se crearon avisos simulados.
+
+### Riesgos
+
+- Persisten esperas post-orden en creación/lectura de carrito de Medusa en el laboratorio local.
+- Las cachés de servidor son una mitigación acotada; no sustituyen una corrección del motor de workflows/caché.
+- No se alcanzaron las dos campañas 14/14.

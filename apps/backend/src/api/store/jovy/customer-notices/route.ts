@@ -20,7 +20,25 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     filters: { customer_id: req.auth_context.actor_id },
     pagination: { take: 1 },
   })
-  return res.json({ notices: data, marketingEmail: preference?.marketing_email === true })
+  const toIso = (value: unknown) =>
+    value instanceof Date ? value.toISOString() : typeof value === "string" ? value : null
+  const payload = {
+    notices: (data as Array<Record<string, unknown>>).map((notice) => ({
+      id: notice.id,
+      kind: notice.kind,
+      order_id: notice.order_id ?? null,
+      variant_id: notice.variant_id ?? null,
+      product_title: notice.product_title ?? null,
+      variant_title: notice.variant_title ?? null,
+      product_handle: notice.product_handle ?? null,
+      created_at: toIso(notice.created_at),
+      read_at: toIso(notice.read_at),
+    })),
+    marketingEmail: preference?.marketing_email === true,
+  }
+  const body = JSON.stringify(payload)
+  res.status(200).type("application/json").setHeader("Content-Length", Buffer.byteLength(body))
+  res.send(body)
 }
 
 export async function POST(req: AuthenticatedMedusaRequest<NoticeInput>, res: MedusaResponse) {

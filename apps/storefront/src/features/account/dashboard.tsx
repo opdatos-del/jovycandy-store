@@ -30,13 +30,15 @@ export function AccountDashboard({ locale }: { locale: Locale }) {
     void Promise.all([
       jsonRequest<OrdersPage>("/api/account/orders?limit=1", { signal: controller.signal }),
       jsonRequest<{ lists: CustomerList[] }>("/api/account/lists", { signal: controller.signal }),
-      jsonRequest<{ notices: CustomerNotice[] }>("/api/account/notices", { signal: controller.signal }),
     ])
-      .then(([ordersPage, listsPage, noticeFeed]) => {
+      .then(([ordersPage, listsPage]) => {
         if (controller.signal.aborted) return
         setOrders(ordersPage)
         setLists(listsPage.lists)
-        setNotices(noticeFeed.notices)
+        // Los avisos se consultan en su página dedicada. Lanzarlos aquí y
+        // abortarlos al navegar deja una petición servidor→Medusa a medio
+        // cerrar que puede agotar conexiones del proceso.
+        setNotices([])
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
@@ -58,7 +60,7 @@ export function AccountDashboard({ locale }: { locale: Locale }) {
   const unread = notices?.filter((notice) => !notice.read_at).length ?? 0
   const customLists = lists?.filter((list) => list.name).length ?? 0
   const lastOrder = orders?.orders[0] ?? null
-  const loading = !orders || !lists || !notices
+  const loading = !orders || !lists
 
   return (
     <div className="grid gap-6">

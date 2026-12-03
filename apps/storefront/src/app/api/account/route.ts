@@ -5,6 +5,7 @@ import {
   clearCustomerToken,
   getCurrentCustomer,
   getCustomerToken,
+  invalidateCustomerCache,
   setCustomerToken,
 } from "@/lib/medusa/customer-session"
 import { loginCustomer, updateCustomerProfile } from "@/lib/medusa/customer"
@@ -79,6 +80,7 @@ export async function PATCH(request: Request) {
       last_name: requiredString(input?.last_name, "apellidos", 120),
       phone: optionalString(input?.phone, 40),
     })
+    invalidateCustomerCache()
     return NextResponse.json({ customer })
   } catch (error) {
     return errorResponse(error)

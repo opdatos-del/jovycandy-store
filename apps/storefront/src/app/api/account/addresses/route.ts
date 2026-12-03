@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { getCustomerToken } from "@/lib/medusa/customer-session"
+import { getCustomerToken, invalidateCustomerCache } from "@/lib/medusa/customer-session"
 import { addCustomerAddress } from "@/lib/medusa/customer"
 import { assertSameOrigin, errorResponse, parseCustomerAddress } from "@/lib/medusa/http"
 
@@ -12,6 +12,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null)
     const address = parseCustomerAddress(body)
     const created = await addCustomerAddress(token, address)
+    invalidateCustomerCache()
     return NextResponse.json({ address: created })
   } catch (error) {
     return errorResponse(error)

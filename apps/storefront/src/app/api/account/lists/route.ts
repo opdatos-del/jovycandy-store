@@ -1,22 +1,22 @@
 import { NextResponse } from "next/server"
 
-import { getCart, getOrCreateCart } from "@/lib/medusa/cart-session"
+import { getOrCreateCart } from "@/lib/medusa/cart-session"
 import { changeCustomerList, enrichCustomerLists, getCustomerLists } from "@/lib/medusa/customer"
 import { getCustomerToken } from "@/lib/medusa/customer-session"
 import { assertSameOrigin, errorResponse, requiredString } from "@/lib/medusa/http"
-import { addStoreCartItem, canReorderVariant } from "@/lib/medusa/store"
+import { addStoreCartItem, canReorderVariant, getMexicoRegion } from "@/lib/medusa/store"
 
 export async function GET() {
   try {
     const token = await getCustomerToken()
     if (!token) return NextResponse.json({ message: "Inicia sesión para ver tus listas." }, { status: 401 })
-    // Una lectura no debe crear ni transferir un carrito. Ese efecto secundario
-    // puede bloquear el resumen de cuenta después de completar una compra.
-    const [{ lists }, cart] = await Promise.all([
+    // Una lectura no crea carrito ni depende de leer uno: usa la región MXN
+    // estable y cacheada para calcular precios.
+    const [{ lists }, region] = await Promise.all([
       getCustomerLists(token),
-      getCart().catch(() => null),
+      getMexicoRegion().catch(() => null),
     ])
-    return NextResponse.json({ lists: await enrichCustomerLists(lists, cart?.regionId ?? null) })
+    return NextResponse.json({ lists: await enrichCustomerLists(lists, region?.id ?? null) })
   } catch (error) {
     return errorResponse(error)
   }

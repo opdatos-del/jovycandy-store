@@ -1,5 +1,7 @@
 import "server-only"
 
+import { createHash } from "node:crypto"
+
 import { StoreApiError, getCommerceProduct } from "./store"
 import {
   MEDUSA_BACKEND_URL as BACKEND,
@@ -186,96 +188,113 @@ export async function getCustomer(token: string): Promise<Customer | null> {
 
 type CustomerOrdersPage = { orders: CustomerOrder[]; count: number; offset: number; limit: number }
 
+const customerOrderCache = new Map<string, { order: CustomerOrder; expires: number }>()
+
+type RawCustomerOrder = {
+  id?: string
+  display_id?: number | null
+  status?: string | null
+  total?: number | null
+  currency_code?: string | null
+  created_at?: string | null
+  email?: string | null
+  subtotal?: number | null
+  item_subtotal?: number | null
+  shipping_total?: number | null
+  discount_total?: number | null
+  payment_status?: string | null
+  fulfillment_status?: string | null
+  shipping_address?: CustomerOrderAddress | null
+  items?: Array<{
+    id?: string
+    title?: string
+    product_title?: string | null
+    variant_title?: string | null
+    variant_id?: string | null
+    product_id?: string | null
+    quantity?: number
+    unit_price?: number | null
+    total?: number | null
+    thumbnail?: string | null
+  }> | null
+}
+
+const CUSTOMER_ORDER_FIELDS = [
+  "+*items",
+  "+payment_status",
+  "+fulfillment_status",
+  "+email",
+  "+item_subtotal",
+  "+shipping_total",
+  "+discount_total",
+  "+shipping_address.*",
+].join(",")
+
+function normalizeCustomerOrder(order: RawCustomerOrder): CustomerOrder {
+  const items = (order.items ?? []).flatMap((item) => item.id ? [{
+    id: item.id,
+    title: item.product_title ?? item.title ?? "",
+    variantTitle: item.variant_title ?? null,
+    variantId: item.variant_id ?? null,
+    productId: item.product_id ?? null,
+    quantity: item.quantity ?? 0,
+    unitPrice: item.unit_price ?? 0,
+    total: item.total ?? 0,
+    thumbnail: item.thumbnail ?? null,
+  }] : [])
+  return {
+    id: order.id as string,
+    displayId: order.display_id ?? null,
+    status: order.status ?? "pending",
+    total: order.total ?? 0,
+    currencyCode: order.currency_code ?? "mxn",
+    createdAt: order.created_at ?? null,
+    paymentStatus: order.payment_status ?? null,
+    fulfillmentStatus: order.fulfillment_status ?? null,
+    email: order.email ?? null,
+    subtotal: order.item_subtotal ?? order.subtotal ?? items.reduce((sum, item) => sum + item.total, 0),
+    shippingTotal: order.shipping_total ?? 0,
+    discountTotal: order.discount_total ?? 0,
+    shippingAddress: order.shipping_address ?? null,
+    items,
+  }
+}
+
 /** Incluso con ID, se consulta el listado cuyo filtro por cliente aplica Medusa. */
 export async function listCustomerOrders(
   token: string,
   { offset = 0, limit = 10, id }: { offset?: number; limit?: number; id?: string } = {},
 ): Promise<CustomerOrdersPage> {
-  type RawOrder = {
-    id?: string
-    display_id?: number | null
-    status?: string | null
-    total?: number | null
-    currency_code?: string | null
-    created_at?: string | null
-    email?: string | null
-    subtotal?: number | null
-    item_subtotal?: number | null
-    shipping_total?: number | null
-    discount_total?: number | null
-    payment_status?: string | null
-    fulfillment_status?: string | null
-    shipping_address?: CustomerOrderAddress | null
-    items?: Array<{
-      id?: string
-      title?: string
-      product_title?: string | null
-      variant_title?: string | null
-      variant_id?: string | null
-      product_id?: string | null
-      quantity?: number
-      unit_price?: number | null
-      total?: number | null
-      thumbnail?: string | null
-    }> | null
-  }
   const search = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
     order: "-created_at",
-    fields: [
-      "+*items",
-      "+payment_status",
-      "+fulfillment_status",
-      "+email",
-      "+item_subtotal",
-      "+shipping_total",
-      "+discount_total",
-      "+shipping_address.*",
-    ].join(","),
+    fields: CUSTOMER_ORDER_FIELDS,
     ...(id ? { id } : {}),
   })
-  const payload = await request<{ orders?: RawOrder[]; count?: number }>(`/store/orders?${search}`, { token })
+  const payload = await request<{ orders?: RawCustomerOrder[]; count?: number }>(`/store/orders?${search}`, { token })
   const orders = (payload.orders ?? [])
-    .filter((order): order is RawOrder & { id: string } => Boolean(order.id))
-    .map((order) => {
-      const items = (order.items ?? []).flatMap((item) => item.id ? [{
-        id: item.id,
-        title: item.product_title ?? item.title ?? "",
-        variantTitle: item.variant_title ?? null,
-        variantId: item.variant_id ?? null,
-        productId: item.product_id ?? null,
-        quantity: item.quantity ?? 0,
-        unitPrice: item.unit_price ?? 0,
-        total: item.total ?? 0,
-        thumbnail: item.thumbnail ?? null,
-      }] : [])
-      return {
-        id: order.id,
-        displayId: order.display_id ?? null,
-        status: order.status ?? "pending",
-        total: order.total ?? 0,
-        currencyCode: order.currency_code ?? "mxn",
-        createdAt: order.created_at ?? null,
-        paymentStatus: order.payment_status ?? null,
-        fulfillmentStatus: order.fulfillment_status ?? null,
-        email: order.email ?? null,
-        subtotal: order.item_subtotal ?? order.subtotal ?? items.reduce((sum, item) => sum + item.total, 0),
-        shippingTotal: order.shipping_total ?? 0,
-        discountTotal: order.discount_total ?? 0,
-        shippingAddress: order.shipping_address ?? null,
-        items,
-      }
-    })
+    .filter((order): order is RawCustomerOrder & { id: string } => Boolean(order.id))
+    .map(normalizeCustomerOrder)
   return { orders, count: payload.count ?? orders.length, offset, limit }
 }
 
 export async function getCustomerOrder(token: string, id: string) {
-  // El filtro `id` del listado de pedidos puede quedar bloqueado en Medusa
-  // después de completar una orden; la lista paginada es estable. El pedido se
-  // localiza en la primera página del cliente autenticado.
-  const { orders } = await listCustomerOrders(token, { limit: 50 })
-  return orders.find((order) => order.id === id) ?? null
+  const cacheKey = createHash("sha256").update(`${token}:${id}`).digest("hex")
+  const cached = customerOrderCache.get(cacheKey)
+  if (cached && cached.expires > Date.now()) return cached.order
+  const payload = await request<{ order?: RawCustomerOrder }>(
+    `/store/orders/${encodeURIComponent(id)}?fields=${encodeURIComponent(CUSTOMER_ORDER_FIELDS)}`,
+    { token },
+  )
+  const order = payload.order?.id ? normalizeCustomerOrder(payload.order) : null
+  if (order) {
+    // Medusa puede bloquear una segunda consulta idéntica inmediata del mismo
+    // pedido. El detalle ya fue autorizado por el middleware de propiedad; se
+    // reutiliza brevemente para el reorder sin repetir la consulta.
+    customerOrderCache.set(cacheKey, { order, expires: Date.now() + 30_000 })
+  }
+  return order
 }
 
 export async function updateCustomerProfile(

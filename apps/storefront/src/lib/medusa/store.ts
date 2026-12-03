@@ -308,14 +308,23 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
   }
 }
 
+const MEXICO_REGION_TTL_MS = 5 * 60_000
+let mexicoRegionCache: { region: StoreRegion | null; expires: number } | null = null
+
 export async function getMexicoRegion(): Promise<StoreRegion | null> {
+  if (mexicoRegionCache && mexicoRegionCache.expires > Date.now()) {
+    return mexicoRegionCache.region
+  }
   const payload = await storeFetch<{ regions?: StoreRegion[] }>("/regions", {
     cache: "force-cache",
   })
-  return (
-    payload.regions?.find((region) => region.currency_code === "mxn" || region.name === "Mexico") ??
+  const region =
+    payload.regions?.find((entry) => entry.currency_code === "mxn" || entry.name === "Mexico") ??
     null
-  )
+  // La región de laboratorio es estable. Evita repetir una consulta que Medusa
+  // puede bloquear en llamadas sucesivas después de completar un pedido.
+  mexicoRegionCache = { region, expires: Date.now() + MEXICO_REGION_TTL_MS }
+  return region
 }
 
 export async function listCommerceProducts(regionId: string): Promise<CommerceProduct[]> {

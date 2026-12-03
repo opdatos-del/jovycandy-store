@@ -223,3 +223,11 @@ No ejecutar commit, push, tag ni GitHub Release sin autorización explícita.
 - Campaña comercial: 11/14; bloqueo en notificaciones de cuenta después de la orden. Dos escenarios no se ejecutaron por el modo serial.
 - Typechecks y builds backend/storefront OK; scripts storefront 16/16; auditoría 4 moderadas de producción, 0 críticas/altas.
 - Sin commit/push: CI remoto de Entrega B pendiente.
+## Incremento B1 — notificaciones post-orden (2026-12-02)
+
+**Estado: ENTREGA B1 PARCIAL. Release completa: NO-GO.**
+
+- Causa raíz: el workflow de aviso dentro del evento `order.placed` bloqueaba consultas posteriores de pedidos/carrito ~19 s.
+- Corrección local: subscriber con servicios de módulo, sin lock transaccional, idempotencia por `event_key`, respuesta GET explícita y cachés breves de cuenta.
+- Evidencia: aviso insertado en 14–28 ms; GET de avisos 200 con el aviso; campaña aún 11/14 por esperas en creación/lectura de carrito, no por notificaciones.
+- No se alcanzaron dos ejecuciones 14/14. Sin commit/push; CI de B1 pendiente.
