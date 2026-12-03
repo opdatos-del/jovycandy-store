@@ -388,3 +388,41 @@ Consultas: catálogo + `ceil(N/500)` páginas de IDs + listado final. A 1.000 re
 - Persisten esperas post-orden en creación/lectura de carrito de Medusa en el laboratorio local.
 - Las cachés de servidor son una mitigación acotada; no sustituyen una corrección del motor de workflows/caché.
 - No se alcanzaron las dos campañas 14/14.
+## Incremento B1.1 — bloqueo post-orden en carrito (2026-12-03, local)
+
+**Estado: PARCIAL. Sin commit/push.**
+
+### Causa aislada
+
+- El aviso `order.placed` ya se persiste fuera del workflow y el GET responde; no es la causa del fallo restante.
+- Tras completar un pedido, `POST /store/carts` no completa en Medusa: el log HTTP queda en `- (-) - - ms` y el storefront recibe 504.
+- También se observaron esperas en `GET /store/carts/:id` y, en intentos previos, `GET /store/regions`.
+- El bloqueo afecta operaciones de carrito posteriores; las lecturas de cliente y pedidos sí responden.
+- No se pudo inspeccionar `pg_stat_activity`/`pg_locks` con evidencia concluyente porque las credenciales del PostgreSQL efímero no se conservan tras el runner.
+- No se declara deadlock SQL: la evidencia demuestra una petición que no completa, no el mecanismo interno.
+
+### Intentos acotados
+
+- Reorder con detalle nativo `/store/orders/:id` y caché breve por token+pedido.
+- Caché de región MXN y de cliente autenticado con invalidación.
+- Listas sin lectura ni creación de carrito.
+- Subscriber de avisos con servicios de módulo y `event_key` único.
+- Todos los typechecks pasan; el bloqueo de `POST /store/carts` persiste.
+
+### Campaña
+
+- Última ejecución: **11 PASS / 1 FAIL / 2 no ejecutadas**.
+- Fallo: reorder 504 al crear/leer el carrito posterior al pedido.
+- No se alcanzaron dos ejecuciones 14/14.
+- No se aumentaron timeouts ni se modificaron expectativas.
+
+### Riesgos
+
+- Persiste una limitación de Medusa/laboratorio que impide demostrar recompra y 14/14.
+- Las cachés no sustituyen la corrección del workflow/caché/pool subyacente.
+### Actualización B1.1 — prueba mínima
+
+- Prueba HTTP backend en PostgreSQL efímero: pedido A completado y carrito B creado en **126 ms**, GET y línea correctos; carrito anónimo también válido.
+- Esto demuestra que Medusa/Cart Module funciona en un proceso limpio.
+- La campaña, que usa un backend de larga duración, sigue fallando después del pedido en endpoints variables (`orders`, `carts`, `addresses`, `regions`).
+- La causa queda acotada al estado del proceso de Medusa tras múltiples operaciones, no al aviso ni al cliente HTTP de Next.

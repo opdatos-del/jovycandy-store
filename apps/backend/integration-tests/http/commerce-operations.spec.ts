@@ -1146,6 +1146,46 @@ medusaIntegrationTestRunner({
           result.status === "fulfilled" && result.value.status === 200)).toBe(true)
         expect(await orderLinks(concurrent.cartId)).toHaveLength(1)
       })
+      it("permite crear y consultar un carrito nuevo después de completar un pedido", async () => {
+        const { cartId, product } = await preparePaidCart()
+        const completed = await api.post(`/store/carts/${cartId}/complete`, {}, storeConfig())
+        expect(completed.status).toBe(200)
+        expect(completed.data.type).toBe("order")
+        expect(await orderLinks(cartId)).toHaveLength(1)
+
+        const createStarted = Date.now()
+        const created = await api.post(
+          "/store/carts",
+          {
+            region_id: regionId,
+            sales_channel_id: salesChannelId,
+            email: `${unique("post-order")}@example.test`,
+          },
+          storeConfig(),
+        )
+        console.log("CART_B_CREATE", JSON.stringify({ ms: Date.now() - createStarted, status: created.status }))
+        expect(created.status).toBe(200)
+        const cartB = created.data.cart.id as string
+        const fetched = await api.get(`/store/carts/${cartB}`, storeConfig())
+        expect(fetched.status).toBe(200)
+        expect(fetched.data.cart.sales_channel_id).toBe(salesChannelId)
+        const added = await api.post(
+          `/store/carts/${cartB}/line-items`,
+          { variant_id: product.variantId, quantity: 1 },
+          storeConfig(),
+        )
+        expect(added.status).toBe(200)
+        expect(added.data.cart.items).toHaveLength(1)
+
+        const anonymous = await api.post(
+          "/store/carts",
+          { region_id: regionId, sales_channel_id: salesChannelId },
+          storeConfig(),
+        )
+        expect(anonymous.status).toBe(200)
+        const anonymousId = anonymous.data.cart.id as string
+        expect((await api.get(`/store/carts/${anonymousId}`, storeConfig())).status).toBe(200)
+      })
     })
 
     describe("Catálogo gobernado por Medusa", () => {

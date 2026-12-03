@@ -231,3 +231,11 @@ No ejecutar commit, push, tag ni GitHub Release sin autorización explícita.
 - Corrección local: subscriber con servicios de módulo, sin lock transaccional, idempotencia por `event_key`, respuesta GET explícita y cachés breves de cuenta.
 - Evidencia: aviso insertado en 14–28 ms; GET de avisos 200 con el aviso; campaña aún 11/14 por esperas en creación/lectura de carrito, no por notificaciones.
 - No se alcanzaron dos ejecuciones 14/14. Sin commit/push; CI de B1 pendiente.
+## Incremento B1.1 — bloqueo post-orden en carrito (2026-12-03)
+
+**Estado: ENTREGA B1 PARCIAL. Release completa: NO-GO.**
+
+- Avisos post-orden corregidos y GET operativo; el fallo restante es independiente.
+- `POST /store/carts` no completa tras la orden y el storefront devuelve 504; también se observaron esperas en carrito/región.
+- Campaña: 11/14; no se alcanzaron dos ejecuciones 14/14.
+- Sin commit/push; CI de B1.1 pendiente.
