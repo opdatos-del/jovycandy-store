@@ -1,0 +1,373 @@
+{
+  "version": "2.0",
+  "fecha": "2026-12-03",
+  "estado": "Documentado para revisión",
+  "alcance": "Evidencia del corte B2C",
+  "referencias": [
+    "INDICE-EVIDENCIAS.md"
+  ],
+  "limitaciones": "Los resultados históricos no representan una reejecución y los soportes temporales no son archivo institucional.",
+  "historial": [
+    "1.0 — primer registro",
+    "2.0 ? evidencias visuales de Admin y Jovy Rings, con hashes por PNG"
+  ],
+  "evidencias": [
+    {
+      "id": "EV-001",
+      "titulo": "Línea base de Git y GitHub",
+      "descripcion": "Inventario de referencias y estado inicial del árbol",
+      "fecha": "2026-12-03",
+      "ambiente": "Git local y metadatos GitHub",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F01",
+      "tarea": "F01-T01",
+      "requerimiento": null,
+      "casoPrueba": null,
+      "tipo": "Metadatos",
+      "ruta": "../11-seguimiento/AUDITORIA.md",
+      "resultadoObservado": "Árbol limpio al inicio y dev coincide con GitHub",
+      "limitaciones": "Se observa visibilidad pública, sin autorización acreditada.",
+      "reproduccion": "Consultar git status --short --branch y la rama dev por la API de GitHub."
+    },
+    {
+      "id": "EV-002",
+      "titulo": "Detección histórica de Gitleaks",
+      "descripcion": "Análisis redactado de la regla y el archivo reportados",
+      "fecha": "2026-11-24",
+      "ambiente": "GitHub Actions",
+      "commitSha": "c61edc8709c62f36a1f54516dd5de9087301fc34",
+      "fase": "F04",
+      "tarea": "F04-T02",
+      "requerimiento": "RNF-006",
+      "casoPrueba": "CP-014",
+      "tipo": "CI histórico",
+      "ruta": "../06-seguridad/SEGURIDAD.md",
+      "resultadoObservado": "Coincidencia generic-api-key en plantilla; corrección textual confirmada en 04813d7.",
+      "limitaciones": "No se confirma la procedencia del valor como credencial ni se cierra la revisión histórica.",
+      "reproduccion": "Consultar metadatos del run 45450870051 y extraer únicamente regla, archivo y línea con filtro de campos."
+    },
+    {
+      "id": "EV-003",
+      "titulo": "Inventario técnico y documental",
+      "descripcion": "Archivos del monorepo ordenados por frontera y dominio",
+      "fecha": "2026-12-03",
+      "ambiente": "Copia de trabajo / Git",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F02",
+      "tarea": "F02-T01",
+      "requerimiento": null,
+      "casoPrueba": null,
+      "tipo": "Inspección de código",
+      "ruta": "../11-seguimiento/INVENTARIO.md",
+      "resultadoObservado": "Configuración, dependencias, rutas, modelos, migraciones y suites inventariados.",
+      "limitaciones": "Código estático no demuestra ejecución.",
+      "reproduccion": "git ls-tree -r --name-only 24a3565 y comparar con los enlaces del inventario."
+    },
+    {
+      "id": "EV-004",
+      "titulo": "CI del SHA auditado",
+      "descripcion": "Estado remoto atribuible al SHA publicado",
+      "fecha": "2026-12-03",
+      "ambiente": "GitHub Actions / PostgreSQL 16",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F11",
+      "tarea": "F11-T01",
+      "requerimiento": null,
+      "casoPrueba": null,
+      "tipo": "CI",
+      "ruta": "https://github.com/opdatos-del/jovycandy-store/actions/runs/47151044572",
+      "resultadoObservado": "Cinco jobs exitosos",
+      "limitaciones": "No incluye campaña E2E completa ni valida staging.",
+      "reproduccion": "Consultar run 47151044572, headSha, conclusión y jobs."
+    },
+    {
+      "id": "EV-005",
+      "titulo": "Gate comercial post-orden",
+      "descripcion": "Contraste de campaña comercial y regresión HTTP",
+      "fecha": "2026-12-03",
+      "ambiente": "Laboratorio PostgreSQL efímero",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F11",
+      "tarea": "F11-T01",
+      "requerimiento": "RNF-003",
+      "casoPrueba": "CP-011",
+      "tipo": "Pruebas E2E",
+      "ruta": "../08-pruebas-calidad/RESULTADOS.md",
+      "resultadoObservado": "Dos clústeres limpios: 11 aprobadas, 1 fallida y 2 no ejecutadas en ambos; 504 del mismo recorrido.",
+      "limitaciones": "La regresión de proceso limpio no diagnostica el proceso continuo.",
+      "reproduccion": "Ejecutar test:e2e:campaign en dos laboratorios descartables y comprobar los reportes de limpieza."
+    },
+    {
+      "id": "EV-006",
+      "titulo": "Auditoría de dependencias de producción",
+      "descripcion": "Resumen del informe de dependencias por severidad",
+      "fecha": "2026-12-03",
+      "ambiente": "Copia local del lockfile",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F04",
+      "tarea": "F04-T02",
+      "requerimiento": "RNF-006",
+      "casoPrueba": "CP-014",
+      "tipo": "Auditoría de dependencias",
+      "ruta": "../06-seguridad/SEGURIDAD.md",
+      "resultadoObservado": "4 moderadas, 0 altas, 0 críticas, código de salida 1",
+      "limitaciones": "La base de avisos cambia con el tiempo.",
+      "reproduccion": "Ejecutar pnpm audit --prod --json en una copia del corte y registrar metadatos agregados."
+    },
+    {
+      "id": "EV-007",
+      "titulo": "Verificación local por workspace",
+      "descripcion": "Resultados separados por comando y ambiente",
+      "fecha": "2026-12-03",
+      "ambiente": "Windows, copias de auditoría y PostgreSQL efímero",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F11",
+      "tarea": "F11-T01",
+      "requerimiento": null,
+      "casoPrueba": null,
+      "tipo": "Resumen de QA",
+      "ruta": "../08-pruebas-calidad/RESULTADOS.md",
+      "resultadoObservado": "552 unitarias, 16 pruebas de scripts, 12 del launcher, 44 de módulos y 128 HTTP aprobadas en sus lotes locales.",
+      "limitaciones": "Ver resultados por suite; no equivale al gate comercial.",
+      "reproduccion": "Ejecutar los comandos efectivos de QA en una copia desechable."
+    },
+    {
+      "id": "EV-008",
+      "titulo": "Láminas y diagramas",
+      "descripcion": "Representaciones editables y exportaciones visuales",
+      "fecha": "2026-12-03",
+      "ambiente": "Documentación local / Chromium",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F05",
+      "tarea": "F05-T01",
+      "requerimiento": "RF-002",
+      "casoPrueba": null,
+      "tipo": "Representación visual",
+      "ruta": "../04-diseno-ux-ui/UX-UI.md",
+      "resultadoObservado": "30 láminas HTML y 26 diagramas SVG",
+      "limitaciones": "No son capturas reales ni equivalen a una aceptación UX.",
+      "reproduccion": "Abrir mockups.html y los SVG del índice de diagramas en navegador local."
+    },
+    {
+      "id": "EV-009",
+      "titulo": "Capturas de laboratorio",
+      "descripcion": "Registro de capturas, exclusiones y controles de privacidad",
+      "fecha": "2026-12-03",
+      "ambiente": "Laboratorio local Playwright, datos sintéticos",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F05",
+      "tarea": "F05-T01",
+      "requerimiento": "RF-002",
+      "casoPrueba": "CP-002",
+      "tipo": "Registro visual",
+      "ruta": "CAPTURAS.md",
+      "resultadoObservado": "Primera serie local: 13 capturas frente a 2 intentos Admin sin imagen; ver registro por estado.",
+      "limitaciones": "No es validación E2E. No distribuir archivos antes de inspección visual.",
+      "reproduccion": "Iniciar el laboratorio y ejecutar capturar-local.cjs con los datos sintéticos del runner."
+    },
+    {
+      "id": "EV-010",
+      "titulo": "Portada móvil de laboratorio",
+      "descripcion": "Muestra visual revisada de la portada en viewport 390 × 844",
+      "fecha": "2026-12-03",
+      "ambiente": "Laboratorio local Playwright, Brave y PostgreSQL 18",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F05",
+      "tarea": "F05-T01",
+      "requerimiento": "RF-002",
+      "casoPrueba": "CP-002",
+      "tipo": "Captura real revisada",
+      "ruta": "muestras/inicio-390.png",
+      "resultadoObservado": "Marca, controles superiores y primer fotograma corporativo visibles.",
+      "limitaciones": "No acredita navegación completa ni accesibilidad.",
+      "reproduccion": "En navegador móvil sintético, abrir /es y capturar la portada desde el laboratorio."
+    },
+    {
+      "id": "EV-011",
+      "titulo": "Ficha móvil con recurso multimedia bloqueado",
+      "descripcion": "Producto de laboratorio con solicitudes externas deshabilitadas",
+      "fecha": "2026-12-03",
+      "ambiente": "Laboratorio local Playwright, Brave y PostgreSQL 18",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F06",
+      "tarea": "F06-T01",
+      "requerimiento": "RF-003",
+      "casoPrueba": "CP-003",
+      "tipo": "Captura real revisada",
+      "ruta": "muestras/producto.png",
+      "resultadoObservado": "Ficha y datos de presentación visibles; el recurso externo no se carga.",
+      "limitaciones": "No reproduce un fallo de CDN productivo ni el fallback de un overlay.",
+      "reproduccion": "Abrir el producto DEMO del seed a 390 × 844 con política de red sólo loopback."
+    },
+    {
+      "id": "EV-012",
+      "titulo": "Carga inicial del checkout LAB",
+      "descripcion": "Estado de carga tras agregar una variante sintética",
+      "fecha": "2026-12-03",
+      "ambiente": "Laboratorio local Playwright, Brave y PostgreSQL 18",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F07",
+      "tarea": "F07-T01",
+      "requerimiento": "RF-006",
+      "casoPrueba": "CP-005",
+      "tipo": "Captura real revisada",
+      "ruta": "muestras/checkout-lab.png",
+      "resultadoObservado": "Esqueleto de carga y navegación de la aplicación ejecutada.",
+      "limitaciones": "No acredita estado final del formulario ni pedido.",
+      "reproduccion": "Agregar el producto DEMO y capturar el render inicial de /es/checkout en 1440 × 900."
+    },
+    {
+      "id": "EV-013",
+      "titulo": "Acceso de Medusa Admin",
+      "descripcion": "Captura del formulario nativo en laboratorio",
+      "fecha": "2026-12-03",
+      "ambiente": "Laboratorio local Playwright, Chrome y PostgreSQL 18",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F04",
+      "tarea": "F04-T01",
+      "requerimiento": "RNF-001",
+      "casoPrueba": "CP-010",
+      "tipo": "Captura real revisada",
+      "ruta": "muestras/admin-acceso-1280.png",
+      "resultadoObservado": "Ruta de acceso HTTP 200, formulario nativo visible, dos campos enmascarados.",
+      "limitaciones": "No acredita autenticación, RBAC ni recuperación de contraseña.",
+      "reproduccion": "Abrir /app/login del Medusa efímero mediante localhost, esperar el campo de contraseña y capturar sin ingresar credenciales."
+    },
+    {
+      "id": "EV-014",
+      "titulo": "Dashboard Jovy autenticado",
+      "descripcion": "Sesión DEMO en /app/jovy/dashboard. Conteos 29 productos, 10 categorías y 0 eventos vigentes; la analítica de audiencia señala falta de fuente.",
+      "fecha": "2026-12-03",
+      "ambiente": "Chrome Playwright / PostgreSQL 18 ef?mero, fixtures DEMO",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F03",
+      "tarea": "F03-T01",
+      "requerimiento": "RF-001",
+      "casoPrueba": "CP-001",
+      "tipo": "Captura real y l?mina de comparaci?n",
+      "ruta": "../12-revision-visual/fichas/EV-014.html",
+      "resultadoObservado": "Sesión DEMO en /app/jovy/dashboard. Conteos 29 productos, 10 categorías y 0 eventos vigentes; la analítica de audiencia señala falta de fuente.",
+      "limitaciones": "Navegaci?n y datos de laboratorio observados; no acredita publicaci?n ni anal?tica.",
+      "reproduccion": "Ver procedimiento e IDs de los laboratorios en 12-revision-visual/REVISION-FINAL.md.",
+      "archivos": [
+        {
+          "ruta": "../12-revision-visual/capturas/admin-dashboard.png",
+          "sha256": "6b6e932aa0615e5d73968706b92088904e44ab9b8a51fb7d92aba2df08dc2665"
+        }
+      ]
+    },
+    {
+      "id": "EV-015",
+      "titulo": "Configurar, cargar y persistir un visual",
+      "descripcion": "Producto de LAB «Aros Sabor Manzana Verde» con los medios versionados de Jovy Rings. Se verificó imagen cargada y el modo swap tras recargar. Zoom y none son borradores en la vista previa, no persistencias independientes.",
+      "fecha": "2026-12-03",
+      "ambiente": "Chrome Playwright / PostgreSQL 18 ef?mero, fixtures DEMO",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F06",
+      "tarea": "F06-T02",
+      "requerimiento": "RF-004",
+      "casoPrueba": "CP-004",
+      "tipo": "Captura real y l?mina de comparaci?n",
+      "ruta": "../12-revision-visual/fichas/EV-015.html",
+      "resultadoObservado": "Producto de LAB «Aros Sabor Manzana Verde» con los medios versionados de Jovy Rings. Se verificó imagen cargada y el modo swap tras recargar. Zoom y none son borradores en la vista previa, no persistencias independientes.",
+      "limitaciones": "Carga WebP y swap despu?s de recargar; zoom y none son borradores.",
+      "reproduccion": "Ver procedimiento e IDs de los laboratorios en 12-revision-visual/REVISION-FINAL.md.",
+      "archivos": [
+        {
+          "ruta": "../12-revision-visual/capturas/admin-visual.png",
+          "sha256": "49ec68f9778e270ecb684bca715ac0a2bb93afecd6249741beab1dd5addbf31d"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/admin-medio-cargado.png",
+          "sha256": "1ed79ca1bd24143bf32dcc929ac0c0a0dc206a2c911993ea4f4ec2384a776279"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/admin-swap-persistido.png",
+          "sha256": "b92ff5072b3fe2b2a3058d9c3f77883304dacad838ec49ef847638716ceebe8b"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/admin-zoom.png",
+          "sha256": "605041c683ff255f2bca7ce929c8f7c760ff428049f562e71943e009e634b7f0"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/admin-none.png",
+          "sha256": "379ef48c46e0d7dbb10e0872df3646b336bba089a0dc0c179a3a626018d32859"
+        }
+      ]
+    },
+    {
+      "id": "EV-016",
+      "titulo": "Jovy Rings: reposo, hover y móvil",
+      "descripcion": "Comparación de fotogramas de la misma tarjeta: en reposo domina la bolsa; al pasar el cursor aparece la decoración. LAB verificó opacidad 1 y cargó ambas imágenes. Las dimensiones son detalles de tarjeta, no pantallas reescaladas.",
+      "fecha": "2026-12-03",
+      "ambiente": "Chrome Playwright / PostgreSQL 18 ef?mero, fixtures DEMO",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F06",
+      "tarea": "F06-T02",
+      "requerimiento": "RF-004",
+      "casoPrueba": "CP-004",
+      "tipo": "Captura real y l?mina de comparaci?n",
+      "ruta": "../12-revision-visual/fichas/EV-016.html",
+      "resultadoObservado": "Comparación de fotogramas de la misma tarjeta: en reposo domina la bolsa; al pasar el cursor aparece la decoración. LAB verificó opacidad 1 y cargó ambas imágenes. Las dimensiones son detalles de tarjeta, no pantallas reescaladas.",
+      "limitaciones": "Layered observado con reposo y hover; imagen base cargada en m?vil. No mide transici?n ni fallback.",
+      "reproduccion": "Ver procedimiento e IDs de los laboratorios en 12-revision-visual/REVISION-FINAL.md.",
+      "archivos": [
+        {
+          "ruta": "../12-revision-visual/capturas/layered-reposo.png",
+          "sha256": "6961750a5874ef067a3f95dd8d5aa668a86864f7cea7a1f93e0f3e96d737f377"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/layered-hover.png",
+          "sha256": "358cbaeb3abe39f6b3b1c267710c94a27bb1c975e976401143da92d28de711b8"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/rings-1440-reposo.png",
+          "sha256": "bf798a2a4ced3d1ec70ea27fdc7f265564b897a9f620e95268d888c743da220c"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/rings-1440-hover.png",
+          "sha256": "c64260f83ac9cde227cd592e0d5663153829179a3e97f8a9670beb5e3e5c296d"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/rings-390-reposo.png",
+          "sha256": "14696773206173926193733a389f900fd63b3ec37518c6b955839bf1010362b5"
+        }
+      ]
+    },
+    {
+      "id": "EV-017",
+      "titulo": "Checkout invitado: del formulario al pedido LAB",
+      "descripcion": "El visitante añadió Rings a un carrito real del laboratorio, guardó una dirección DEMO y eligió envío estándar. Confirmó un pedido en el modo de pago manual; se verificó el encabezado y el medio local antes de capturar. No hubo cobro ni validación de posventa.",
+      "fecha": "2026-12-03",
+      "ambiente": "Chrome Playwright / PostgreSQL 18 ef?mero, fixture Rings LAB",
+      "commitSha": "24a35656478993bb759001cf196ddfa5c93f4d83",
+      "fase": "F07",
+      "tarea": "F07-T01",
+      "requerimiento": "RF-006",
+      "casoPrueba": "CP-005",
+      "tipo": "Captura real y secuencia visual",
+      "ruta": "../12-revision-visual/fichas/EV-017.html",
+      "resultadoObservado": "El visitante añadió Rings a un carrito real del laboratorio, guardó una dirección DEMO y eligió envío estándar. Confirmó un pedido en el modo de pago manual; se verificó el encabezado y el medio local antes de capturar. No hubo cobro ni validación de posventa.",
+      "limitaciones": "Pago manual y tarifas LAB. No comprueba posventa, cobro externo ni despacho.",
+      "reproduccion": "Ver REVISION-FINAL.md: cl?ster 9ddc0047-5522-4edc-bd94-0f2d701086d3, checkout invitado.",
+      "archivos": [
+        {
+          "ruta": "../12-revision-visual/capturas/checkout-datos.png",
+          "sha256": "8d7ce70b7c3c6e394707a22e88cb05d15c81d281df3aa7731acd202d1101857c"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/checkout-envio.png",
+          "sha256": "e7ef03a8c3073ad9c52cd4dea125fe9ddb7941d5b4ae3bf8a97cfe25c55d79ec"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/checkout-pago.png",
+          "sha256": "776ff52d886d940f037d6996fc007de12c8774faf03a66a7c26fb9b66519fa6b"
+        },
+        {
+          "ruta": "../12-revision-visual/capturas/checkout-confirmacion.png",
+          "sha256": "305ad80b27100222e69fd1be521cefdc67648732dd8d12fa8561b3b8325d1634"
+        }
+      ]
+    }
+  ]
+}

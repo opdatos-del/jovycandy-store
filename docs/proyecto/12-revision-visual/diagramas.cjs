@@ -1,0 +1,188 @@
+// Fuentes editables: nodos por columna, enlaces y una narrativa verificable por diagrama.
+module.exports = [
+  {
+    id: "D27", title: "Del sitio histórico a JovyCandy 3.0", group: "Arquitectura", state: "Histórico / AS-IS",
+    question: "¿Qué se preservó y qué dejó de ser parte del runtime?",
+    ref: "../11-seguimiento/AUDITORIA.md", note: "Los proyectos históricos se consultan como referencia; no se vinculan por red, código ni base de datos.",
+    cols: [
+      [["web","web-jovycandy","React · Vite · ES/EN","Sitio corporativo histórico","neutral"],["admin","admin-webjovy","React/Mantine · Express","CMS histórico · MySQL","neutral"]],
+      [["brand","Referencia visual","Identidad, medios y navegación","Sin dependencia de ejecución","front"],["editor","Referencia funcional","Paridad y flujos editoriales","Sin importar usuarios ni secretos","back"]],
+      [["next","Storefront JovyCandy 3.0","Next.js · ES/EN","Sitio corporativo y compra B2C","front"],["med","Medusa v2 en JovyCandy","Admin nativo y extensiones","CMS y comercio · PostgreSQL","back"]],
+    ], links:[["web","brand","análisis"],["admin","editor","análisis"],["brand","next","paridad"],["editor","med","reconstrucción"]],
+  },
+  {
+    id: "D02", title: "Contenedores y fronteras de JovyCandy", group: "Arquitectura", state: "AS-IS · C4 contenedores",
+    question: "¿Qué ejecuta cada aplicación y quién puede acceder a los datos?",
+    ref: "../03-arquitectura/ARQUITECTURA.md", note: "Store y Admin comparten PostgreSQL a través de Medusa; se destaca File Module en el carril Admin. Ningún navegador ni Next.js consulta SQL.",
+    cols:[
+      [["buyer","Comprador B2C","Navegador público","Catálogo, checkout y cuenta","front"],["operator","Operación Jovy","Navegador de administración","Edición y operación de pedidos","neutral"]],
+      [["store","Storefront Next.js","Páginas y BFF · puerto 3000","Sesión y consulta server-side","front"],["ui","Medusa Admin","SPA servida por Medusa","Módulos nativos + extensiones","front"]],
+      [["storeapi","Medusa · Store API","Puerto 9000 · endpoints Store","Elegibilidad y propiedad","back"],["adminapi","Medusa · Admin API","Mismo proceso local","Sesión administrativa y RBAC","back"]],
+      [["pg","PostgreSQL","Comercio y módulos Jovy","Sin acceso desde navegador","data"],["media","File Module","Archivos locales: static/","Proveedor configurable","data"]],
+    ], links:[["buyer","store","HTTP"],["operator","ui","HTTP"],["store","storeapi","Store REST"],["ui","adminapi","Admin REST"],["storeapi","pg","SQL"],["adminapi","media","File API"]],
+  },
+  {
+    id: "D05", title: "Storefront: páginas, sesiones y BFF", group: "Arquitectura", state: "AS-IS · C4 componentes",
+    question: "¿Por dónde viajan las lecturas públicas y las mutaciones?",
+    ref: "../03-arquitectura/ARQUITECTURA.md", note: "Las cookies HttpOnly y la validación de origen pertenecen al BFF. La caché reduce lecturas; no sustituye autorización.",
+    cols:[
+      [["page","Navegación pública","/[locale] · ES y EN","Productos, colecciones y sitio","front"],["forms","Interacciones de compra","Carrito, checkout y cuenta","Navegador + cookies","front"]],
+      [["render","App Router","Páginas y componentes","Render y consultas de catálogo","front"],["bff","Route Handlers","/api/cart · /api/checkout","/api/account · origen y sesión","front"]],
+      [["cms","Adaptadores server-side","lib/cms · lib/medusa","Proyección del catálogo y CMS","back"],["session","Adaptadores de sesión","cart-session · customer-session","Clave publicable + token si aplica","back"]],
+      [["public","Store API de Medusa","Rutas nativas + /store/jovy","Región, catálogo, CMS publicado","back"],["private","Store API + Auth","Carrito, pedido y cliente","Permisos y propiedad en Medusa","back"]],
+    ],links:[["page","render","GET"],["forms","bff","fetch"],["render","cms","consulta"],["bff","session","validación"],["cms","public","HTTP"],["session","private","HTTP"]],
+  },
+  {
+    id: "D03", title: "Medusa: del HTTP a los datos", group: "Arquitectura", state: "AS-IS · C4 componentes",
+    question: "¿Dónde se aplican políticas y qué trabajo corre fuera de la petición?",
+    ref: "../03-arquitectura/ARQUITECTURA.md", note: "El aviso order.placed se persiste fuera del workflow con event_key único; no equivale a entrega durable ni explica el 504.",
+    cols:[
+      [["store","Store API","Carrito, cuenta y catálogo","Validación de canal/propiedad","front"],["admin","Admin API","Entradas nativas y /admin/jovy","Sesión y política de permisos","front"]],
+      [["core","Workflows core","Añadir, actualizar y completar","Hooks Jovy: elegibilidad y pago","back"],["cms","Servicios / workflows CMS","Contenido, marketing y marca","Cambios y auditoría","back"]],
+      [["modules","Módulos Medusa / Jovy","Producto, precio, pedido, cliente","CMS y espacio de clientes","back"],["events","Procesamiento diferido","Avisos, revalidación y job","Reposición programada","neutral"]],
+      [["pg","PostgreSQL","Entidades y relaciones","Bloqueo PostgreSQL sin Redis","data"],["next","Storefront revalidado","/api/revalidate si está habilitado","TTL como respaldo","front"]],
+    ],links:[["store","core","ejecuta"],["admin","cms","gestiona"],["core","modules","cambia"],["cms","events","emite"],["modules","pg","SQL"],["events","next","HTTP"]],
+  },
+  {
+    id: "D28", title: "Quién es dueño de cada dato editorial", group: "Datos", state: "AS-IS · módulos Jovy",
+    question: "¿Dónde vive el contenido y cómo se separa de precio, stock y pedido?",
+    ref: "../03-arquitectura/ARQUITECTURA.md", note: "Vínculos con comercio nativo: producto–familia, producto–hero y ficha editorial por identificador. No duplican precio, stock ni SKU.",
+    cols:[
+      [["content","Contenido y portada","jovy-content · jovy-marketing","Página, hero, banners y avisos","back"],["events","Eventos y marca","jovy-events · jovy-brand","Novedades, galería y logos","back"],["intake","Atención y lanzamientos","jovy-contacts · jovy-launches","Solicitudes y catálogo de lanzamientos","back"]],
+      [["catalog","Taxonomía y ficha","jovy-catalogue","jovy-product-editorial","back"],["auth","Acceso administrativo","jovy-authz","Roles, política y auditoría","back"],["account","Espacio del cliente","jovy-customer-space","Listas, ajustes y avisos","back"]],
+      [["items","Comercio nativo","Producto, variante y precio","Inventario y pedidos","data"],["scope","Controles de acceso","Admin: RBAC; Store: propiedad","Cada canal tiene identidad propia","neutral"],["assets","Medios","File Module","Local; S3 por perfil","data"]],
+    ],links:[["catalog","items","link / ID"],["auth","scope","política"]],
+  },
+  {
+    id: "D12", title: "Fronteras de confianza y controles de entrada", group: "Infraestructura", state: "AS-IS · controles en código",
+    question: "¿Qué comprueba el sistema en cada frontera antes de aceptar una acción?",
+    ref: "../06-seguridad/SEGURIDAD.md", note: "CORS y cookies deben comprobarse de nuevo con TLS/proxy reales. Un 504 no demuestra autorización, denegación ni deadlock.",
+    cols:[
+      [["guest","Comprador / navegador","Entrada no confiable","Datos de compra y cuenta","front"],["staff","Operador del Admin","Identidad separada","Contenido, pedidos o medios","neutral"]],
+      [["edge","BFF internet","Origen, esquema, cookies","Mensajes controlados","front"],["auth","Medusa Admin / Auth","Identidad user","Sesión o credencial válida","back"]],
+      [["store","Store API","Identidad customer / canal","Propiedad, disponibilidad y pago","back"],["rbac","Política Jovy","Recurso, acción y bandeja","Denegar en servidor","back"]],
+      [["sensitive","PostgreSQL","Pedido, contacto y sesión","Con acceso autorizado","data"],["files","File Module","Firma, MIME, tamaño y permiso","Provista por carril de medios","data"]],
+    ],links:[["guest","edge","HTTP(S)"],["staff","auth","HTTP(S)"],["edge","store","REST"],["auth","rbac","permisos"],["store","sensitive","SQL"],["rbac","files","upload"]],
+  },
+  {
+    id: "D10", title: "Ambientes y topología objetivo", group: "Infraestructura", state: "AS-IS / TO-BE separado",
+    question: "¿Qué se ejecutó y de qué depende un entorno desplegado?",
+    ref: "../07-infraestructura-devops/INFRAESTRUCTURA.md", note: "Compose, Caddy, Redis y worker están preparados en código; S3 es optativo. Producción exige aprobación y evidencia de recuperación.",
+    cols:[
+      [["dev","DEV local","Next + Medusa compartido","PostgreSQL local · file-local","neutral"],["lab","Laboratorio observado","Puertos aleatorios · datos DEMO","PostgreSQL 18 descartable","data"]],
+      [["ci","CI ejecutado","GitHub Actions · PostgreSQL 16","Build, tipos, lint, suites, auditoría","neutral"],["accept","Aceptación E2E","Dos corridas: 11/14 cada una","504 post-orden reproducido","bad"]],
+      [["stg","Staging objetivo","Caddy/TLS · red aislada","Next, Medusa y PostgreSQL","pending"],["opts","Perfiles preparados","Redis, worker y S3 opcional","Sin prueba de operación remota","pending"]],
+      [["prod","Producción objetivo","Decisión y autorización pendientes","Sin entorno verificado","pending"],["recover","Condición de salida","Backup + restore + rollback","Operación y responsables aprobados","pending"]],
+    ],links:[["dev","ci","CI"],["lab","accept","E2E"],["ci","stg","manual",true],["stg","prod","aprobación",true],["opts","recover","ensayo",true]],
+  },
+  {
+    id: "D11", title: "CI ejecutado y pasos futuros de despliegue", group: "Infraestructura", state: "CI observado · despliegue pendiente",
+    question: "¿Qué demuestra un CI verde y qué todavía requiere autorización?",
+    ref: "../08-pruebas-calidad/RESULTADOS.md", note: "Run 47151044572 · 24a3565. Las tres omisiones fueron de la suite HTTP de CI; los resultados locales se registran aparte.",
+    cols:[
+      [["commit","Código publicado","dev · 24a3565","Matriz de CI del mismo SHA","neutral"],["db","Base de integración","Servicio PostgreSQL 16","No es staging ni DEV persistente","data"]],
+      [["ci","Verificación estática","Tipos Medusa + builds","Tipos, lint y unitarias","back"],["http","Integración ejecutada","HTTP: 125 pasan, 3 omitidos","Módulos: 47 pasan","back"],["sec","Cadena de suministro","Secretos y dependencias","Resultado exitoso del run","back"]],
+      [["pass","Resultado GitHub","Cinco jobs exitosos","No incluye campaña Playwright","neutral"],["gate","Aceptación comercial","Dos laboratorios no aprobados","No habilita salida","bad"]],
+      [["publish","Workflow manual · futuro","Publicar imágenes por digest","Environment staging-images","pending"],["smoke","Staging · futuro","SSH, bootstrap y smoke","Recuperación por ensayar","pending"]],
+    ],links:[["commit","ci","build"],["db","http","servicio"],["ci","pass","evidencia"],["http","gate","no basta",true],["pass","publish","requiere",true],["gate","smoke","bloquea",true]],
+  },
+  {
+    id: "D07", title: "Persistencia Jovy: relación física y vínculos lógicos", group: "Datos", state: "AS-IS · extracto de modelos",
+    question: "¿Qué une PostgreSQL por constraint y qué resuelve Medusa por enlace o ID?",
+    ref: "../03-arquitectura/ARQUITECTURA.md", note: "Línea continua: relación física lista–ítem. Discontinua: Module Link o referencia sin inferir FK. PK/UK se muestran sólo donde se verifican.",
+    cols:[
+      [["family","jovy_product_family","PK id · UK slug","card_preset opcional","data"],["list","jovy_wishlist","PK id · customer_id","Dueño: customer-space","data"],["role","jovy_authz_assignment","PK id · user_id · role_id","UK compuesta user_id + role_id","data"]],
+      [["product","product","Módulo Product","Familia opcional; familia 0..N productos","data"],["item","jovy_wishlist_item","PK id · FK wishlist_id","1 lista por ítem; 0..N ítems por lista","data"],["notice","jovy_customer_notice","PK id · UK event_key","customer_id · order_id opcional","data"]],
+      [["customer","customer","Módulo Customer","Direcciones: dominio nativo","data"],["variant","product_variant","Módulo Product","Sin FK física desde ítem","data"],["order","order","Módulo Order","Pedido: referencia opcional de aviso","data"]],
+    ],links:[["family","product","Module Link",true],["list","item","1 → 0..N"],["item","variant","ID de variante",true],["notice","order","ID opcional",true]],
+  },
+  {
+    id: "D19", title: "Checkout confirmado y consulta posterior con 504", group: "Procesos", state: "Fallo observado · dos laboratorios",
+    question: "¿En qué llamada falla la prueba si checkout ya devolvió 200?",
+    ref: "../08-pruebas-calidad/RESULTADOS.md", note: "12.5 s y 12.1 s en el BFF. Medusa registra /store/orders sin estado/duración final. No se capturó pool, transacción ni workflow durante la espera.",
+    actors:["Cliente / navegador","Storefront + BFF","Medusa Store API","Workflows / PostgreSQL"],
+    rows:[[0,1,"POST /api/checkout/complete"],[1,2,"POST /store/carts/:id/complete"],[2,3,"Validar canal, elegibilidad y pago"],[3,2,"Pedido creado · respuesta del workflow","ok"],[2,1,"200 · completion"],[1,0,"200 · checkout completo"],[0,1,"GET /api/account/orders?limit=1"],[1,2,"GET /store/orders"],[2,2,"Sin estado final registrado en Medusa","bad"],[1,0,"504 · no se muestra «Tu último pedido»","bad"]],
+  },
+  {
+    id: "D17", title: "Carrito y checkout: guardas antes de confirmar", group: "Procesos", state: "AS-IS · flujo de laboratorio",
+    question: "¿Qué acepta el backend y dónde se detiene un intento no válido?",
+    ref: "../05-documentacion-funcional/FUNCIONAL.md", note: "Pago manual y envío de laboratorio no son producción. Un retorno del navegador por sí solo no confirma un pedido.",
+    actors:["Comprador","Next · Route Handlers","Store API","Workflow de Medusa"],
+    rows:[[0,1,"POST /api/cart/items"],[1,2,"Crear o recuperar; POST /store/carts/:id/line-items"],[2,3,"Verificar canal, variante vendible y disponibilidad"],[3,2,"Si no es vendible: rechazar, sin avanzar","bad"],[2,1,"Carrito válido o error comercial"],[0,1,"/api/checkout/address y /api/checkout/shipping-method"],[0,1,"POST /api/checkout/payment"],[0,1,"POST /api/checkout/complete"],[1,2,"Completar con sesión compatible o total cero"],[2,3,"Integridad de pago y restricciones"],[2,1,"Pedido o error; no alterar el canal del carrito"]],
+  },
+  {
+    id: "D14", title: "Del borrador editorial al sitio público", group: "Procesos", state: "AS-IS · revalidación condicionada",
+    question: "¿Quién publica y cómo se refleja el cambio en el storefront?",
+    ref: "../05-documentacion-funcional/FUNCIONAL.md", note: "La revalidación no publica contenido por sí misma. Si está deshabilitada o falla, queda la expiración normal de caché.",
+    actors:["Editor Jovy","Medusa Admin","Backend / CMS","Next storefront"],
+    rows:[[0,1,"Editar contenido y solicitar publicación"],[1,2,"Mutación por Admin API"],[2,1,"Sin permiso: rechazar y terminar","bad"],[2,2,"Con permiso: persistir publicación"],[2,1,"Estado guardado"],[2,3,"POST /api/revalidate · si está habilitado"],[3,2,"Consultar contenido público mediante Store API"],[2,3,"Entregar sólo contenido publicado"],[3,0,"Página pública con el cambio"]],
+  },
+  {
+    id: "D16", title: "Product Card Visual Manager: de medio a tarjeta", group: "Procesos", state: "AS-IS · configuración y render",
+    question: "¿Qué persiste Medusa y qué decide el storefront?",
+    ref: "../04-diseno-ux-ui/UX-UI.md", note: "Base, composición, capa y partícula son roles de activos. Un overlay fallido se desmonta; si falla la base se muestra su estado de imagen ausente.",
+    actors:["Operador / Admin","Admin API · File","Medusa · catálogo","Storefront · resolver"],
+    rows:[[0,1,"POST /admin/jovy/product-card-visual/media"],[1,1,"Permiso, firma, MIME, tamaño y decodificación"],[1,0,"URL local de File Module o rechazo","ok"],[0,2,"Guardar metadata del producto o preset de familia"],[2,2,"Persistir configuración, no reglas de precio"],[3,2,"Consultar catálogo mediante Store API"],[2,3,"Proyectar metadata y preset familiar"],[3,3,"Producto → familia → global → fallback"],[3,3,"Zoom, swap, layered o none; CSS aplica foco/hover"]],
+  },
+  {
+    id: "D22", title: "Pago externo: autorización y recuperación", group: "Procesos", state: "TO-BE · B2 diferido",
+    question: "¿Cómo debe tratarse una confirmación tardía, rechazada o duplicada?",
+    ref: "../../97-MATRIZ-STRIPE-CHECKOUT-CUENTA.md", note: "Este diagrama es un contrato de comportamiento pendiente de validación, no un registro de tránsito real ni de activación de proveedor.",
+    actors:["Comprador","BFF / checkout","Medusa / control","Sandbox aprobado"],
+    rows:[[0,1,"Intentar pago con carrito vigente"],[1,2,"Resolver sesión, total y moneda"],[2,3,"Solicitar/autenticar el pago"],[3,0,"3DS cuando el proveedor lo exige"],[3,2,"Evento verificado o estado de conciliación"],[2,2,"Si hay duplicado: comprobar estado antes de escribir"],[2,1,"Si hay rechazo: no completar; informar","bad"],[2,1,"Si hay incertidumbre: estado pendiente y recuperación","pending"],[2,1,"Si queda autorizado: permitir completar","ok"]],
+  },
+  {
+    id: "D09", title: "Medusa Admin: identidad, política y permisos", group: "Arquitectura", state: "AS-IS · Admin desktop",
+    question: "¿Puede una opción visible en Admin sustituir un permiso de servidor?",
+    ref: "../06-seguridad/SEGURIDAD.md", note: "No. El servidor decide recurso, acción y, cuando corresponde, bandeja. La auditoría existe por dominio; no se promete registro integral de toda consulta.",
+    cols:[
+      [["login","Acceso administrativo","/app/login → actor user","Medusa nativo","front"],["shell","Dashboard y navegación","Nativo + extensiones CMS Jovy","Visibilidad orientativa","front"]],
+      [["auth","Autenticación Medusa","Identidad y sesión","Sin sesión válida: rechazo","back"],["rest","Admin API","Operaciones comerciales / CMS","Entrada desde el navegador","back"]],
+      [["acl","jovy-authz","Rol, asignación y política","Decisión en el backend","back"],["inbox","Guardas de contactos","Acceso por acción y bandeja","Exportación: sólo lo permitido","back"]],
+      [["record","Datos y auditoría","Módulos propietarios en PG","Auditar según el dominio","data"],["exports","Datos de bandeja","jovy-contacts","Exportación CSV/XLSX autorizada","data"]],
+    ],links:[["login","auth","credenciales"],["shell","rest","REST"],["auth","acl","actor"],["rest","inbox","consulta"],["acl","record","autoriza"],["inbox","exports","limita"]],
+  },
+  {
+    id: "D29", title: "Familia, ficha editorial y catálogo comercial", group: "Datos", state: "AS-IS · autoridades por dominio",
+    question: "¿Qué relación editorial existe sin mover la autoridad de precio o inventario?",
+    ref: "../03-arquitectura/ARQUITECTURA.md", note: "Flechas discontinuas: link o referencia lógica; no implican FK SQL. Los datos nativos de cliente, carrito y pedido se muestran por dominio en D02/D07/D19.",
+    cols:[
+      [["family","jovy_product_family","PK id · UK slug","0..N productos por familia","data"],["editor","jovy_product_editorial","PK id · UK product_id","0..1 ficha editorial por producto","data"],["hero","jovy_hero_item","PK id · media_file_id opcional","Módulo Marketing","data"]],
+      [["product","product","Módulo Product","Producto → 0..N variantes","data"],["new","Store API Jovy","Proyecta contenido publicado","No muta el comercio","back"],["asset","File Module","Local: archivos en static/","Medios por URL","data"]],
+      [["variant","product_variant","Escogida por presentación","SKU y relación nativa de producto","data"],["price","Módulos comerciales","Pricing e Inventory","Totales y stock en Medusa","back"],["ui","Ficha storefront","Título editorial y visual","Lee precio y disponibilidad","front"]],
+    ],links:[["family","product","link",true],["editor","new","proyecta"],["hero","asset","medio / URL",true],["product","variant","dominio"],["new","ui","REST"]],
+  },
+  {
+    id: "D30", title: "Decisión operativa ante resultado de checkout", group: "Procesos", state: "AS-IS · resultados y diagnóstico",
+    question: "¿Qué puede afirmar soporte cuando ve confirmación o timeout?",
+    ref: "../08-pruebas-calidad/RESULTADOS.md", note: "Consultar antes de volver a escribir. La lectura posterior se diagnostica por separado; no deducir pago, pérdida de pedido ni deadlock a partir de un timeout.",
+    cols:[
+      [["ok","Checkout devuelve 200","Inicio del seguimiento","Orden creada en la campaña","ok"],["no","Rechazo o incertidumbre","No afirmar compra confirmada","Separar error de timeout","bad"]],
+      [["confirmed","Leer confirmación","Pedido y referencia disponibles","Mostrar resultado verificado","front"],["guard","Distinguir rechazo de espera","Rechazo: corregir dato","Espera: conciliar resultado","back"]],
+      [["follow","Consultar posventa","GET /api/account/orders","Propiedad del cliente","front"],["pending","Preservar estado pendiente","Correlacionar trazas en LAB","Sin reintentos de escritura","pending"]],
+      [["case","Si aparece 504 post-orden","Cuenta no muestra último pedido","Incidente de lectura separado","bad"],["close","Fin del diagnóstico","Estado conocido o escalar","Registrar ID y entorno","neutral"]],
+    ],links:[["ok","confirmed","200"],["no","guard","evaluar"],["confirmed","follow","lectura"],["guard","pending","incierto",true],["follow","case","si falla"],["pending","close","conciliar"]],
+  },
+  {
+    id: "D31", title: "Staging objetivo: ingreso, datos y workers", group: "Infraestructura", state: "TO-BE · no desplegado",
+    question: "¿Qué topología prepara el repositorio y qué falta demostrar?",
+    ref: "../07-infraestructura-devops/INFRAESTRUCTURA.md", note: "Compose prepara Caddy, Next, Medusa, PostgreSQL, Redis y worker; S3 es perfil alternativo. No hay endpoints ni credenciales productivas en la figura.",
+    cols:[
+      [["client","Comprador / operador","Internet · identidades separadas","Entorno de aceptación sintético","front"],["release","Workflow manual","Autorizar SHA e imágenes","Aprobación por entorno","pending"]],
+      [["proxy","Caddy / proxy TLS","Ingreso previsto","Rutas a frontend y Admin/API","pending"],["deploy","Tareas de despliegue","Bootstrap / migraciones","Smoke y reversión por ensayar","pending"]],
+      [["server","Next + Medusa server","Servicios en red de staging","Servidor y Admin en backend","pending"],["worker","Medusa worker","Procesamiento separado","Depende de Redis en Compose","pending"]],
+      [["pg","PostgreSQL aislado","Datos de aplicación LAB","Restauración por comprobar","data"],["redis","Redis y medios","Redis por responsabilidad","Volumen local o perfil S3","data"]],
+    ],links:[["client","proxy","HTTPS",true],["release","deploy","manual",true],["proxy","server","proxy",true],["deploy","worker","inicia",true],["server","pg","SQL",true],["worker","redis","Redis",true]],
+  },
+  {
+    id: "D26", title: "Dependencias y criterios para autorizar salida", group: "Plan", state: "Propuesta · sin fechas comprometidas",
+    question: "¿Qué debe cerrar para que F12 pueda empezar?",
+    ref: "../01-gestion/CRONOGRAMA.md", note: "Fechas históricas son hitos. Sin capacidad, esperas externas y fechas ratificadas no hay una ruta crítica de calendario.",
+    cols:[
+      [["core","A · Evidencia base","F01 / F02 / F04","Expediente, arquitectura y acceso","neutral"],["business","A/B · Reglas de negocio","F08 · Operación comercial","Stock, cumplimiento y atención","neutral"]],
+      [["commerce","B · Restablecer compra","F07-T01 → F07-T02","Causa del 504 y cuenta verificada","bad"],["env","B · Preparar ambiente","F10-T01 → F10-T02","Entorno y recuperación ensayada","pending"]],
+      [["qa","C · QA integral","F11-T01 · 14/14 dos veces","F11-T02 · UX y accesibilidad","pending"],["third","C · Validar servicios","F09 · sandbox y contratos","Pago, logística y fiscal","pending"]],
+      [["gate","D · Aceptación formal","F12-T01 · go/no-go","Confirma QA, entorno y negocio","pending"],["ops","E · Estabilización","Con autorización y ventana","Soporte, alertas y reversión","neutral"]],
+    ],links:[["core","commerce","base"],["business","env","políticas"],["commerce","qa","regresión"],["env","third","aislamiento"],["qa","gate","criterios"],["third","gate","contratos",true],["gate","ops","sólo con Go",true]],
+  },
+]

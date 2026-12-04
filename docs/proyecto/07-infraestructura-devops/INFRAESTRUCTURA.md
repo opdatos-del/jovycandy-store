@@ -1,0 +1,33 @@
+# Infraestructura, ambientes y preparación de staging
+
+**Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** propuesta de habilitación; sin ejecución de staging
+**Alcance:** preflight, CI, ambientes y recuperación.
+**Referencias:** [runbook staging](../../89-DESPLIEGUE-STAGING-GHCR.md), [Redis](../../81-REDIS-SERVER-WORKER.md), [archivos](../../82-FILE-MODULE-STORAGE.md), [observabilidad](../../83-OBSERVABILIDAD-MEDUSA.md).
+**Limitaciones:** sin infraestructura remota auditada, TLS observado ni restauración medida.
+**Historial:** 1.0 — distinción entre perfiles y entornos demostrados.
+
+| Ambiente | Evidencia | Topología |
+|---|---|---|
+| Desarrollo / laboratorio | Configuración y runners aislados; CI reproduce suites | Next + Medusa compartido + PostgreSQL; proveedores de laboratorio. |
+| GitHub CI | `ci.yml`, run de este SHA | Cinco jobs; PostgreSQL 16 de servicio para integración. |
+| Staging | `deploy/staging/`, Dockerfiles, dos workflows manuales en `dev` | Caddy y TLS, Next, Medusa, PostgreSQL; Redis/S3/workers condicionados. GitHub no resolvió los workflows por nombre en la rama predeterminada. |
+| Producción | Sin ejecución acreditada | Pendiente de decisión, diseño operativo y aceptación. |
+
+El [inventario de variables](VARIABLES.md) lista las claves extraídas de plantillas, sin valores. Consultar `runtime-preflight.ts` para obligatoriedad por perfil. Usar credenciales separadas y gestor aprobado; registrar únicamente nombres al documentar.
+
+### Artefactos de operación existentes
+
+| Artefacto | Qué acredita el código | Qué falta comprobar |
+|---|---|---|
+| `deploy/staging/compose.yaml` | Servicios de PostgreSQL, Redis, backend, worker, storefront y Caddy; tareas de bootstrap/seed con perfiles. Redis tiene bases lógicas separadas para eventos, workflows, caché, locking y sesión. | Capacidad, segmentación, autenticación, separación efectiva y duración de recuperación; bases lógicas no son separación física. |
+| `.github/workflows/staging.yml` | Disparo manual y CI del mismo SHA; environments `staging-images` y `staging`; referencia de imágenes por digest en deploy. | Reglas efectivas de aprobación, registro de imágenes, ejecución y autorización vigentes. |
+| `backup.sh` | Export lógico PostgreSQL comprimido y revisión gzip; empaquetado de volúmenes de medios y Redis. | Copia fuera del host, cifrado/retención, restauración real y verificación específica de datos/URLs. |
+| `rollback.sh` y `smoke.sh` | Comandos de reversión y smoke. | Compatibilidad con migraciones, tiempos, autoridad para revertir y conciliación de pedidos. |
+
+### Preparación segura, pendiente de autorización
+
+1. Confirmar propietario, topología, DNS, segmentación y permisos GitHub/GHCR. Fijar SHA verde, imagen y digest; verificar protecciones y aprobaciones de environments.
+2. Aprovisionar base aislada, aplicación, TLS y almacenamiento persistente con datos sintéticos. Configurar secretos fuera de Git, permisos mínimos y CORS exactos. Definir aislamiento de staging frente a buscadores y visitantes: `robots.ts` permite el rastreo público en el código auditado y no es control de acceso.
+3. Ensayar migraciones append-only en laboratorio; verificar esquema y Search. Probar salud, Admin, Store, CMS, compra sintética, latencia y alertas antes de habilitar acceso.
+4. Medir rollback a una imagen anterior compatible con esquema. Hacer backup separado de PostgreSQL y medios, restaurar en destino descartable y conciliar pedidos, integridad y URLs. Acordar RPO/RTO a partir del ensayo.
+5. Validar logs, métricas, trazas y protección de PII. Si se aprueba Redis/worker/S3, demostrar reintentos, fallos de dependencia y recuperación. Preparar guardia, alarmas y escalado.
