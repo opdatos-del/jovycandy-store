@@ -9,7 +9,8 @@
  *     --first-name=Admin --last-name=Jovy
  *
  * Salvaguardas deliberadas para que no sirva como elevación genérica:
- * - Exige `--confirm=local-lab`; sin esa marca el script no hace nada.
+ * - Exige `--confirm=local-lab` o `JOVY_SUPERADMIN_CONFIRM=local-lab`; sin esa
+ *   marca el script no hace nada.
  * - Solo corre con `NODE_ENV` distinto de `production` y `DEPLOYMENT_ENV`
  *   vacío o `development`.
  * - Una identidad existente no cambia de contraseña salvo que se pase
@@ -49,10 +50,14 @@ function assertLocalOnly() {
 }
 
 function assertConfirmed(args: string[]) {
-  if (readFlag(args, "confirm") !== CONFIRMATION) {
+  const confirmed =
+    readFlag(args, "confirm") === CONFIRMATION ||
+    process.env.JOVY_SUPERADMIN_CONFIRM === CONFIRMATION
+
+  if (!confirmed) {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      `Falta la confirmación explícita. Ejecuta con --confirm=${CONFIRMATION} solo en un laboratorio local propio.`,
+      `Falta la confirmación explícita. Ejecuta con --confirm=${CONFIRMATION} o JOVY_SUPERADMIN_CONFIRM=${CONFIRMATION} solo en un laboratorio local propio.`,
     )
   }
 }

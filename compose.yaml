@@ -1,0 +1,190 @@
+name: jovycandy-demo
+
+# Presentación local con build de producción. El preflight de staging/producción
+# se omite de forma deliberada con MEDUSA_BUILD=true porque esta topología se
+# sirve por HTTP en loopback; no usar este archivo en un servidor expuesto.
+# Para staging real usar `deploy/staging/compose.yaml` (Caddy + TLS + Redis).
+
+x-demo-backend-env: &demo-backend-env
+  NODE_ENV: production
+  DEPLOYMENT_ENV: staging
+  MEDUSA_BUILD: "true"
+  PORT: "9000"
+  HOSTNAME: 0.0.0.0
+  # `sslmode=disable` es obligatorio: sin loopback en el hostname, el
+  # cargador de Medusa activa SSL por defecto y el PostgreSQL local no lo tiene.
+  DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:-jovy_demo_local_password}@postgres:5432/${POSTGRES_DB:-jovycandy_demo}?sslmode=disable
+  JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-before-sharing-32b}
+  COOKIE_SECRET: ${COOKIE_SECRET:-demo-only-cookie-secret-change-before-sharing-32b}
+  AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+  STORE_CORS: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
+  ADMIN_CORS: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}
+  AUTH_CORS: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
+  WORKER_MODE: shared
+  FILE_STORAGE_PROVIDER: local
+  FILE_BACKEND_URL: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}/static
+  JOVY_STRIPE_SANDBOX_ENABLED: "false"
+  OTEL_ENABLED: "false"
+  STOREFRONT_REVALIDATION_URL: http://storefront:3000/api/revalidate
+  STOREFRONT_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:-demo-only-revalidation-secret-change-me-32b}
+  STOREFRONT_REVALIDATION_TIMEOUT_MS: "3000"
+
+x-demo-backend-build: &demo-backend-build
+  context: .
+  dockerfile: apps/backend/Dockerfile
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jovy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jovy_demo_local_password}
+      POSTGRES_DB: ${POSTGRES_DB:-jovycandy_demo}
+    ports:
+      - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    shm_size: 256mb
+
+  migrate:
+    image: jovycandy-demo-backend:local
+    restart: "no"
+    environment:
+      <<: *demo-backend-env
+    command:
+      - sh
+      - -lc
+      - >-
+        node node_modules/@medusajs/cli/cli.js db:migrate &&
+        node node_modules/@medusajs/cli/cli.js db:migrate:search
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bootstrap-key:
+    image: jovycandy-demo-backend:local
+    restart: "no"
+    environment:
+      <<: *demo-backend-env
+      STAGING_PUBLISHABLE_KEY_FILE: /app/data/publishable-key.txt
+      STAGING_ROTATE_DEFAULT_PUBLISHABLE_KEY: "true"
+    command:
+      - node
+      - node_modules/@medusajs/cli/cli.js
+      - exec
+      - ./src/scripts/ensure-staging-publishable-key.js
+    volumes:
+      - demo-data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  seed:
+    image: jovycandy-demo-backend:local
+    restart: "no"
+    environment:
+      <<: *demo-backend-env
+      JOVY_IDENTITY_INIT_AUTHORIZED: "1"
+    command:
+      - sh
+      - -lc
+      - >-
+        node node_modules/@medusajs/cli/cli.js exec ./src/scripts/seed-commerce-lab.js &&
+        node node_modules/@medusajs/cli/cli.js exec ./src/scripts/seed-jovy-catalog.js
+    depends_on:
+      bootstrap-key:
+        condition: service_completed_successfully
+
+  superadmin:
+    image: jovycandy-demo-backend:local
+    profiles: ["admin"]
+    restart: "no"
+    environment:
+      <<: *demo-backend-env
+      NODE_ENV: development
+      DEPLOYMENT_ENV: development
+      JOVY_SUPERADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@jovy.local}
+      JOVY_SUPERADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-jovy-demo-admin-2026}
+      JOVY_SUPERADMIN_CONFIRM: local-lab
+    command:
+      - node
+      - node_modules/@medusajs/cli/cli.js
+      - exec
+      - ./src/scripts/create-superadmin.js
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  backend:
+    image: jovycandy-demo-backend:local
+    build: *demo-backend-build
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *demo-backend-env
+    ports:
+      - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${MEDUSA_PORT:-9000}:9000"
+    volumes:
+      - media-data:/app/static
+      - demo-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+
+  storefront:
+    image: jovycandy-demo-storefront:local
+    build:
+      context: .
+      dockerfile: apps/storefront/Dockerfile
+      args:
+        SITE_URL: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      SITE_URL: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
+      MEDUSA_BACKEND_URL: http://backend:9000
+      MEDUSA_PUBLISHABLE_KEY_FILE: /app/data/publishable-key.txt
+      JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
+      JOVY_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:-demo-only-revalidation-secret-change-me-32b}
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${STOREFRONT_PORT:-3000}:3000"
+    volumes:
+      - demo-data:/app/data:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+
+volumes:
+  postgres-data:
+  media-data:
+  demo-data:

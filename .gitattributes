@@ -1,0 +1,4 @@
+# Los scripts de entrada y los Dockerfiles deben conservar LF también en
+# Windows; un shebang con CRLF rompe el contenedor.
+*.sh text eol=lf
+Dockerfile text eol=lf

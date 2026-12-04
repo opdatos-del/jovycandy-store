@@ -36,7 +36,23 @@ pnpm dev:storefront
 pnpm dev:backend
 ```
 
-No copie ni reutilice secretos, datos, catálogos o configuraciones de los proyectos originales. Use las plantillas `.env.example`, mantenga los secretos locales fuera de Git y no use Docker, despliegues ni servicios de producción.
+No copie ni reutilice secretos, datos, catálogos o configuraciones de los proyectos originales. Use las plantillas `.env.example`, mantenga los secretos locales fuera de Git y no use Docker, despliegues ni servicios de producción, salvo la presentación local descrita a continuación.
+
+## Presentación en Docker
+
+Para enseñar la tienda y el Admin sin instalar PostgreSQL ni Node en el host:
+
+```powershell
+docker compose up -d --build
+```
+
+- Storefront: <http://localhost:3000>
+- Admin Medusa: <http://localhost:9000/app>
+
+El compose levanta PostgreSQL, aplica migraciones, crea la publishable key, siembra
+el catálogo y arranca Medusa y Next.js. Es una topología de demostración en
+`localhost`, no un despliegue de staging. Ver
+[`docs/110-DOCKER-PRESENTACION-LOCAL.md`](docs/110-DOCKER-PRESENTACION-LOCAL.md).
 
 ## Documentación
 
@@ -65,3 +81,4 @@ No copie ni reutilice secretos, datos, catálogos o configuraciones de los proye
 - [`docs/85-MATRIZ-PRUEBAS-SEGUNDA-CAMPANA.md`](docs/85-MATRIZ-PRUEBAS-SEGUNDA-CAMPANA.md)
 - [`docs/86-REPORTE-CIERRE-SEGUNDA-CAMPANA.md`](docs/86-REPORTE-CIERRE-SEGUNDA-CAMPANA.md)
 - [`docs/89-DESPLIEGUE-STAGING-GHCR.md`](docs/89-DESPLIEGUE-STAGING-GHCR.md)
+- [`docs/110-DOCKER-PRESENTACION-LOCAL.md`](docs/110-DOCKER-PRESENTACION-LOCAL.md)

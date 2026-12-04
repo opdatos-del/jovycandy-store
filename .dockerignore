@@ -1,5 +1,9 @@
 **/node_modules
 **/.pnpm-store
+# El lockfile y el workspace canónicos están en la raíz. Los anidados son
+# artefactos locales ignorados por Git y rompen el build de Docker.
+apps/*/pnpm-lock.yaml
+apps/*/pnpm-workspace.yaml
 **/.next
 **/.medusa
 **/.server
@@ -11,20 +15,30 @@
 **/playwright-report
 **/test-results
 **/__tests__
-**/e2e
 **/integration-tests
+**/e2e
+**/e2e-*
 .git
 .github
 .agents
+.gael-devkit
+.serena
+.playwright-mcp
+deploy
 docs
+skills-lock.json
+NUL
 *.log
 *.tsbuildinfo
-.env
-.env.*
-.admin.local.env
-.store.local.env
+**/*.tsbuildinfo
+
+# Secretos locales: se excluyen en cualquier profundidad. Solo se permiten
+# plantillas sin credenciales reales.
+**/.env
+**/.env.*
 **/*.local.env
 **/.admin.local.env
 **/.store.local.env
-!.env.example
-!.env.*.example
+!**/.env.example
+!**/.env.*.example
+!**/.env.template
