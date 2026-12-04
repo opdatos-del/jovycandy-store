@@ -1,381 +1,187 @@
 {
   "fecha": "2026-12-04",
-  "baseVisual": "24a3565",
-  "commitDocumental": "ede989a",
-  "diagrams": 17,
-  "retained": 4,
+  "version": "3.1",
+  "baseVisual": "24a35656478993bb759001cf196ddfa5c93f4d83",
+  "commitDocumental": "e9573e58965377ae5d262fdba3c693c245a21145",
+  "diagrams": 21,
+  "retained": 0,
   "checks": 25,
+  "summary": {
+    "failures": 0,
+    "byCheck": []
+  },
+  "failures": [],
   "report": [
     {
       "id": "D02",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
       "nodes": 12,
-      "texts": 65
+      "groups": 5,
+      "texts": 72,
+      "connectors": 11
     },
     {
       "id": "D03",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "jobs"
-      ],
-      "nodes": 13,
-      "texts": 70
+      "nodes": 15,
+      "groups": 4,
+      "texts": 80,
+      "connectors": 14
     },
     {
       "id": "D05",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "api"
-      ],
-      "nodes": 9,
-      "texts": 50
-    },
-    {
-      "id": "D07",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
       "nodes": 8,
-      "texts": 94
-    },
-    {
-      "id": "D29",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 7,
-      "texts": 72
+      "groups": 4,
+      "texts": 48,
+      "connectors": 7
     },
     {
       "id": "D09",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 8,
-      "texts": 48
+      "nodes": 14,
+      "groups": 0,
+      "texts": 62,
+      "connectors": 13
     },
     {
       "id": "D12",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "bff"
-      ],
       "nodes": 9,
-      "texts": 57
+      "groups": 4,
+      "texts": 64,
+      "connectors": 9
+    },
+    {
+      "id": "D07",
+      "nodes": 9,
+      "groups": 0,
+      "texts": 99,
+      "connectors": 5
+    },
+    {
+      "id": "D29",
+      "nodes": 7,
+      "groups": 0,
+      "texts": 72,
+      "connectors": 5
     },
     {
       "id": "D10",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
       "nodes": 6,
-      "texts": 59
+      "groups": 1,
+      "texts": 59,
+      "connectors": 1
     },
     {
       "id": "D11",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "build",
-        "modules"
-      ],
-      "nodes": 14,
-      "texts": 77
+      "nodes": 16,
+      "groups": 3,
+      "texts": 80,
+      "connectors": 18
     },
     {
       "id": "D32",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 11,
-      "texts": 66
+      "nodes": 10,
+      "groups": 2,
+      "texts": 63,
+      "connectors": 11
     },
     {
       "id": "D33",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 12,
-      "texts": 69
+      "nodes": 13,
+      "groups": 5,
+      "texts": 72,
+      "connectors": 14
     },
     {
       "id": "D16",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "widget"
-      ],
       "nodes": 8,
-      "texts": 54
+      "groups": 3,
+      "texts": 54,
+      "connectors": 7
     },
     {
       "id": "D16A",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "asset"
-      ],
-      "nodes": 14,
-      "texts": 59
-    },
-    {
-      "id": "D19",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 0,
-      "texts": 45
-    },
-    {
-      "id": "D22",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "capture"
-      ],
       "nodes": 13,
-      "texts": 68
+      "groups": 0,
+      "texts": 61,
+      "connectors": 18
     },
     {
       "id": "D17",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 12,
-      "texts": 60
+      "nodes": 14,
+      "groups": 0,
+      "texts": 68,
+      "connectors": 13
+    },
+    {
+      "id": "D19",
+      "nodes": 0,
+      "groups": 0,
+      "texts": 45,
+      "connectors": 0
+    },
+    {
+      "id": "D22",
+      "nodes": 13,
+      "groups": 0,
+      "texts": 68,
+      "connectors": 14
     },
     {
       "id": "D26",
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [
-        "commerce"
-      ],
       "nodes": 6,
-      "texts": 47
+      "groups": 0,
+      "texts": 45,
+      "connectors": 7
     },
     {
       "id": "D14",
-      "retained": true,
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
       "nodes": 0,
-      "texts": 27
+      "groups": 0,
+      "texts": 28,
+      "connectors": 0
     },
     {
       "id": "D27",
-      "retained": true,
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 0,
-      "texts": 33
+      "nodes": 6,
+      "groups": 0,
+      "texts": 39,
+      "connectors": 4
     },
     {
       "id": "D28",
-      "retained": true,
-      "outside": [],
-      "ownerOutside": [],
-      "overlaps": [],
-      "nodeOverlaps": [],
-      "crossings": [],
-      "nodes": 0,
-      "texts": 45
+      "nodes": 9,
+      "groups": 0,
+      "texts": 47,
+      "connectors": 0
     },
     {
-      "id": "diagramas-renderizados-25",
-      "retained": true,
-      "outside": [
-        {
-          "text": "Bloque 01",
-          "x": -21.984375,
-          "y": 4,
-          "w": 43.96875,
-          "h": 11,
-          "owner": "",
-          "edge": false
-        },
-        {
-          "text": "Bloque 02",
-          "x": -21.984375,
-          "y": 4,
-          "w": 44.720703125,
-          "h": 11,
-          "owner": "",
-          "edge": false
-        },
-        {
-          "text": "Bloque 03",
-          "x": -21.984375,
-          "y": 4,
-          "w": 43.96875,
-          "h": 11,
-          "owner": "",
-          "edge": false
-        },
-        {
-          "text": "Bloque 04",
-          "x": -21.984375,
-          "y": 4,
-          "w": 44.720703125,
-          "h": 11,
-          "owner": "",
-          "edge": false
-        },
-        {
-          "text": "Bloque 05",
-          "x": -21.984375,
-          "y": 4,
-          "w": 43.96875,
-          "h": 11,
-          "owner": "",
-          "edge": false
-        },
-        {
-          "text": "Bloque 06",
-          "x": -21.984375,
-          "y": 4,
-          "w": 44.720703125,
-          "h": 11,
-          "owner": "",
-          "edge": false
-        }
-      ],
-      "ownerOutside": [],
-      "overlaps": [
-        [
-          "Bloque 01",
-          "Bloque 02"
-        ],
-        [
-          "Bloque 01",
-          "Bloque 03"
-        ],
-        [
-          "Bloque 01",
-          "Bloque 04"
-        ],
-        [
-          "Bloque 01",
-          "Bloque 05"
-        ],
-        [
-          "Bloque 01",
-          "Bloque 06"
-        ],
-        [
-          "Bloque 02",
-          "Bloque 03"
-        ],
-        [
-          "Bloque 02",
-          "Bloque 04"
-        ],
-        [
-          "Bloque 02",
-          "Bloque 05"
-        ],
-        [
-          "Bloque 02",
-          "Bloque 06"
-        ],
-        [
-          "Bloque 03",
-          "Bloque 04"
-        ],
-        [
-          "Bloque 03",
-          "Bloque 05"
-        ],
-        [
-          "Bloque 03",
-          "Bloque 06"
-        ],
-        [
-          "Bloque 04",
-          "Bloque 05"
-        ],
-        [
-          "Bloque 04",
-          "Bloque 06"
-        ],
-        [
-          "Bloque 05",
-          "Bloque 06"
-        ]
-      ],
-      "nodeOverlaps": [],
-      "crossings": [],
+      "id": "D25",
       "nodes": 0,
-      "texts": 14
+      "groups": 1,
+      "texts": 24,
+      "connectors": 0
     },
     {
       "id": "galeria-390",
       "viewport": 390,
       "document": 390,
-      "images": 32
+      "images": 43
     },
     {
       "id": "galeria-768",
       "viewport": 768,
       "document": 768,
-      "images": 32
+      "images": 43
     },
     {
       "id": "galeria-1440",
       "viewport": 1440,
       "document": 1440,
-      "images": 32
+      "images": 43
     },
     {
       "id": "galeria-1920",
       "viewport": 1920,
       "document": 1920,
-      "images": 32
+      "images": 43
     }
   ]
 }

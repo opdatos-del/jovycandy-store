@@ -1,11 +1,11 @@
 # Auditoría V3 y registro de correcciones
 
-**Versión 3.0 · 4 de diciembre de 2026 · Estado:** auditoría ejecutada; release NO-GO  
-**Base visual:** `24a3565` · **Commit documental previo:** `ede989a`  
-**Alcance:** 19 diagramas V2, 10 láminas UX/UI, 15 capturas seleccionadas y cuatro fichas EV.  
-**Referencias:** [revisión semántica](REVISION-SEMANTICA.md), [validación](RESULTADOS-VALIDACION.md), [galería](galeria.html).  
-**Limitaciones:** no se ejecutaron nuevas campañas funcionales ni staging.  
-**Historial:** v3.0 — corrección dirigida y consolidación.
+**Versión 3.1 · 4 de diciembre de 2026 · Estado:** auditoría ejecutada; release NO-GO
+**Base visual:** `24a3565` · **Commit documental:** `e9573e5`
+**Alcance:** 21 diagramas V3.1, 10 wireflows UX y 11 capturas reales.
+**Referencias:** [revisión semántica](REVISION-SEMANTICA.md), [validación](RESULTADOS-VALIDACION.md), [galería](galeria.html).
+**Limitaciones:** no se ejecutaron nuevas campañas funcionales ni staging.
+**Historial:** v3.0 — corrección dirigida; v3.1 — revisión externa, verificador estricto y reconstrucción de D14/D25/D27/D28.
 
 ## Línea base observada
 
@@ -31,7 +31,7 @@
 | D29 | No distinguía autoridad editorial y comercial | ER editorial con familia, ficha, producto, variante, hero y File Module | Reconstruido |
 | D32 | No existía la topología Docker local; el compose se podía confundir con staging | Topología de puertos, red interna, volúmenes, salud y arranque one-shot | Nuevo |
 | D33 | No existía la topología de staging ni el enrutado `/api/medusa/*` | Topología Caddy, TLS interno, server/worker, PostgreSQL/Redis, GHCR y bootstrap | Nuevo |
-| D14, D27, D28 | Revisados: secuencia CMS, evolución histórica y propiedad de datos siguen siendo válidos | Conservados desde V2, con etiqueta de versión y enlace al original | Conservados |
+| D14, D25, D27, D28 | Secuencia CMS con rechazo mezclado, Gantt con coordenadas frágiles y matrices históricas sin anclaje verificable | Reconstruidos como SVG V3.1 con `alt/else`, Gantt relativo y matrices explícitas; los originales V2 quedan como historial | Reconstruidos |
 | D30, D31 | D30 duplica el criterio de D19; D31 queda sustituido por D32/D33 | Retirados de la selección vigente; se conservan en V2 | Archivados |
 | D23, D24 | Logística y fiscal dependen de proveedor y contrato no aprobados | Bloqueados; no se presentan como arquitectura ejecutada | Bloqueados |
 
@@ -47,3 +47,23 @@
 ## Defectos gráficos corregidos
 
 Se eliminaron textos fuera del lienzo, solapamientos de título/etiqueta, conectores que atravesaban nodos y notas que se montaban sobre el pie. La verificación V3 mide `getBBox()`, rectángulos de nodo, intersecciones de texto, nodos solapados y muestras de trayectorias. Los detalles y excepciones están en [RESULTADOS-VALIDACION.md](RESULTADOS-VALIDACION.md).
+
+## Revisi?n externa V3.1
+
+La revisi?n externa rechaz? la aprobaci?n global anterior. Los defectos se?alados se corrigieron uno por uno y se volvieron a abrir los 21 SVG y las 10 l?minas:
+
+- D02: superposici?n Admin/nota, File API sin destino, SQL y almacenamiento mezclados.
+- D03: avisos de cliente encadenados a revalidaci?n CMS.
+- D05: lecturas RSC y mutaciones BFF sin separaci?n; cookies fuera de la frontera.
+- D09/D12: conexiones de autenticaci?n y pol?tica que no correspond?an al c?digo.
+- D11: jobs, ?xito de despliegue, smoke fallido, rollback y liberaci?n mezclados.
+- D14: rechazo dentro de la rama autorizada; se usan bloques alternativos.
+- D16/D16A: cruces y precedencia/fallbacks incompletos.
+- D17: faltaban pago inv?lido y pago obsoleto como caminos completos.
+- D19: el periodo sin respuesta se dibujaba como mensaje interno.
+- D22: cruces y transiciones del proveedor incompletas.
+- D25/D26: coordenadas y dependencias enga?osas.
+- D32/D33: one-shot flotantes, superadmin en la cadena obligatoria, vol?menes y l?mites de red mal conectados.
+- UX01?UX10: estados mezclados y encabezados V2; se sustituyeron por wireflows con pantallas separadas.
+
+El verificador dej? de registrar advertencias para un reporte favorable: ahora trata cruces, anclajes, solapamientos, IDs duplicados y hashes inv?lidos como fallos. El resultado vigente es **0 fallos** en 25 recursos; la evidencia y los bloqueos siguen siendo los mismos.

@@ -1,43 +1,44 @@
-# Informe consolidado de refinamiento V3
+# Informe consolidado de refinamiento V3.1
 
-**Versión 3.0 · 4 de diciembre de 2026 · Estado:** expediente revisado; release **NO-GO**  
-**Línea base visual:** `24a35656478993bb759001cf196ddfa5c93f4d83` (capturas y campañas).  
-**Commit documental:** `ede989a5ef16374c6d93173980ea8b6363e5c8fa`.  
-**Alcance:** JovyCandy 3.0 exclusivamente B2C.  
-**Referencias:** [entrada V3](../13-refinamiento-v3/README.md), [galería](../13-refinamiento-v3/galeria.html), [auditoría](../13-refinamiento-v3/AUDITORIA-V3.md), [revisión semántica](../13-refinamiento-v3/REVISION-SEMANTICA.md), [validación](../13-refinamiento-v3/RESULTADOS-VALIDACION.md).  
-**Limitaciones:** sin nuevas campañas funcionales, staging ni Stripe actual.  
-**Historial:** v3.0 — corrección y consolidación.
+**Versión 3.1 · 4 de diciembre de 2026 · Estado:** expediente revisado; release **NO-GO**
+**Línea base visual:** `24a35656478993bb759001cf196ddfa5c93f4d83` (capturas y campañas).
+**Commit documental:** `e9573e58965377ae5d262fdba3c693c245a21145`.
+**Alcance:** JovyCandy 3.0 exclusivamente B2C.
+**Referencias:** [entrada V3](../13-refinamiento-v3/README.md), [galería](../13-refinamiento-v3/galeria.html), [auditoría](../13-refinamiento-v3/AUDITORIA-V3.md), [revisión semántica](../13-refinamiento-v3/REVISION-SEMANTICA.md), [validación](../13-refinamiento-v3/RESULTADOS-VALIDACION.md), [comparativa](../13-refinamiento-v3/reportes/comparativa-antes-despues.md).
+**Limitaciones:** sin nuevas campañas funcionales, staging ni Stripe actual.
+**Historial:** v3.0 — consolidación; v3.1 — corrección de la revisión externa y verificación estricta.
 
 ## Resultado ejecutivo
 
-La colección V3 sustituye la navegación fragmentada por una **galería vigente** y corrige los defectos que la revisión externa señaló. Se mantuvieron las capturas reales EV-014 a EV-017 y se reetiquetaron los mockups V2 como **referencias estructurales**, no alta fidelidad.
+La colección V3.1 conserva una sola galería vigente, pero ya no mezcla recursos V2 con V3: **21 diagramas se generan desde fuente V3**, incluidos D14, D25, D27 y D28. Las 10 láminas UX se sustituyeron por wireflows con pantallas independientes. Las capturas reales EV-014 a EV-017 se conservan sin recreaciones.
 
 | Elemento | Resultado |
 |---|---:|
 | Recursos V2 auditados | 19 diagramas + 10 UX + 15 capturas/4 fichas |
-| Diagramas V3 nuevos/reconstruidos | 17 |
-| Diagramas V2 conservados | 4 (D14, D25, D27, D28) |
-| Diagramas V2 archivados de la selección | 2 (D30, D31) |
-| Diagramas bloqueados | 2 (D23, D24) |
-| Diagramas vigentes totales | 21 |
-| Láminas UX/UI | 10, reclasificadas como wireframe/referencia |
-| Capturas reales | 15 seleccionadas, 4 fichas EV |
-| Defecto de `+` en INFORME V2 | 32 líneas corregidas |
+| Diagramas V3 generados | 21 |
+| Diagramas V2 conservados como selección | 0 |
+| Diagramas V3 archivados de la selección | D30, D31 |
+| Diagramas bloqueados | D23, D24 |
+| Wireflows UX V3 | 10 |
+| Capturas reales enlazadas | 11 |
+| Fallos del verificador | 0 |
 | Código funcional modificado | 0 |
 
 ## Correcciones principales
 
-- **D02** ahora muestra Store API y Admin API como interfaces del mismo proceso Medusa, ambas conectadas a workflows/módulos y a PostgreSQL compartido; File Module queda separado del motor comercial.
-- **D03** separa petición síncrona (HTTP → middleware → auth → workflow → hooks → módulos) de eventos/subscribers/jobs/revalidación. No promete entrega durable.
-- **D10** incorpora Docker de presentación local, LAB efímero, CI, staging y producción con niveles de evidencia distintos. Docker local no se confunde con staging.
-- **D11** representa los cinco jobs de `ci.yml`, `needs: build`, `CI success` del mismo SHA, `main` + manual, GHCR por digest, SSH, smoke/rollback y aprobación de release.
-- **D16/D16A** explican metadata, presets, File Module, Store API, resolver, cuatro modos y dos fallbacks distintos: resolución sin URL → zoom; error de carga → retirada de capa/placeholder, sin cambiar `data-visual`.
-- **D17** pasa de cadena a flujo con decisiones, error comercial, pago obsoleto, resultado incierto y prevención de duplicados. El LAB manual/total cero se separa de Stripe.
-- **D19** deja de insinuar que PostgreSQL/workflows son causa: usa una zona interna no instrumentada y un panel de hechos/faltantes/hipótesis/cierre. Conserva 11/14 en dos corridas y 12.5/12.1 s.
-- **D22** modela autorización, rechazo, 3DS, incertidumbre, duplicados, conciliación, captura y reembolso, separando evidencia histórica de aceptación vigente.
-- **D32/D33** separan la demo Docker local (loopback, HTTP, worker shared, file-local, one-shot) de staging preparado (Caddy TLS interno, `/api/medusa/*`, server/worker, Redis, GHCR, SSH). Ninguna se declara desplegada.
-- **D07/D29** distinguen FK física, PK/UK, Module Links y referencias lógicas; no inventan FK.
-- **D05/D09/D12/D26** se reconstruyeron para expresar componentes, autorización, zonas y gates sin la plantilla de tarjetas.
+- **D02:** fronteras Next/Medusa separadas; Store y Admin API conectadas a workflows; File API anclada a File Module; SQL y bytes en rutas distintas.
+- **D03:** petición síncrona separada de eventos; avisos, revalidación y jobs en ramas independientes, sin prometer entrega durable.
+- **D05:** RSC, BFF, adaptadores y cookies separados; la cookie se dibuja en la frontera navegador-servidor.
+- **D09/D12:** decisión de autorización y zonas de confianza contrastadas con `middlewares.ts`, `jovy-authz` y Caddy; el operador ya no se conecta al BFF.
+- **D11:** cinco jobs, `needs: build` y convergencia; despliegue, smoke fallido, rollback y liberación son estados separados.
+- **D14:** bloques `alt`/`else`; el rechazo no persiste ni llega al storefront.
+- **D16/D16A:** precedencia explícita, recursos requeridos y dos fallbacks distintos; sin cruces.
+- **D17:** caminos completos para producto no vendible, pago inválido, pago obsoleto, pedido creado y resultado incierto.
+- **D19:** el periodo sin respuesta se dibuja como ausencia de información; no se declara deadlock.
+- **D22:** autorización, 3DS, captura, rechazo, expiración, incertidumbre, conciliación, duplicado y reembolso.
+- **D25/D26:** Gantt relativo sin fechas y grafo de fases con dependencias ortogonales.
+- **D32/D33:** one-shot anclados, superadmin opcional, volúmenes y consumidores explícitos; server/worker/PostgreSQL/Redis dentro del host y sin acceso directo del storefront a medios.
+- **UX01–UX10:** pantallas y estados alternativos separados; capturas reales donde existen; encabezados V3.1.
 
 ## Evidencia real
 
@@ -54,11 +55,11 @@ Las 19 tareas existentes se conservan; no se inventaron tareas sólo para alojar
 
 ## Validación
 
-- **21 diagramas vigentes** abiertos en Chromium, incluidos 4 V2 conservados.
-- El verificador V3 mide `getBBox()`, límites de nodo, solapamiento de textos, nodos superpuestos, cruces de trayectorias, enlaces, imágenes y galería en 390/768/1440/1920.
-- **0 texto fuera de lienzo/nodo, 0 texto superpuesto, 0 nodos superpuestos, 0 enlaces rotos, 0 desbordamiento.**
-- Se revisaron individualmente los 17 SVG V3 y los 4 conservados; la [rúbrica](../13-refinamiento-v3/RESULTADOS-VALIDACION.md) promedia 9.7/10. Las excepciones están explicadas.
-- Los mockups V2 no acreditan implementación. No se usa una captura de borrador como persistencia.
+- **21 diagramas + 10 wireflows** abiertos a tamaño completo, además de las capturas reales.
+- El verificador usa `getBBox()` y `getScreenCTM()`; comprueba anclaje declarado, cruces sobre nodos/notas, texto sobre conectores, superposición de textos/nodos/notas/grupos, pertenencia, IDs HTML duplicados, enlaces, imágenes, consistencia fuente/exportación y hashes.
+- **25 recursos; 0 fallos.** El proceso devuelve error ante cualquier defecto; no hay excepciones.
+- Se revisaron individualmente los 21 SVG y las 10 láminas UX. No se asigna una calificación numérica.
+- Las capturas reales mandan sobre los wireframes. No se usa una captura de borrador como persistencia.
 
 ## Estado y bloqueos
 
@@ -76,11 +77,12 @@ Las 19 tareas existentes se conservan; no se inventaron tareas sólo para alojar
 ## Entrega
 
 - [Galería vigente](../13-refinamiento-v3/galeria.html)
-- [Manifest V3](../13-refinamiento-v3/manifest-v3.json)
+- [Manifest V3.1](../13-refinamiento-v3/manifest-v3.json)
 - [Fuentes editables](../13-refinamiento-v3/fuentes/)
-- [Auditoría V3](../13-refinamiento-v3/AUDITORIA-V3.md)
-- [Sistema visual V3](../13-refinamiento-v3/SISTEMA-VISUAL.md)
+- [Auditoría V3.1](../13-refinamiento-v3/AUDITORIA-V3.md)
+- [Sistema visual V3.1](../13-refinamiento-v3/SISTEMA-VISUAL.md)
 - [Inventario vigente](../13-refinamiento-v3/INVENTARIO-VIGENTE.md)
 - [Resultados](../13-refinamiento-v3/RESULTADOS-VALIDACION.md)
+- [Comparativa antes/después](../13-refinamiento-v3/reportes/comparativa-antes-despues.md)
 
 El paquete ZIP se prepara fuera de Git; su SHA-256 se reporta en la entrega. No se realizaron commits, push, merges, etiquetas ni despliegues durante esta campaña.

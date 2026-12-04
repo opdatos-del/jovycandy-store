@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JovyCandy 3.0 · Galería vigente V3</title><link rel="stylesheet" href="galeria.css"></head><body>
-<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones"><a href="#arquitectura">Arquitectura</a><a href="#procesos">Procesos</a><a href="#datos">Datos</a><a href="#seguridad">Seguridad</a><a href="#infraestructura">Infraestructura</a><a href="#planificación">Planificación</a><a href="#storefront">Storefront</a><a href="#medusa-admin">Medusa Admin</a><a href="#evidencias">Evidencias</a><a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
+<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3.1</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3.1. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones"><a href="#arquitectura">Arquitectura</a><a href="#procesos">Procesos</a><a href="#datos">Datos</a><a href="#seguridad">Seguridad</a><a href="#infraestructura">Infraestructura</a><a href="#planificación">Planificación</a><a href="#storefront">Storefront</a><a href="#medusa-admin">Medusa Admin</a><a href="#evidencias">Evidencias</a><a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
 <main class="wrap"><section class="chapter" id="arquitectura"><div class="section-head"><p class="eyebrow">Colección vigente / Arquitectura</p><h2>Arquitectura</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D02">
   <header><span class="id">D02</span><span class="badge ok">AS-IS · C4</span><h3>Contenedores</h3><p>Store y Admin son interfaces del mismo proceso Medusa; PostgreSQL compartido.</p></header>
   <a class="preview" href="diagramas/arquitectura/D02.svg" aria-label="Abrir D02 a tamaño completo"><img src="diagramas/arquitectura/D02.svg" alt="D02 · Contenedores" loading="lazy"></a>
@@ -13,9 +13,9 @@
   <a class="preview" href="diagramas/arquitectura/D05.svg" aria-label="Abrir D05 a tamaño completo"><img src="diagramas/arquitectura/D05.svg" alt="D05 · Storefront y BFF" loading="lazy"></a>
   <footer><span>F05-T01</span><a href="diagramas/arquitectura/D05.svg">SVG / ampliar</a><a href="fuentes/storefront.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
 </article><article class="card diagram" id="D27">
-  <header><span class="id">D27</span><span class="badge ok">V2 conservado · histórico</span><h3>Evolución histórica</h3><p>Referencias históricas sin dependencia de runtime.</p></header>
-  <a class="preview" href="../12-revision-visual/svg/D27.svg" aria-label="Abrir D27 a tamaño completo"><img src="../12-revision-visual/svg/D27.svg" alt="D27 · Evolución histórica" loading="lazy"></a>
-  <footer><span>F01-T01</span><a href="../12-revision-visual/svg/D27.svg">SVG / ampliar</a><a href="../12-revision-visual/diagramas.cjs">Fuente</a><a href="../11-seguimiento/AUDITORIA.md">Documento</a></footer>
+  <header><span class="id">D27 · V3.1</span><span class="badge ok">Reconstruido V3.1 · histórico</span><h3>Evolución histórica</h3><p>Referencias históricas sin dependencia de runtime.</p></header>
+  <a class="preview" href="diagramas/arquitectura/D27.svg" aria-label="Abrir D27 a tamaño completo"><img src="diagramas/arquitectura/D27.svg" alt="D27 · Evolución histórica" loading="lazy"></a>
+  <footer><span>F01-T01</span><a href="diagramas/arquitectura/D27.svg">SVG / ampliar</a><a href="fuentes/referencia.cjs">Fuente</a><a href="../11-seguimiento/AUDITORIA.md">Documento</a></footer>
 </article></div></section>
 <section class="chapter" id="procesos"><div class="section-head"><p class="eyebrow">Colección vigente / Procesos</p><h2>Procesos</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D16">
   <header><span class="id">D16</span><span class="badge ok">AS-IS · flujo de datos</span><h3>Visual Manager: arquitectura</h3><p>Admin, metadata, File Module, Store API, resolver y tarjeta.</p></header>
@@ -38,9 +38,9 @@
   <a class="preview" href="diagramas/procesos/D22.svg" aria-label="Abrir D22 a tamaño completo"><img src="diagramas/procesos/D22.svg" alt="D22 · Stripe sandbox" loading="lazy"></a>
   <footer><span>F09-T01</span><a href="diagramas/procesos/D22.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../../97-MATRIZ-STRIPE-CHECKOUT-CUENTA.md">Documento</a></footer>
 </article><article class="card diagram" id="D14">
-  <header><span class="id">D14</span><span class="badge ok">V2 conservado · secuencia</span><h3>Publicación CMS</h3><p>Secuencia de publicación y revalidación condicionada.</p></header>
-  <a class="preview" href="../12-revision-visual/svg/D14.svg" aria-label="Abrir D14 a tamaño completo"><img src="../12-revision-visual/svg/D14.svg" alt="D14 · Publicación CMS" loading="lazy"></a>
-  <footer><span>F03-T01</span><a href="../12-revision-visual/svg/D14.svg">SVG / ampliar</a><a href="../12-revision-visual/diagramas.cjs">Fuente</a><a href="../05-documentacion-funcional/FUNCIONAL.md">Documento</a></footer>
+  <header><span class="id">D14 · V3.1</span><span class="badge ok">Reconstruido V3.1 · secuencia alt</span><h3>Publicación CMS</h3><p>Ramas alternativas de publicación autorizada y rechazo.</p></header>
+  <a class="preview" href="diagramas/procesos/D14.svg" aria-label="Abrir D14 a tamaño completo"><img src="diagramas/procesos/D14.svg" alt="D14 · Publicación CMS" loading="lazy"></a>
+  <footer><span>F03-T01</span><a href="diagramas/procesos/D14.svg">SVG / ampliar</a><a href="fuentes/referencia.cjs">Fuente</a><a href="../05-documentacion-funcional/FUNCIONAL.md">Documento</a></footer>
 </article></div></section>
 <section class="chapter" id="datos"><div class="section-head"><p class="eyebrow">Colección vigente / Datos</p><h2>Datos</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D07">
   <header><span class="id">D07</span><span class="badge ok">AS-IS · ER</span><h3>Claves y vínculos Jovy</h3><p>FK física de ítem-lista, Module Links y referencias por ID.</p></header>
@@ -51,9 +51,9 @@
   <a class="preview" href="diagramas/datos/D29.svg" aria-label="Abrir D29 a tamaño completo"><img src="diagramas/datos/D29.svg" alt="D29 · Editorial y catálogo" loading="lazy"></a>
   <footer><span>F03-T01</span><a href="diagramas/datos/D29.svg">SVG / ampliar</a><a href="fuentes/datos.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
 </article><article class="card diagram" id="D28">
-  <header><span class="id">D28</span><span class="badge ok">V2 conservado · matriz</span><h3>Propiedad de datos</h3><p>Módulos Jovy y autoridades de datos.</p></header>
-  <a class="preview" href="../12-revision-visual/svg/D28.svg" aria-label="Abrir D28 a tamaño completo"><img src="../12-revision-visual/svg/D28.svg" alt="D28 · Propiedad de datos" loading="lazy"></a>
-  <footer><span>F02-T01</span><a href="../12-revision-visual/svg/D28.svg">SVG / ampliar</a><a href="../12-revision-visual/diagramas.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+  <header><span class="id">D28 · V3.1</span><span class="badge ok">Reconstruido V3.1 · matriz</span><h3>Propiedad de datos</h3><p>Módulos Jovy y autoridades de datos.</p></header>
+  <a class="preview" href="diagramas/datos/D28.svg" aria-label="Abrir D28 a tamaño completo"><img src="diagramas/datos/D28.svg" alt="D28 · Propiedad de datos" loading="lazy"></a>
+  <footer><span>F02-T01</span><a href="diagramas/datos/D28.svg">SVG / ampliar</a><a href="fuentes/referencia.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
 </article></div></section>
 <section class="chapter" id="seguridad"><div class="section-head"><p class="eyebrow">Colección vigente / Seguridad</p><h2>Seguridad</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D09">
   <header><span class="id">D09</span><span class="badge ok">AS-IS · decisión</span><h3>Autorización Admin</h3><p>Sesión, política, recurso y bandeja; el menú no autoriza.</p></header>
@@ -86,57 +86,101 @@
   <a class="preview" href="diagramas/planificacion/D26.svg" aria-label="Abrir D26 a tamaño completo"><img src="diagramas/planificacion/D26.svg" alt="D26 · Fases y gates" loading="lazy"></a>
   <footer><span>F01-T02</span><a href="diagramas/planificacion/D26.svg">SVG / ampliar</a><a href="fuentes/planificacion.cjs">Fuente</a><a href="../01-gestion/FASES-Y-TAREAS.md">Documento</a></footer>
 </article><article class="card diagram" id="D25">
-  <header><span class="id">D25</span><span class="badge ok">Referencia conservada</span><h3>Gantt relativo</h3><p>Ventana relativa; no es calendario comprometido.</p></header>
-  <a class="preview" href="../03-arquitectura/svg/diagramas-renderizados-25.svg" aria-label="Abrir D25 a tamaño completo"><img src="../03-arquitectura/svg/diagramas-renderizados-25.svg" alt="D25 · Gantt relativo" loading="lazy"></a>
-  <footer><span>F01-T02</span><a href="../03-arquitectura/svg/diagramas-renderizados-25.svg">SVG / ampliar</a><a href="../03-arquitectura/DIAGRAMAS.md">Fuente</a><a href="../01-gestion/CRONOGRAMA.md">Documento</a></footer>
+  <header><span class="id">D25 · V3.1</span><span class="badge ok">Reconstruido V3.1 · referencia</span><h3>Gantt relativo</h3><p>Ventana relativa; no es calendario comprometido.</p></header>
+  <a class="preview" href="diagramas/planificacion/D25.svg" aria-label="Abrir D25 a tamaño completo"><img src="diagramas/planificacion/D25.svg" alt="D25 · Gantt relativo" loading="lazy"></a>
+  <footer><span>F01-T02</span><a href="diagramas/planificacion/D25.svg">SVG / ampliar</a><a href="fuentes/referencia.cjs">Fuente</a><a href="../01-gestion/CRONOGRAMA.md">Documento</a></footer>
 </article></div></section>
-<section class="chapter" id="storefront"><div class="section-head"><p class="eyebrow">Colección vigente / Storefront</p><h2>Storefront</h2><p>Representaciones estructurales V2; no son alta fidelidad ni evidencia de implementación.</p></div><div class="grid"><article class="card ux" id="UX01">
-  <header><span class="id">UX01 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Portada corporativa</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX01.html" aria-label="Abrir ficha UX01"><img src="mockups/UX01.png" alt="UX01 · Portada corporativa" loading="lazy"></a>
-  <footer><span>Storefront · F05-T01</span><a href="../12-revision-visual/fichas/UX01.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+<section class="chapter" id="storefront"><div class="section-head"><p class="eyebrow">Colección vigente / Storefront</p><h2>Storefront</h2><p>Wireflows V3.1 con pantallas independientes; las capturas reales mandan.</p></div><div class="grid"><article class="card ux" id="UX01">
+  <header><span class="id">UX01 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Portada corporativa</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX01.html" aria-label="Abrir lámina UX01"><img src="mockups/UX01.png" alt="UX01 · Portada corporativa" loading="lazy"></a>
+  <footer><span>Storefront · F05-T01</span><a href="mockups/UX01.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX02">
-  <header><span class="id">UX02 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Catálogo y ficha</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX02.html" aria-label="Abrir ficha UX02"><img src="mockups/UX02.png" alt="UX02 · Catálogo y ficha" loading="lazy"></a>
-  <footer><span>Storefront · F06-T01</span><a href="../12-revision-visual/fichas/UX02.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX02 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Catálogo y ficha</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX02.html" aria-label="Abrir lámina UX02"><img src="mockups/UX02.png" alt="UX02 · Catálogo y ficha" loading="lazy"></a>
+  <footer><span>Storefront · F06-T01</span><a href="mockups/UX02.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX03">
-  <header><span class="id">UX03 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Carrito y estado vacío</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX03.html" aria-label="Abrir ficha UX03"><img src="mockups/UX03.png" alt="UX03 · Carrito y estado vacío" loading="lazy"></a>
-  <footer><span>Storefront · F07-T01</span><a href="../12-revision-visual/fichas/UX03.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX03 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Carrito: página, lateral y vacío</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX03.html" aria-label="Abrir lámina UX03"><img src="mockups/UX03.png" alt="UX03 · Carrito: página, lateral y vacío" loading="lazy"></a>
+  <footer><span>Storefront · F07-T01</span><a href="mockups/UX03.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX04">
-  <header><span class="id">UX04 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Checkout invitado</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX04.html" aria-label="Abrir ficha UX04"><img src="mockups/UX04.png" alt="UX04 · Checkout invitado" loading="lazy"></a>
-  <footer><span>Storefront · F07-T01</span><a href="../12-revision-visual/fichas/UX04.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX04 · V3.1</span><span class="badge ok">Captura real</span><h3>Checkout invitado</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX04.html" aria-label="Abrir lámina UX04"><img src="mockups/UX04.png" alt="UX04 · Checkout invitado" loading="lazy"></a>
+  <footer><span>Storefront · F07-T01</span><a href="mockups/UX04.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX05">
-  <header><span class="id">UX05 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Cuenta y posventa</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX05.html" aria-label="Abrir ficha UX05"><img src="mockups/UX05.png" alt="UX05 · Cuenta y posventa" loading="lazy"></a>
-  <footer><span>Storefront · F07-T02</span><a href="../12-revision-visual/fichas/UX05.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX05 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Cuenta y posventa</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX05.html" aria-label="Abrir lámina UX05"><img src="mockups/UX05.png" alt="UX05 · Cuenta y posventa" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="mockups/UX05.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX08">
-  <header><span class="id">UX08 · V2</span><span class="badge warn">TO-BE · wireframe</span><h3>Recuperación TO-BE</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX08.html" aria-label="Abrir ficha UX08"><img src="mockups/UX08.png" alt="UX08 · Recuperación TO-BE" loading="lazy"></a>
-  <footer><span>Storefront · F07-T02</span><a href="../12-revision-visual/fichas/UX08.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX08 · V3.1</span><span class="badge warn">Wireflow TO-BE</span><h3>Recuperación TO-BE</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX08.html" aria-label="Abrir lámina UX08"><img src="mockups/UX08.png" alt="UX08 · Recuperación TO-BE" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="mockups/UX08.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX09">
-  <header><span class="id">UX09 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Pedido confirmado</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX09.html" aria-label="Abrir ficha UX09"><img src="mockups/UX09.png" alt="UX09 · Pedido confirmado" loading="lazy"></a>
-  <footer><span>Storefront · F07-T01</span><a href="../12-revision-visual/fichas/UX09.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX09 · V3.1</span><span class="badge ok">Captura real + wireflow</span><h3>Pedido confirmado</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX09.html" aria-label="Abrir lámina UX09"><img src="mockups/UX09.png" alt="UX09 · Pedido confirmado" loading="lazy"></a>
+  <footer><span>Storefront · F07-T01</span><a href="mockups/UX09.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX10">
-  <header><span class="id">UX10 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Acceso y registro</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX10.html" aria-label="Abrir ficha UX10"><img src="mockups/UX10.png" alt="UX10 · Acceso y registro" loading="lazy"></a>
-  <footer><span>Storefront · F07-T02</span><a href="../12-revision-visual/fichas/UX10.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX10 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Acceso y registro</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX10.html" aria-label="Abrir lámina UX10"><img src="mockups/UX10.png" alt="UX10 · Acceso y registro" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="mockups/UX10.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article></div></section>
-<section class="chapter" id="medusa-admin"><div class="section-head"><p class="eyebrow">Colección vigente / Medusa Admin</p><h2>Medusa Admin</h2><p>Representaciones estructurales V2; no son alta fidelidad ni evidencia de implementación.</p></div><div class="grid"><article class="card ux" id="UX06">
-  <header><span class="id">UX06 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Producto y editorial</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX06.html" aria-label="Abrir ficha UX06"><img src="mockups/UX06.png" alt="UX06 · Producto y editorial" loading="lazy"></a>
-  <footer><span>Medusa Admin · F03-T01</span><a href="../12-revision-visual/fichas/UX06.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+<section class="chapter" id="medusa-admin"><div class="section-head"><p class="eyebrow">Colección vigente / Medusa Admin</p><h2>Medusa Admin</h2><p>Wireflows V3.1 con pantallas independientes; las capturas reales mandan.</p></div><div class="grid"><article class="card ux" id="UX06">
+  <header><span class="id">UX06 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Producto y editorial</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX06.html" aria-label="Abrir lámina UX06"><img src="mockups/UX06.png" alt="UX06 · Producto y editorial" loading="lazy"></a>
+  <footer><span>Medusa Admin · F03-T01</span><a href="mockups/UX06.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article><article class="card ux" id="UX07">
-  <header><span class="id">UX07 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Visual Manager</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
-  <a class="preview" href="../12-revision-visual/fichas/UX07.html" aria-label="Abrir ficha UX07"><img src="mockups/UX07.png" alt="UX07 · Visual Manager" loading="lazy"></a>
-  <footer><span>Medusa Admin · F06-T02</span><a href="../12-revision-visual/fichas/UX07.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+  <header><span class="id">UX07 · V3.1</span><span class="badge ok">Captura real</span><h3>Visual Manager</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX07.html" aria-label="Abrir lámina UX07"><img src="mockups/UX07.png" alt="UX07 · Visual Manager" loading="lazy"></a>
+  <footer><span>Medusa Admin · F06-T02</span><a href="mockups/UX07.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article></div></section>
-<section class="chapter" id="bloqueos"><div class="section-head"><p class="eyebrow">Límites de la colección</p><h2>Bloqueos y material no promovido</h2><p>Estos recursos se conservan para trazabilidad, no como evidencia de una capacidad aprobada.</p></div><div class="notes">
+<section class="chapter" id="evidencias"><div class="section-head"><p class="eyebrow">Colección vigente / Evidencias</p><h2>Evidencias</h2><p>Capturas reales conservadas; los mockups no sustituyen la ejecución.</p></div><div class="grid"><article class="card evidence" id="EV-014-0">
+  <header><span class="id">EV-014 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Dashboard autenticado</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/admin-dashboard.png"><img src="../12-revision-visual/capturas/admin-dashboard.png" alt="EV-014 · Dashboard autenticado" loading="lazy"></a>
+  <footer><span>F03-T01 · RF-001</span><a href="../12-revision-visual/capturas/admin-dashboard.png">PNG original</a><a href="../12-revision-visual/fichas/EV-014.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-015-1">
+  <header><span class="id">EV-015 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Configuración y persistencia</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/admin-visual.png"><img src="../12-revision-visual/capturas/admin-visual.png" alt="EV-015 · Configuración y persistencia" loading="lazy"></a>
+  <footer><span>F06-T02 · RF-004</span><a href="../12-revision-visual/capturas/admin-visual.png">PNG original</a><a href="../12-revision-visual/fichas/EV-015.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-015-2">
+  <header><span class="id">EV-015 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Medio cargado</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/admin-medio-cargado.png"><img src="../12-revision-visual/capturas/admin-medio-cargado.png" alt="EV-015 · Medio cargado" loading="lazy"></a>
+  <footer><span>F06-T02 · RF-004</span><a href="../12-revision-visual/capturas/admin-medio-cargado.png">PNG original</a><a href="../12-revision-visual/fichas/EV-015.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-015-3">
+  <header><span class="id">EV-015 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Swap persistido</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/admin-swap-persistido.png"><img src="../12-revision-visual/capturas/admin-swap-persistido.png" alt="EV-015 · Swap persistido" loading="lazy"></a>
+  <footer><span>F06-T02 · RF-004</span><a href="../12-revision-visual/capturas/admin-swap-persistido.png">PNG original</a><a href="../12-revision-visual/fichas/EV-015.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-016-4">
+  <header><span class="id">EV-016 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Rings reposo</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/layered-reposo.png"><img src="../12-revision-visual/capturas/layered-reposo.png" alt="EV-016 · Rings reposo" loading="lazy"></a>
+  <footer><span>F06-T02 · RF-004</span><a href="../12-revision-visual/capturas/layered-reposo.png">PNG original</a><a href="../12-revision-visual/fichas/EV-016.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-016-5">
+  <header><span class="id">EV-016 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Rings hover</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/layered-hover.png"><img src="../12-revision-visual/capturas/layered-hover.png" alt="EV-016 · Rings hover" loading="lazy"></a>
+  <footer><span>F06-T02 · RF-004</span><a href="../12-revision-visual/capturas/layered-hover.png">PNG original</a><a href="../12-revision-visual/fichas/EV-016.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-016-6">
+  <header><span class="id">EV-016 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Rings móvil</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/rings-390-reposo.png"><img src="../12-revision-visual/capturas/rings-390-reposo.png" alt="EV-016 · Rings móvil" loading="lazy"></a>
+  <footer><span>F06-T02 · RF-004</span><a href="../12-revision-visual/capturas/rings-390-reposo.png">PNG original</a><a href="../12-revision-visual/fichas/EV-016.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-017-7">
+  <header><span class="id">EV-017 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Checkout datos</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/checkout-datos.png"><img src="../12-revision-visual/capturas/checkout-datos.png" alt="EV-017 · Checkout datos" loading="lazy"></a>
+  <footer><span>F07-T01 · RF-006</span><a href="../12-revision-visual/capturas/checkout-datos.png">PNG original</a><a href="../12-revision-visual/fichas/EV-017.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-017-8">
+  <header><span class="id">EV-017 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Checkout envío</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/checkout-envio.png"><img src="../12-revision-visual/capturas/checkout-envio.png" alt="EV-017 · Checkout envío" loading="lazy"></a>
+  <footer><span>F07-T01 · RF-006</span><a href="../12-revision-visual/capturas/checkout-envio.png">PNG original</a><a href="../12-revision-visual/fichas/EV-017.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-017-9">
+  <header><span class="id">EV-017 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Checkout pago</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/checkout-pago.png"><img src="../12-revision-visual/capturas/checkout-pago.png" alt="EV-017 · Checkout pago" loading="lazy"></a>
+  <footer><span>F07-T01 · RF-006</span><a href="../12-revision-visual/capturas/checkout-pago.png">PNG original</a><a href="../12-revision-visual/fichas/EV-017.html">Lámina anotada</a></footer>
+</article><article class="card evidence" id="EV-017-10">
+  <header><span class="id">EV-017 · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>Pedido LAB</h3><p>Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.</p></header>
+  <a class="preview" href="../12-revision-visual/capturas/checkout-confirmacion.png"><img src="../12-revision-visual/capturas/checkout-confirmacion.png" alt="EV-017 · Pedido LAB" loading="lazy"></a>
+  <footer><span>F07-T01 · RF-006</span><a href="../12-revision-visual/capturas/checkout-confirmacion.png">PNG original</a><a href="../12-revision-visual/fichas/EV-017.html">Lámina anotada</a></footer>
+</article></div></section><section class="chapter" id="bloqueos"><div class="section-head"><p class="eyebrow">Límites de la colección</p><h2>Bloqueos y material no promovido</h2><p>Estos recursos se conservan para trazabilidad, no como evidencia de una capacidad aprobada.</p></div><div class="notes">
 <p><b>D23 logística y D24 fiscal:</b> dependen de proveedor y contrato; permanecen como propuesta histórica.</p>
 <p><b>D30 y D31:</b> D30 es redundante con D19; D31 queda sustituido por D32/D33 y la distinción de entornos.</p>
 <p><b>Admin sin captura actual:</b> inventario, hero, eventos, galería, contactos, roles y preparación de pedidos.</p>
 <p><b>Visual Manager pendiente:</b> swap/zoom/none en storefront, herencia persistida, fallback por overlay y movimiento reducido medido.</p>
 <p><b>Release:</b> 11/14 en dos laboratorios; 504 post-orden sin causa demostrada. El dictamen sigue siendo NO-GO.</p>
-</div></section><footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base visual 24a3565 · commit documental ede989a</span></footer></main>
+</div></section><footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base visual 24a3565 · V3.1 · commit documental e9573e5</span></footer></main>
 </body></html>

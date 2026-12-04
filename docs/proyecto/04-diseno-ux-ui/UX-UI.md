@@ -1,8 +1,8 @@
 # Sistema de diseño, pantallas y evidencia visual
 
-La [galería vigente V3](../13-refinamiento-v3/galeria.html#storefront) reúne las representaciones y la evidencia. Las 10 láminas V2 se conservan como **wireframes/referencias estructurales**, no alta fidelidad; la evidencia ejecutada manda.
+La [galería vigente V3.1](../13-refinamiento-v3/galeria.html#storefront) reúne 10 **wireflows V3.1** con pantallas independientes y anotaciones numeradas. UX04, UX07 y UX09 usan capturas reales; el resto son wireframes de estructura. La evidencia ejecutada manda.
 
-**Versión:** 1.1 · **Fecha:** 2026-12-03 · **Estado:** inventario y representaciones para revisión
+**Versión:** 1.2 · **Fecha:** 2026-12-04 · **Estado:** inventario y representaciones para revisión
 **Alcance:** storefront, Admin y Product Card Visual Manager.
 **Referencias:** [wireframes y mockups](mockups.html), [capturas inventariadas](../10-evidencias/INDICE-EVIDENCIAS.md), [guía visual histórica](../../74-PRODUCT-CARD-VISUAL-MANAGER.md).
 **Limitaciones:** los bocetos condensan páginas y estados; no certifican paridad de píxel ni funcionamiento.

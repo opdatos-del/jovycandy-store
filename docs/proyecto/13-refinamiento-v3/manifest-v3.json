@@ -1,8 +1,8 @@
 {
-  "version": "3.0",
+  "version": "3.1",
   "fecha": "2026-12-04",
   "baseVisual": "24a35656478993bb759001cf196ddfa5c93f4d83",
-  "commitDocumental": "ede989a5ef16374c6d93173980ea8b6363e5c8fa",
+  "commitDocumental": "e9573e58965377ae5d262fdba3c693c245a21145",
   "seleccion": "vigente",
   "diagramas": [
     {
@@ -15,7 +15,7 @@
       "doc": "../03-arquitectura/ARQUITECTURA.md",
       "source": "fuentes/arquitectura.cjs",
       "note": "Store y Admin son interfaces del mismo proceso Medusa; PostgreSQL compartido.",
-      "sha256": "2967faee06ebaed2ef5887d113d53202d486d2ff8203e24bc4b48cd3a360fa74"
+      "sha256": "ead6a0c2477e7da36bbb50584b0679c665eb0011691c7dfd9b6a53ddb55ca6c9"
     },
     {
       "id": "D03",
@@ -28,7 +28,7 @@
       "doc": "../03-arquitectura/ARQUITECTURA.md",
       "source": "fuentes/arquitectura.cjs",
       "note": "Separa la petición síncrona del trabajo diferido y sus límites.",
-      "sha256": "82f6b80396a0950020eb1b91461df930d96291a671ce5f009dec4809f6385e16"
+      "sha256": "52fad429bf5106aab9f7c39b51c0c6b8e0a8cb6e4452bddba8e025a42b9c5ee4"
     },
     {
       "id": "D05",
@@ -40,7 +40,7 @@
       "doc": "../03-arquitectura/ARQUITECTURA.md",
       "source": "fuentes/storefront.cjs",
       "note": "Páginas, BFF, adaptadores y cookies; sin acceso directo a PostgreSQL.",
-      "sha256": "80ab6f17b772f4c867ca3de972e56266c5afa492f54de3dafc83316f2d8d8325"
+      "sha256": "83a94ce7afcef674d138159537c7ba1e8032b9396c36e5375b73e9bb578b23b8"
     },
     {
       "id": "D09",
@@ -52,7 +52,7 @@
       "doc": "../06-seguridad/SEGURIDAD.md",
       "source": "fuentes/seguridad.cjs",
       "note": "Sesión, política, recurso y bandeja; el menú no autoriza.",
-      "sha256": "1753c3d9483c3a83be27e1955de2ef7ed0348597a4b43d1c2cadc666df9e842d"
+      "sha256": "9dc3ec8e319a7b27cff92215df8b6916ff0fa23ac122938f28c640b7b2acd709"
     },
     {
       "id": "D12",
@@ -64,7 +64,7 @@
       "doc": "../06-seguridad/SEGURIDAD.md",
       "source": "fuentes/seguridad-v3.cjs",
       "note": "Internet, BFF, Medusa y datos; controles que deben revalidarse en proxy.",
-      "sha256": "8c1d1cb75090c20ab77c95b9d49619c4e85260b59994626b3a3f8d7f7f55474b"
+      "sha256": "b0e20a6017d6a543938c61ac6334f5cfb308a7b8c28b7e2c0e72812f0dbadde5"
     },
     {
       "id": "D07",
@@ -76,7 +76,7 @@
       "doc": "../03-arquitectura/ARQUITECTURA.md",
       "source": "fuentes/datos.cjs",
       "note": "FK física de ítem-lista, Module Links y referencias por ID.",
-      "sha256": "6eae725b2a1ed93d6a6a2c3b22108fc16ce719a3d42a497479a8a91fc0b240a6"
+      "sha256": "22ca3f0a4e164b8a6743bc4c000b7aaec80c4227422cafcfdf36a1eab380150c"
     },
     {
       "id": "D29",
@@ -88,7 +88,7 @@
       "doc": "../03-arquitectura/ARQUITECTURA.md",
       "source": "fuentes/datos.cjs",
       "note": "Familia, ficha editorial, producto nativo y File Module.",
-      "sha256": "275a41ac27eed945805676634f779f7fcc71e4d419419109ddbc1ec1043c73e6"
+      "sha256": "ddc7f40565b1185ab0fa156724bef7835b63396e1c4c0e44ed5586c35480af18"
     },
     {
       "id": "D10",
@@ -100,7 +100,7 @@
       "doc": "../07-infraestructura-devops/INFRAESTRUCTURA.md",
       "source": "fuentes/infraestructura.cjs",
       "note": "Dev, LAB, Docker local, CI, staging y producción con distinto nivel de prueba.",
-      "sha256": "bbfa2ae4804b6d5ac9e4ca5e146d4db5f363332ed9fdaacf3241b58709988e07"
+      "sha256": "9dc2f3f9f932154cdfcc933dddb070a2beb46dcef91b417844af0f6d5eb91115"
     },
     {
       "id": "D11",
@@ -112,7 +112,7 @@
       "doc": "../08-pruebas-calidad/RESULTADOS.md",
       "source": "fuentes/infraestructura.cjs",
       "note": "Cinco jobs, build→static, gates humanos, staging manual en main.",
-      "sha256": "b4b5e68557fe90f43e1b0a11ec60d8d2b4370c8a0fc4e58c99e394a7cea5313f"
+      "sha256": "9a6700b639bdf57944eaf3b20a721b4b487440d733c4ddf218c4043b1a3d588e"
     },
     {
       "id": "D32",
@@ -124,7 +124,7 @@
       "doc": "../07-infraestructura-devops/INFRAESTRUCTURA.md",
       "source": "fuentes/infraestructura-local.cjs",
       "note": "Compose raíz, loopback, worker shared, salud y one-shot; no es staging.",
-      "sha256": "6c0ae64b6950baf99f759f22f1e7eed0985b77bdd1b0750687a030a7b3eebbc6"
+      "sha256": "ec9657210b582a80fa118a2401ff279867e85ba53bcc735579c6aa0ec5bdb679"
     },
     {
       "id": "D33",
@@ -136,7 +136,7 @@
       "doc": "../07-infraestructura-devops/INFRAESTRUCTURA.md",
       "source": "fuentes/infraestructura-local.cjs",
       "note": "Caddy, rutas /api/medusa, TLS interno, Redis y GHCR; sin deploy remoto.",
-      "sha256": "53d880662e1f0af34651eb91ab235fd08d7796be063501fbd8fd9d36ac3c9880"
+      "sha256": "6d5ba45984425618f2689433f2b5387ffbb2384a05a1ddad3d02d2a34b9e5223"
     },
     {
       "id": "D16",
@@ -148,7 +148,7 @@
       "doc": "../04-diseno-ux-ui/UX-UI.md",
       "source": "fuentes/procesos.cjs",
       "note": "Admin, metadata, File Module, Store API, resolver y tarjeta.",
-      "sha256": "92e5bf60e267a761801e1c8c5833fcc0848cf2bf9e9839e0c43e15d1fb526613"
+      "sha256": "11e6f6c0cbe8d87c7be660727a10547ac56d8310db796590ecdf72c48ee02f54"
     },
     {
       "id": "D16A",
@@ -160,7 +160,7 @@
       "doc": "../04-diseno-ux-ui/UX-UI.md",
       "source": "fuentes/procesos.cjs",
       "note": "Cuatro modos, fallback de resolución y fallback de carga distintos.",
-      "sha256": "fb3917141b86da81c69c4a8071a4298b01e80966bb434a2470745c29a524759a"
+      "sha256": "af62267e412d719402e605008b14d23fcce333fbad11595d3ee4023d6105d167"
     },
     {
       "id": "D17",
@@ -172,7 +172,7 @@
       "doc": "../05-documentacion-funcional/FUNCIONAL.md",
       "source": "fuentes/procesos-compras.cjs",
       "note": "Producto, carrito, dirección, envío, pago, completion y duplicados.",
-      "sha256": "5e0d974117ed0403ad660b03319c8fdeeb0f750f0d065695a87ef30ef99ac1ea"
+      "sha256": "ad603f0a0c24e72a5ead1e41c54b4dcf5430bcec14b6a6672ef38e4dd0275b8a"
     },
     {
       "id": "D19",
@@ -184,7 +184,7 @@
       "doc": "../08-pruebas-calidad/RESULTADOS.md",
       "source": "fuentes/procesos.cjs",
       "note": "Secuencia observada y panel de hechos/faltantes/cierre; sin causa demostrada.",
-      "sha256": "4895f5435f162d8b4f33ff5a2c67837256e34192ddf681eaf8e086910eb81f45"
+      "sha256": "fb22d91294cae4568b35d3f0586193375abfd29b32064c5e9dd524d55475f46e"
     },
     {
       "id": "D22",
@@ -196,7 +196,7 @@
       "doc": "../../97-MATRIZ-STRIPE-CHECKOUT-CUENTA.md",
       "source": "fuentes/procesos.cjs",
       "note": "Autorización, rechazo, 3DS, incierto, duplicado y conciliación.",
-      "sha256": "837bbaeea6488eb82f7c440283ec01b33ec447acecfa705b687ad4d7e2aab1c6"
+      "sha256": "0b1b0f8757bf3082523a2e1b5f9a55e11088274a39b497774283c7f1be88d311"
     },
     {
       "id": "D26",
@@ -208,55 +208,59 @@
       "doc": "../01-gestion/FASES-Y-TAREAS.md",
       "source": "fuentes/planificacion.cjs",
       "note": "Dependencias de alto nivel; no inventa fechas ni capacidad.",
-      "sha256": "156ade1d8cf01aba6bce807e0ecbda4d5ad4fcd50a89365f4429c6369fd9a6f5"
+      "sha256": "29ed490c047fce7a7e6d1ec7966c33ee4fc1fa0f443ed993935f672489ee832e"
     },
     {
       "id": "D14",
       "n": "Publicación CMS",
       "group": "Procesos",
-      "file": "../12-revision-visual/svg/D14.svg",
-      "state": "V2 conservado · secuencia",
+      "file": "diagramas/procesos/D14.svg",
+      "state": "Reconstruido V3.1 · secuencia alt",
+      "version": "V3.1",
       "task": "F03-T01",
       "doc": "../05-documentacion-funcional/FUNCIONAL.md",
-      "source": "../12-revision-visual/diagramas.cjs",
-      "note": "Secuencia de publicación y revalidación condicionada.",
-      "sha256": "e55f165d082740debe99d1d09e288a7aa13b33fb5dd0a055bc875c3a3179b287"
+      "source": "fuentes/referencia.cjs",
+      "note": "Ramas alternativas de publicación autorizada y rechazo.",
+      "sha256": "313d3bb640c1ff13b851473cdbfc483ce8e2f3e1aa144ed9d839930646e2679a"
     },
     {
       "id": "D27",
       "n": "Evolución histórica",
       "group": "Arquitectura",
-      "file": "../12-revision-visual/svg/D27.svg",
-      "state": "V2 conservado · histórico",
+      "file": "diagramas/arquitectura/D27.svg",
+      "state": "Reconstruido V3.1 · histórico",
+      "version": "V3.1",
       "task": "F01-T01",
       "doc": "../11-seguimiento/AUDITORIA.md",
-      "source": "../12-revision-visual/diagramas.cjs",
+      "source": "fuentes/referencia.cjs",
       "note": "Referencias históricas sin dependencia de runtime.",
-      "sha256": "1984a55608b53eba6ccb042a81bc8030b89ee8567fd3b13557a183c473fc4b30"
+      "sha256": "72a9b12376e136feeaad7608d85596d425d57967fd1faf9e85af87c1e9da5ecd"
     },
     {
       "id": "D28",
       "n": "Propiedad de datos",
       "group": "Datos",
-      "file": "../12-revision-visual/svg/D28.svg",
-      "state": "V2 conservado · matriz",
+      "file": "diagramas/datos/D28.svg",
+      "state": "Reconstruido V3.1 · matriz",
+      "version": "V3.1",
       "task": "F02-T01",
       "doc": "../03-arquitectura/ARQUITECTURA.md",
-      "source": "../12-revision-visual/diagramas.cjs",
+      "source": "fuentes/referencia.cjs",
       "note": "Módulos Jovy y autoridades de datos.",
-      "sha256": "1af8474e799ec7a0f7b6a232ea238957dcaca8de3df741800de4b01e169762c9"
+      "sha256": "ffa7a08b803fc33a49ae8347e080dc6564044f6487140f1d8954e72aace02393"
     },
     {
       "id": "D25",
       "n": "Gantt relativo",
       "group": "Planificación",
-      "file": "../03-arquitectura/svg/diagramas-renderizados-25.svg",
-      "state": "Referencia conservada",
+      "file": "diagramas/planificacion/D25.svg",
+      "state": "Reconstruido V3.1 · referencia",
+      "version": "V3.1",
       "task": "F01-T02",
       "doc": "../01-gestion/CRONOGRAMA.md",
-      "source": "../03-arquitectura/DIAGRAMAS.md",
+      "source": "fuentes/referencia.cjs",
       "note": "Ventana relativa; no es calendario comprometido.",
-      "sha256": "268d3a5386889dd0a88abe81666e891255a55fe99deecb8da32d94520c86a5c3"
+      "sha256": "7cdcbd18d0f0fbb1a682d5c5d5593b53a0f458f9eb18277c7e533ad2309de2b9"
     }
   ],
   "ux": [
@@ -265,120 +269,130 @@
       "n": "Portada corporativa",
       "group": "Storefront",
       "task": "F05-T01",
+      "kind": "Wireflow AS-IS",
       "image": "mockups/UX01.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX01.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "85cd3f8668eee832801624cc77d4d1b203d4bdb4cda28a81df871eb64beecd77"
+      "source": "mockups/UX01.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "44155ea44ddbde1ffa7b2f521dd0a2f678455f4a238ea3b417ae4a55172d3f01"
     },
     {
       "id": "UX02",
       "n": "Catálogo y ficha",
       "group": "Storefront",
       "task": "F06-T01",
+      "kind": "Wireflow AS-IS",
       "image": "mockups/UX02.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX02.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "07e5584a1402bce5ad1def84382d93b1e6e0f3850f1938c2ff4e8a8e5fd88e42"
+      "source": "mockups/UX02.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "b9883ad2309b61eb9392f8ccf44347a4980f6b99ce3de6cf2cce0c085a747b29"
     },
     {
       "id": "UX03",
-      "n": "Carrito y estado vacío",
+      "n": "Carrito: página, lateral y vacío",
       "group": "Storefront",
       "task": "F07-T01",
+      "kind": "Wireflow AS-IS",
       "image": "mockups/UX03.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX03.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "19b84f39a329a30404f3deba02163ff62776ed9c740bf583a91ed6fd1f2d3e1f"
+      "source": "mockups/UX03.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "42cd348f129484f06f0af42c82021a8175101b8dbdb9393027c3f8b73e7aa91c"
     },
     {
       "id": "UX04",
       "n": "Checkout invitado",
       "group": "Storefront",
       "task": "F07-T01",
+      "kind": "Captura real",
       "image": "mockups/UX04.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX04.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "5da5dbd45efcca08decec0048504b07ddbdf1b1e5f72b53dc45c9bfa6f6b7d26"
+      "source": "mockups/UX04.html",
+      "state": "Captura real",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "6f4eefcd33b47783269c3521dba8e4939694bb05bc75993d4cb629f8b66fdcc3"
     },
     {
       "id": "UX05",
       "n": "Cuenta y posventa",
       "group": "Storefront",
       "task": "F07-T02",
+      "kind": "Wireflow AS-IS",
       "image": "mockups/UX05.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX05.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "461f82989fb26940ee995b8d6fdfed02955118cc0bbf2efda1c59790f4f71951"
+      "source": "mockups/UX05.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "cad57045fa84b3d8e87a575c4c0913d71d21d44cd18b4c3abaa1ecf48c15638f"
     },
     {
       "id": "UX08",
       "n": "Recuperación TO-BE",
       "group": "Storefront",
       "task": "F07-T02",
+      "kind": "Wireflow TO-BE",
       "image": "mockups/UX08.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX08.html",
-      "state": "TO-BE · wireframe",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "9143fab322edce05d3ed619566da09e7c6090f2b7dc5c577d847d402e40a5eda"
+      "source": "mockups/UX08.html",
+      "state": "Wireflow TO-BE",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "90aed06398e0924ee406358fa8c98bd99951b683e564f22ddb4996cfcfb3ff08"
     },
     {
       "id": "UX09",
       "n": "Pedido confirmado",
       "group": "Storefront",
       "task": "F07-T01",
+      "kind": "Captura real + wireflow",
       "image": "mockups/UX09.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX09.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "bd21e7455795c0891c9bb894b7c93a76cc3b688e5f82440bd0ef7689b29e7871"
+      "source": "mockups/UX09.html",
+      "state": "Captura real + wireflow",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "9fc4a3df21275424d01550ec9281ac363050699d4c4da4ad4ade081eee79a774"
     },
     {
       "id": "UX10",
       "n": "Acceso y registro",
       "group": "Storefront",
       "task": "F07-T02",
+      "kind": "Wireflow AS-IS",
       "image": "mockups/UX10.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX10.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "2a938a4dcded655b309e20015563accf0dee60fc8036f621ca5cae7a24adc3f2"
+      "source": "mockups/UX10.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "53c883c3c3aa05b317b9fd6c2a1c9ef2d86e9e9ffa92106585433d05faebaa89"
     },
     {
       "id": "UX06",
       "n": "Producto y editorial",
       "group": "Medusa Admin",
       "task": "F03-T01",
+      "kind": "Wireflow AS-IS",
       "image": "mockups/UX06.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX06.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "d11959d2962236c2e0c86c1c5221437a2d6659e21d7bcc48572f1f79b833394b"
+      "source": "mockups/UX06.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "9a3ab6f1095c73556e6e5481016cbe839bf7b5ffe5ca130dd92a6ff622f67870"
     },
     {
       "id": "UX07",
       "n": "Visual Manager",
       "group": "Medusa Admin",
       "task": "F06-T02",
+      "kind": "Captura real",
       "image": "mockups/UX07.png",
       "doc": "../04-diseno-ux-ui/UX-UI.md",
-      "source": "../12-revision-visual/fichas/UX07.html",
-      "state": "Wireframe AS-IS · referencia",
-      "note": "Representación estructural; no es captura de implementación. La evidencia ejecutada manda.",
-      "sha256": "be65246fe3068dcd4f7d2b191355eabde17c2be2691448e931dee38a6e6c26d3"
+      "source": "mockups/UX07.html",
+      "state": "Captura real",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "0618bc9da870e6a0827b0e15654192a246da415498560ed5df58f1ba6b9df09a"
     }
   ],
   "evidencias": [
@@ -388,6 +402,7 @@
       "file": "../12-revision-visual/capturas/admin-dashboard.png",
       "task": "F03-T01",
       "req": "RF-001",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-014.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "6b6e932aa0615e5d73968706b92088904e44ab9b8a51fb7d92aba2df08dc2665"
@@ -398,6 +413,7 @@
       "file": "../12-revision-visual/capturas/admin-visual.png",
       "task": "F06-T02",
       "req": "RF-004",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-015.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "49ec68f9778e270ecb684bca715ac0a2bb93afecd6249741beab1dd5addbf31d"
@@ -408,6 +424,7 @@
       "file": "../12-revision-visual/capturas/admin-medio-cargado.png",
       "task": "F06-T02",
       "req": "RF-004",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-015.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "1ed79ca1bd24143bf32dcc929ac0c0a0dc206a2c911993ea4f4ec2384a776279"
@@ -418,6 +435,7 @@
       "file": "../12-revision-visual/capturas/admin-swap-persistido.png",
       "task": "F06-T02",
       "req": "RF-004",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-015.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "b92ff5072b3fe2b2a3058d9c3f77883304dacad838ec49ef847638716ceebe8b"
@@ -428,6 +446,7 @@
       "file": "../12-revision-visual/capturas/layered-reposo.png",
       "task": "F06-T02",
       "req": "RF-004",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-016.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "6961750a5874ef067a3f95dd8d5aa668a86864f7cea7a1f93e0f3e96d737f377"
@@ -438,6 +457,7 @@
       "file": "../12-revision-visual/capturas/layered-hover.png",
       "task": "F06-T02",
       "req": "RF-004",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-016.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "358cbaeb3abe39f6b3b1c267710c94a27bb1c975e976401143da92d28de711b8"
@@ -448,6 +468,7 @@
       "file": "../12-revision-visual/capturas/rings-390-reposo.png",
       "task": "F06-T02",
       "req": "RF-004",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-016.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "14696773206173926193733a389f900fd63b3ec37518c6b955839bf1010362b5"
@@ -458,6 +479,7 @@
       "file": "../12-revision-visual/capturas/checkout-datos.png",
       "task": "F07-T01",
       "req": "RF-006",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-017.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "8d7ce70b7c3c6e394707a22e88cb05d15c81d281df3aa7731acd202d1101857c"
@@ -468,6 +490,7 @@
       "file": "../12-revision-visual/capturas/checkout-envio.png",
       "task": "F07-T01",
       "req": "RF-006",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-017.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "e7ef03a8c3073ad9c52cd4dea125fe9ddb7941d5b4ae3bf8a97cfe25c55d79ec"
@@ -478,6 +501,7 @@
       "file": "../12-revision-visual/capturas/checkout-pago.png",
       "task": "F07-T01",
       "req": "RF-006",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-017.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "776ff52d886d940f037d6996fc007de12c8774faf03a66a7c26fb9b66519fa6b"
@@ -488,6 +512,7 @@
       "file": "../12-revision-visual/capturas/checkout-confirmacion.png",
       "task": "F07-T01",
       "req": "RF-006",
+      "group": "Evidencias",
       "doc": "../12-revision-visual/fichas/EV-017.html",
       "note": "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados.",
       "sha256": "305ad80b27100222e69fd1be521cefdc67648732dd8d12fa8561b3b8325d1634"

@@ -17,16 +17,16 @@ const diagrams = [
   { id: "D22", n: "Stripe sandbox", group: "Procesos", file: "diagramas/procesos/D22.svg", state: "TO-BE / histórico", task: "F09-T01", doc: "../../97-MATRIZ-STRIPE-CHECKOUT-CUENTA.md", source: "fuentes/procesos.cjs", note: "Autorización, rechazo, 3DS, incierto, duplicado y conciliación." },
   { id: "D26", n: "Fases y gates", group: "Planificación", file: "diagramas/planificacion/D26.svg", state: "PROPUESTA", task: "F01-T02", doc: "../01-gestion/FASES-Y-TAREAS.md", source: "fuentes/planificacion.cjs", note: "Dependencias de alto nivel; no inventa fechas ni capacidad." },
 ]
-const retained = [
-  { id: "D14", n: "Publicación CMS", group: "Procesos", file: "../12-revision-visual/svg/D14.svg", state: "V2 conservado · secuencia", task: "F03-T01", doc: "../05-documentacion-funcional/FUNCIONAL.md", source: "../12-revision-visual/diagramas.cjs", note: "Secuencia de publicación y revalidación condicionada." },
-  { id: "D27", n: "Evolución histórica", group: "Arquitectura", file: "../12-revision-visual/svg/D27.svg", state: "V2 conservado · histórico", task: "F01-T01", doc: "../11-seguimiento/AUDITORIA.md", source: "../12-revision-visual/diagramas.cjs", note: "Referencias históricas sin dependencia de runtime." },
-  { id: "D28", n: "Propiedad de datos", group: "Datos", file: "../12-revision-visual/svg/D28.svg", state: "V2 conservado · matriz", task: "F02-T01", doc: "../03-arquitectura/ARQUITECTURA.md", source: "../12-revision-visual/diagramas.cjs", note: "Módulos Jovy y autoridades de datos." },
-  { id: "D25", n: "Gantt relativo", group: "Planificación", file: "../03-arquitectura/svg/diagramas-renderizados-25.svg", state: "Referencia conservada", task: "F01-T02", doc: "../01-gestion/CRONOGRAMA.md", source: "../03-arquitectura/DIAGRAMAS.md", note: "Ventana relativa; no es calendario comprometido." },
+const legacy = [
+  { id: "D14", n: "Publicación CMS", group: "Procesos", file: "diagramas/procesos/D14.svg", state: "Reconstruido V3.1 · secuencia alt", version: "V3.1", task: "F03-T01", doc: "../05-documentacion-funcional/FUNCIONAL.md", source: "fuentes/referencia.cjs", note: "Ramas alternativas de publicación autorizada y rechazo." },
+  { id: "D27", n: "Evolución histórica", group: "Arquitectura", file: "diagramas/arquitectura/D27.svg", state: "Reconstruido V3.1 · histórico", version: "V3.1", task: "F01-T01", doc: "../11-seguimiento/AUDITORIA.md", source: "fuentes/referencia.cjs", note: "Referencias históricas sin dependencia de runtime." },
+  { id: "D28", n: "Propiedad de datos", group: "Datos", file: "diagramas/datos/D28.svg", state: "Reconstruido V3.1 · matriz", version: "V3.1", task: "F02-T01", doc: "../03-arquitectura/ARQUITECTURA.md", source: "fuentes/referencia.cjs", note: "Módulos Jovy y autoridades de datos." },
+  { id: "D25", n: "Gantt relativo", group: "Planificación", file: "diagramas/planificacion/D25.svg", state: "Reconstruido V3.1 · referencia", version: "V3.1", task: "F01-T02", doc: "../01-gestion/CRONOGRAMA.md", source: "fuentes/referencia.cjs", note: "Ventana relativa; no es calendario comprometido." },
 ]
 const ux = [
   ["UX01", "Portada corporativa", "Storefront", "F05-T01"],
   ["UX02", "Catálogo y ficha", "Storefront", "F06-T01"],
-  ["UX03", "Carrito y estado vacío", "Storefront", "F07-T01"],
+  ["UX03", "Carrito: página, lateral y vacío", "Storefront", "F07-T01"],
   ["UX04", "Checkout invitado", "Storefront", "F07-T01"],
   ["UX05", "Cuenta y posventa", "Storefront", "F07-T02"],
   ["UX08", "Recuperación TO-BE", "Storefront", "F07-T02"],
@@ -34,14 +34,17 @@ const ux = [
   ["UX10", "Acceso y registro", "Storefront", "F07-T02"],
   ["UX06", "Producto y editorial", "Medusa Admin", "F03-T01"],
   ["UX07", "Visual Manager", "Medusa Admin", "F06-T02"],
-].map(([id, n, group, task]) => ({
-  id, n, group, task,
-  image: `mockups/${id}.png`,
-  doc: group === "Storefront" ? "../04-diseno-ux-ui/UX-UI.md" : "../04-diseno-ux-ui/UX-UI.md",
-  source: "../12-revision-visual/fichas/" + id + ".html",
-  state: id === "UX08" ? "TO-BE · wireframe" : "Wireframe AS-IS · referencia",
-  note: "Representación estructural; no es captura de implementación. La evidencia ejecutada manda."
-}))
+].map(([id, n, group, task]) => {
+  const kind = id === "UX04" || id === "UX07" ? "Captura real" : id === "UX09" ? "Captura real + wireflow" : id === "UX08" ? "Wireflow TO-BE" : "Wireflow AS-IS"
+  return {
+    id, n, group, task, kind,
+    image: `mockups/${id}.png`,
+    doc: "../04-diseno-ux-ui/UX-UI.md",
+    source: `mockups/${id}.html`,
+    state: kind,
+    note: "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe."
+  }
+})
 const evidence = [
   ["EV-014", "Dashboard autenticado", "capturas/admin-dashboard.png", "F03-T01", "RF-001"],
   ["EV-015", "Configuración y persistencia", "capturas/admin-visual.png", "F06-T02", "RF-004"],
@@ -55,9 +58,10 @@ const evidence = [
   ["EV-017", "Checkout pago", "capturas/checkout-pago.png", "F07-T01", "RF-006"],
   ["EV-017", "Pedido LAB", "capturas/checkout-confirmacion.png", "F07-T01", "RF-006"],
 ].map(([id, n, file, task, req]) => ({
-  id, n, file: "../12-revision-visual/" + file, task, req,
+  id, n, file: "../12-revision-visual/" + file, task, req, group: "Evidencias",
   doc: "../12-revision-visual/fichas/" + id + ".html",
   note: "Captura real de laboratorio; datos DEMO y campos sensibles enmascarados."
 }))
 
-module.exports = { diagrams, retained, ux, evidence }
+const allDiagrams = [...diagrams, ...legacy]
+module.exports = { diagrams: allDiagrams, retained: [], ux, evidence }

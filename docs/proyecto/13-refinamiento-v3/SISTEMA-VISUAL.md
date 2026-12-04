@@ -1,10 +1,10 @@
-# Sistema visual documental V3
+# Sistema visual documental V3.1
 
-**Versión 3.0 · 4 de diciembre de 2026 · Estado:** convención vigente  
-**Alcance:** diagramas técnicos, láminas de evidencia y galería.  
-**Referencias:** [galería](galeria.html), [auditoría](AUDITORIA-V3.md), [tokens del producto](../12-revision-visual/SISTEMA-VISUAL.md).  
-**Limitaciones:** no sustituye el sistema de componentes de las aplicaciones.  
-**Historial:** v3.0 — lenguajes por tipo de diagrama y validación geométrica.
+**Versión 3.1 · 4 de diciembre de 2026 · Estado:** convención vigente
+**Alcance:** diagramas técnicos, wireflows, láminas de evidencia y galería.
+**Referencias:** [galería](galeria.html), [auditoría](AUDITORIA-V3.md), [tokens del producto](../12-revision-visual/SISTEMA-VISUAL.md).
+**Limitaciones:** no sustituye el sistema de componentes de las aplicaciones.
+**Historial:** v3.0 — lenguajes por tipo de diagrama; v3.1 — anclaje, cruces y consistencia como condiciones de rechazo.
 
 ## Lenguaje por problema
 
@@ -36,7 +36,8 @@ El color no es el único portador: cada nodo lleva etiqueta de tipo y cada arist
 - Título 31–35 px; nodo 15–17 px; texto secundario 11.5–12.5 px. Arial local; sin fuentes remotas.
 - Márgenes laterales de 48 px; separación entre nodos ≥ 24 px; agrupaciones con etiqueta y borde tenue.
 - Aristas ortogonales, etiqueta con fondo blanco y posición explícita. No se aceptan cruces sobre nodos ni texto sobre conectores.
-- Nodo con tag, título, máximo 7 líneas efectivas y alto suficiente. El validador comprueba el texto real, no una estimación de caracteres.
+- Nodo con tag, título, máximo 7 líneas efectivas y alto suficiente. El validador comprueba el texto real, no una estimación de caracteres. La advertencia heurística por longitud se retiró: ahora un texto sin margen inferior es un fallo medido con `getBBox()`.
+- Las coordenadas se transforman con `getScreenCTM()` inverso; no se aceptan cajas locales sin transformar. Los conectores declaran origen y destino y deben tocar el borde del nodo o del grupo.
 
 ## Estados y capas
 
@@ -51,7 +52,7 @@ El color no es el único portador: cada nodo lleva etiqueta de tipo y cada arist
 1. Cada figura responde una pregunta concreta y cita la fuente.
 2. Se abre a tamaño completo; una miniatura no es aprobación.
 3. Se comprueba que los textos estén dentro de su nodo y que no se superpongan.
-4. Se comprueba que las aristas no atraviesen nodos ajenos y que lleguen a un extremo.
+4. Se comprueba que las aristas no atraviesen nodos o notas ajenos, que no pasen sobre texto y que lleguen a un extremo anclado.
 5. Se contrastan nombres y relaciones con código/configuración.
 6. Si una relación no se puede justificar, se elimina o se marca como supuesto.
 7. Un recurso visualmente atractivo pero técnicamente incorrecto se rechaza.
@@ -63,9 +64,14 @@ Desde la raíz:
 
 ```powershell
 node docs/proyecto/13-refinamiento-v3/fuentes/renderizar.cjs
+node docs/proyecto/13-refinamiento-v3/fuentes/ux.cjs
 node docs/proyecto/13-refinamiento-v3/fuentes/galeria.cjs
 $env:PLAYWRIGHT_BROWSER_EXECUTABLE="C:\Program Files\Google\Chrome\Application\chrome.exe"
 node docs/proyecto/13-refinamiento-v3/fuentes/verificar.cjs
 ```
 
-El verificador usa Playwright ya instalado en `apps/storefront`, no instala dependencias ni inicia servidores. Las exportaciones PNG y hojas de contacto se generan en un directorio temporal autorizado.
+El verificador usa Playwright ya instalado en `apps/storefront`, no instala dependencias ni inicia servidores. Comprueba anclaje, cruces, superposici?n, pertenencia a grupos, IDs duplicados, consistencia fuente/exportaci?n y hashes; devuelve error si algo falla. Las exportaciones PNG y hojas de contacto se generan en un directorio temporal autorizado.
+
+## Criterio de aceptaci?n
+
+Un recurso se acepta s?lo si (a) el verificador termina con 0 fallos, (b) se abri? a tama?o completo y (c) su relaci?n con el c?digo o la configuraci?n est? justificada. La aceptaci?n no se expresa con una calificaci?n num?rica.

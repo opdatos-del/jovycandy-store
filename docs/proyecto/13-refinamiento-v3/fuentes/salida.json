@@ -18,6 +18,12 @@
     "file": "diagramas/arquitectura/D05.svg"
   },
   {
+    "id": "D27",
+    "group": "arquitectura",
+    "title": "Evolución histórica",
+    "file": "diagramas/arquitectura/D27.svg"
+  },
+  {
     "id": "D07",
     "group": "datos",
     "title": "Claves y vínculos Jovy",
@@ -28,6 +34,12 @@
     "group": "datos",
     "title": "Editorial y catálogo",
     "file": "diagramas/datos/D29.svg"
+  },
+  {
+    "id": "D28",
+    "group": "datos",
+    "title": "Propiedad de datos",
+    "file": "diagramas/datos/D28.svg"
   },
   {
     "id": "D09",
@@ -96,9 +108,21 @@
     "file": "diagramas/procesos/D17.svg"
   },
   {
+    "id": "D14",
+    "group": "procesos",
+    "title": "Publicación CMS",
+    "file": "diagramas/procesos/D14.svg"
+  },
+  {
     "id": "D26",
     "group": "planificacion",
     "title": "Fases y gates",
     "file": "diagramas/planificacion/D26.svg"
+  },
+  {
+    "id": "D25",
+    "group": "planificacion",
+    "title": "Gantt relativo",
+    "file": "diagramas/planificacion/D25.svg"
   }
 ]

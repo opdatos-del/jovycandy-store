@@ -1,5 +1,16 @@
-﻿const fs=require('node:fs'),path=require('node:path');
-const groups={arquitectura:[...require('./arquitectura.cjs').filter(x=>x.id!=='D05'),...require('./storefront.cjs')],datos:require('./datos.cjs'),seguridad:[...require('./seguridad.cjs').filter(x=>x.id!=='D12'),...require('./seguridad-v3.cjs')],infraestructura:[...require('./infraestructura.cjs').filter(x=>!['D32','D33'].includes(x.id)),...require('./infraestructura-local.cjs')],procesos:[...require('./procesos.cjs').filter(x=>x.id!=='D17'),...require('./procesos-compras.cjs')],planificacion:require('./planificacion.cjs')};
-const out=path.resolve(__dirname,'..','diagramas');const manifest=[];
-for(const [key,items] of Object.entries(groups)){const dir=path.join(out,key);fs.mkdirSync(dir,{recursive:true});for(const item of items){fs.writeFileSync(path.join(dir,`${item.id}.svg`),item.svg,'utf8');manifest.push({id:item.id,group:key,title:item.title,file:`diagramas/${key}/${item.id}.svg`})}}
-fs.writeFileSync(path.join(__dirname,'salida.json'),JSON.stringify(manifest,null,2)+'\n');console.log(manifest.length+' diagramas');
+﻿const fs = require("node:fs")
+const path = require("node:path")
+const groups = require("./modelos.cjs")
+
+const out = path.resolve(__dirname, "..", "diagramas")
+const manifest = []
+for (const [key, items] of Object.entries(groups)) {
+  const dir = path.join(out, key)
+  fs.mkdirSync(dir, { recursive: true })
+  for (const item of items) {
+    fs.writeFileSync(path.join(dir, `${item.id}.svg`), item.svg, "utf8")
+    manifest.push({ id: item.id, group: key, title: item.title, file: `diagramas/${key}/${item.id}.svg` })
+  }
+}
+fs.writeFileSync(path.join(__dirname, "salida.json"), JSON.stringify(manifest, null, 2) + "\n")
+console.log(`${manifest.length} diagramas`)

@@ -1,12 +1,12 @@
 # Expediente de JovyCandy 3.0
 
-**[Abrir la galería vigente V3](13-refinamiento-v3/galeria.html)** · [Auditoría V3](13-refinamiento-v3/AUDITORIA-V3.md) · [Validación](13-refinamiento-v3/RESULTADOS-VALIDACION.md)
+**[Abrir la galería vigente V3.1](13-refinamiento-v3/galeria.html)** · [Auditoría V3.1](13-refinamiento-v3/AUDITORIA-V3.md) · [Validación](13-refinamiento-v3/RESULTADOS-VALIDACION.md)
 
-**Versión:** 1.2 · **Fecha:** 2026-12-04 · **Estado:** documentado para revisión
-**Alcance:** línea base visual B2C de `dev`; evidencia en `24a3565`, commit documental `ede989a`.
-**Referencias:** [auditoría](11-seguimiento/AUDITORIA.md), [informe V3](11-seguimiento/INFORME-V3.md).
+**Versión:** 1.3 · **Fecha:** 2026-12-04 · **Estado:** documentado para revisión
+**Alcance:** línea base visual B2C de `dev`; evidencia en `24a3565`, commit documental `e9573e5`.
+**Referencias:** [auditoría](11-seguimiento/AUDITORIA.md), [informe V3.1](11-seguimiento/INFORME-V3.md), [galería V3.1](13-refinamiento-v3/galeria.html).
 **Limitaciones:** evidencia local/CI; no equivale a autorización de negocio ni validación de staging o producción.
-**Historial:** 1.2 — V3 vigente; V2 conservado como historial.
+**Historial:** 1.3 — V3.1 vigente; 21 diagramas y 10 wireflows; V2 conservado como historial.
 
 | Área | Entrada |
 |---|---|
@@ -22,4 +22,4 @@
 | 10 Evidencias | [Índice](10-evidencias/INDICE-EVIDENCIAS.md) · [manifest](10-evidencias/manifest.json) |
 | 11 Seguimiento | [Auditoría y discrepancias](11-seguimiento/AUDITORIA.md) · [informe V3](11-seguimiento/INFORME-V3.md) |
 | 12 Historial visual V2 | [Galería V2](12-revision-visual/galeria.html) · [auditoría](12-revision-visual/AUDITORIA-VISUAL.md) |
-| 13 Refinamiento vigente V3 | [Galería V3](13-refinamiento-v3/galeria.html) · [auditoría](13-refinamiento-v3/AUDITORIA-V3.md) · [informe](11-seguimiento/INFORME-V3.md) |
+| 13 Refinamiento vigente V3.1 | [Galería V3.1](13-refinamiento-v3/galeria.html) · [auditoría](13-refinamiento-v3/AUDITORIA-V3.md) · [validación](13-refinamiento-v3/RESULTADOS-VALIDACION.md) · [informe](11-seguimiento/INFORME-V3.md) |

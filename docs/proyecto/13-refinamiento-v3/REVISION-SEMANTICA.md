@@ -1,10 +1,10 @@
 # Revisión semántica de la colección V3
 
-**Versión 3.0 · 4 de diciembre de 2026 · Estado:** revisión de fuentes y límites  
-**Alcance:** 21 diagramas vigentes (17 V3 + 4 conservados) y su vínculo con el código.  
-**Referencias:** [galería](galeria.html), [auditoría](AUDITORIA-V3.md), [sistema visual](SISTEMA-VISUAL.md).  
-**Limitaciones:** el ER es un extracto de modelos/migraciones, no un volcado del esquema nativo completo de Medusa.  
-**Historial:** v3.0 — fichas por diagrama.
+**Versión 3.1 · 4 de diciembre de 2026 · Estado:** revisión de fuentes y límites
+**Alcance:** 21 diagramas vigentes, todos generados desde fuente V3, y su vínculo con el código.
+**Referencias:** [galería](galeria.html), [auditoría](AUDITORIA-V3.md), [sistema visual](SISTEMA-VISUAL.md).
+**Limitaciones:** el ER es un extracto de modelos/migraciones, no un volcado del esquema nativo completo de Medusa.
+**Historial:** v3.0 — fichas por diagrama; v3.1 — D14/D25/D27/D28 reconstruidos y verificación estricta.
 
 | ID | Propósito / decisión | Fuente principal | Supuestos y límite |
 |---|---|---|---|
@@ -16,19 +16,23 @@
 | D10 | Distinguir ambientes por nivel de evidencia | `compose.yaml`, `deploy/staging/compose.yaml`, workflows, docs 110 | Docker local es loopback HTTP, no staging. Ningún entorno remoto se declara desplegado. |
 | D11 | Mostrar jobs CI reales y gates de release | `.github/workflows/ci.yml`, `.github/workflows/staging.yml` | `static` depende de `build`; staging exige `main`, manual, CI success y SSH. |
 | D12 | Mapear zonas de confianza y controles | `lib/medusa/http.ts`, middlewares, Caddy, cookies | CORS/TLS requieren revalidación en proxy real; el BFF no decide propiedad de pedido. |
-| D14 | Secuencia de publicación CMS | V2 conservado; `jovy-content-revalidation`, Admin API | Revalidación condicionada; la caché TTL es respaldo. |
+| D14 | Publicación CMS con ramas alternativas | `jovy-content-revalidation`, Admin API, Store API | `alt` autorizado y `else` rechazado; la caché TTL es respaldo, no autorización. |
 | D16 | Arquitectura del Visual Manager | `card-visual.ts`, `product-card-visual.tsx`, widget, API de medios, familia | URL de medios y metadata; la vista previa Admin no es el componente de tienda. |
 | D16A | Algoritmo de cuatro modos y dos fallbacks | `resolveCardVisual`, `parseCardVisualOverrides`, `ProductCardVisual` | Falta URL obligatoria → zoom; error de carga retira capa, no cambia `data-visual`. |
 | D17 | Flujo B2C con decisiones y duplicados | `api/cart`, `api/checkout`, `cart-session.ts`, `store.ts`, hooks | Pago manual/total cero es LAB; Stripe va en D22; el 504 de posventa se separa. |
 | D19 | Incidencia observada post-orden | `RESULTADOS.md` QA-01, dos clústeres, logs BFF/Medusa | No se capturó pool/locks/workflow; no se declara deadlock. |
 | D22 | Estados Stripe y recuperación | `stripe-sandbox.ts`, `payment-integrity.ts`, `store.ts`, docs 97/108 | Evidencia conectada histórica; 3DS visual y revalidación actual pendientes; producción no autorizada. |
-| D25 | Gantt relativo de referencia | `CRONOGRAMA.md`, diagrama V2 | Fechas de máquina ilustrativas; no calendario comprometido. |
-| D26 | Dependencias de fases y gates | `plan-proyecto.json`, `FASES-Y-TAREAS.md` | Agrupa fases; no inventa fechas, capacidad ni responsables. |
-| D27 | Evolución desde referencias históricas | `AUDITORIA.md`, docs 00/13/58 | Históricos de lectura; no son dependencia de runtime. |
-| D28 | Propiedad de datos editoriales | modelos y docs de módulos Jovy | Matriz de autoridad; no sustituye el ER D07/D29. |
+| D25 | Secuencia relativa de trabajo | `CRONOGRAMA.md` | Sin fechas, capacidad ni responsables; la duración gráfica es ilustrativa. |
+| D26 | Dependencias de fases y gates | `plan-proyecto.json`, `FASES-Y-TAREAS.md` | Agrupa fases; no inventa fechas, capacidad ni responsables; D26 no es calendario. |
+| D27 | Evolución desde referencias históricas | `AUDITORIA.md`, docs 00/13/58 | Históricos de lectura; sin red, código ni secretos compartidos. |
+| D28 | Propiedad de datos editoriales | modelos y docs de módulos Jovy | Matriz de autoridad; no es un flujo ni sustituye el ER D07/D29. |
 | D29 | Autoridad editorial frente al catálogo | `jovy-product-editorial`, `jovy-catalogue`, `jovy-marketing`, Store API | Precio/stock siguen en Medusa; `product_id` y `media_file_id` son referencias lógicas. |
 | D32 | Topología Docker de presentación | `compose.yaml` raíz, `docs/110`, Dockerfiles | Loopback, worker shared, file-local, sin Redis/TLS. No es staging. |
 | D33 | Topología de staging preparada | `deploy/staging/compose.yaml`, `Caddyfile`, `staging.yml`, runbook 89 | Caddy TLS interno, `/api/medusa/*` sin prefijo, Redis configurado pero no validado; no desplegado. |
+
+## Verificaci?n V3.1
+
+Cada diagrama se contrasta con su fuente y con el verificador: anclaje de conectores, cruces sobre nodos o notas, pertenencia a grupos, IDs duplicados, consistencia SVG/fuente y hashes de manifest. Las excepciones no se ignoran; el proceso falla si aparece una.
 
 ## Relaciones rechazadas o marcadas
 

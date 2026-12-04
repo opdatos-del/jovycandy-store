@@ -14,11 +14,13 @@ const d07 = canvas({
     ${entity({ id: "variant", x: 800, y: 420, w: 300, title: "product_variant · Medusa", fields: [["id", "PK"], ["product_id", "FK nativa"], ["sku", "opcional"], ["prices", "1..N"]], note: "El ítem de lista no tiene FK física a la variante." })}
     ${entity({ id: "notice", x: 60, y: 630, w: 300, title: "jovy_customer_notice", fields: [["id", "PK"], ["customer_id", "texto"], ["order_id", "nullable"], ["event_key", "UK"]], note: "Aviso persistido fuera del workflow." })}
     ${entity({ id: "order", x: 430, y: 630, w: 300, title: "order · Medusa", fields: [["id", "PK"], ["customer_id", "FK nativa"], ["display_id", "secuencia"], ["items", "1..N"]], note: "El aviso referencia el pedido por ID; no hay FK." })}
-    ${noteBox(800, 630, 300, 110, "Lectura de cardinalidad", ["1 familia → 0..N productos.", "1 lista → 0..N ítems.", "1 ítem → 0..1 variante lógica.", "Un aviso → 0..1 pedido lógico."], "neutral")}
-    ${arrow([[360, 270], [430, 270]], "Module Link", { dashed: true, tone: "pending" })}
+    ${node({ id: "ids", x: 1120, y: 210, w: 150, h: 120, title: "IDs nativos", lines: ["user_id", "role_id", "sin FK local"], tone: "pending", tag: "Referencia", dashed: true })}
+    ${noteBox(800, 630, 300, 110, "Lectura de cardinalidad", ["1 familia → 0..N productos.", "1 lista → 0..N ítems.", "1 ítem → 0..1 variante lógica.", "Un aviso → 0..1 pedido lógico."], "neutral", "note-cardinality")}
+    ${arrow([[360, 270], [430, 270]], "Module Link", { dashed: true, tone: "pending", labelAt: [395, 195] })}
     ${arrow([[360, 480], [430, 480]], "1 → 0..N", { tone: "data" })}
-    ${arrow([[730, 480], [800, 480]], "Module Link", { dashed: true, tone: "pending" })}
-    ${arrow([[360, 690], [430, 690]], "order_id", { dashed: true, tone: "pending" })}`,
+    ${arrow([[730, 480], [800, 480]], "Module Link", { dashed: true, tone: "pending", labelAt: [765, 405] })}
+    ${arrow([[360, 690], [430, 690]], "order_id", { dashed: true, tone: "pending", labelAt: [395, 615] })}
+    ${arrow([[1100, 270], [1120, 270]], "", { dashed: true, tone: "pending" })}`,
 })
 
 const d29 = canvas({
@@ -34,11 +36,11 @@ const d29 = canvas({
     ${entity({ id: "file", x: 430, y: 430, w: 300, title: "File Module", fields: [["URL", "archivo"], ["provider", "local / S3"], ["bucket", "si S3"]], note: "Almacén de medios; la referencia es por ID o URL." })}
     ${node({ id: "storeapi", x: 800, y: 430, w: 300, h: 105, title: "Store API Jovy", lines: ["Proyecta ficha y familia publicadas", "No muta el catálogo comercial"], tone: "back", tag: "Aplicación" })}
     ${node({ id: "storefront", x: 800, y: 590, w: 300, h: 82, title: "Ficha del storefront", lines: ["Título editorial y visual", "Precio y stock desde Medusa"], tone: "front", tag: "Interfaz" })}
-    ${noteBox(60, 610, 660, 110, "Diferencia de autoridad", ["Familia: taxonomia y preset. Ficha: estado editorial.", "Producto: identidad comercial, variantes, precio e inventario.", "Medusa conserva los medios; el storefront solo los presenta."], "neutral")}
-    ${arrow([[360, 255], [430, 255]], "Module Link", { dashed: true, tone: "pending" })}
-    ${arrow([[730, 255], [800, 255]], "product_id UK", { dashed: true, tone: "pending" })}
-    ${arrow([[730, 255], [730, 305], [800, 470]], "proyecta", { tone: "back" })}
-    ${arrow([[360, 480], [430, 480]], "media_file_id", { dashed: true, tone: "pending" })}
+    ${noteBox(60, 610, 660, 110, "Diferencia de autoridad", ["Familia: taxonomia y preset. Ficha: estado editorial.", "Producto: identidad comercial, variantes, precio e inventario.", "Medusa conserva los medios; el storefront solo los presenta."], "neutral", "note-authority")}
+    ${arrow([[360, 255], [430, 255]], "Module Link", { dashed: true, tone: "pending", labelAt: [395, 190] })}
+    ${arrow([[730, 255], [800, 255]], "product_id UK", { dashed: true, tone: "pending", labelAt: [765, 190] })}
+    ${arrow([[650, 361], [650, 400], [770, 400], [770, 470], [800, 470]], "proyecta", { tone: "back", labelAt: [700, 392] })}
+    ${arrow([[360, 480], [430, 480]], "media_file_id", { dashed: true, tone: "pending", labelAt: [395, 415] })}
     ${arrow([[950, 535], [950, 590]], "REST", { tone: "back" })}`,
 })
 

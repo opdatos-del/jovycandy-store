@@ -16,12 +16,12 @@ const diagramCard = (d) => `<article class="card diagram" id="${d.id}">
   <footer><span>${esc(d.task)}</span><a href="${d.file}">SVG / ampliar</a><a href="${d.source}">Fuente</a><a href="${d.doc}">Documento</a></footer>
 </article>`
 const uxCard = (u) => `<article class="card ux" id="${u.id}">
-  <header><span class="id">${u.id} · V2</span>${badge(u.state)}<h3>${esc(u.n)}</h3><p>${esc(u.note)}</p></header>
-  <a class="preview" href="${u.source}" aria-label="Abrir ficha ${esc(u.id)}"><img src="${u.image}" alt="${esc(u.id + " · " + u.n)}" loading="lazy"></a>
-  <footer><span>${esc(u.group)} · ${esc(u.task)}</span><a href="${u.source}">Ficha / wireframe</a><a href="${u.doc}">Documento</a></footer>
+  <header><span class="id">${u.id} · V3.1</span>${badge(u.state)}<h3>${esc(u.n)}</h3><p>${esc(u.note)}</p></header>
+  <a class="preview" href="${u.source}" aria-label="Abrir lámina ${esc(u.id)}"><img src="${u.image}" alt="${esc(u.id + " · " + u.n)}" loading="lazy"></a>
+  <footer><span>${esc(u.group)} · ${esc(u.task)}</span><a href="${u.source}">Lámina / wireflow</a><a href="${u.doc}">Documento</a></footer>
 </article>`
-const evidenceCard = (e) => `<article class="card evidence" id="${e.id}">
-  <header><span class="id">${e.id} · V2</span><span class="badge real">CAPTURA REAL</span><h3>${esc(e.n)}</h3><p>${esc(e.note)}</p></header>
+const evidenceCard = (e, index) => `<article class="card evidence" id="${e.id}-${index}">
+  <header><span class="id">${e.id} · evidencia</span><span class="badge real">CAPTURA REAL</span><h3>${esc(e.n)}</h3><p>${esc(e.note)}</p></header>
   <a class="preview" href="${e.file}"><img src="${e.file}" alt="${esc(e.id + " · " + e.n)}" loading="lazy"></a>
   <footer><span>${esc(e.task)} · ${esc(e.req)}</span><a href="${e.file}">PNG original</a><a href="${e.doc}">Lámina anotada</a></footer>
 </article>`
@@ -35,7 +35,7 @@ const sections = groups.map((group) => {
     : group === "Medusa Admin" ? uxItems.map(uxCard).join("")
       : group === "Evidencias" ? evidenceItems.map(evidenceCard).join("")
         : items.map(diagramCard).join("")
-  return `<section class="chapter" id="${group.toLowerCase().replaceAll(" ", "-")}"><div class="section-head"><p class="eyebrow">Colección vigente / ${esc(group)}</p><h2>${esc(group)}</h2><p>${group === "Evidencias" ? "Capturas reales conservadas; los mockups no sustituyen la ejecución." : group === "Storefront" || group === "Medusa Admin" ? "Representaciones estructurales V2; no son alta fidelidad ni evidencia de implementación." : "Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite."}</p></div><div class="grid">${content}</div></section>`
+  return `<section class="chapter" id="${group.toLowerCase().replaceAll(" ", "-")}"><div class="section-head"><p class="eyebrow">Colección vigente / ${esc(group)}</p><h2>${esc(group)}</h2><p>${group === "Evidencias" ? "Capturas reales conservadas; los mockups no sustituyen la ejecución." : group === "Storefront" || group === "Medusa Admin" ? "Wireflows V3.1 con pantallas independientes; las capturas reales mandan." : "Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite."}</p></div><div class="grid">${content}</div></section>`
 }).join("\n")
 const blockers = `<section class="chapter" id="bloqueos"><div class="section-head"><p class="eyebrow">Límites de la colección</p><h2>Bloqueos y material no promovido</h2><p>Estos recursos se conservan para trazabilidad, no como evidencia de una capacidad aprobada.</p></div><div class="notes">
 <p><b>D23 logística y D24 fiscal:</b> dependen de proveedor y contrato; permanecen como propuesta histórica.</p>
@@ -45,12 +45,12 @@ const blockers = `<section class="chapter" id="bloqueos"><div class="section-hea
 <p><b>Release:</b> 11/14 en dos laboratorios; 504 post-orden sin causa demostrada. El dictamen sigue siendo NO-GO.</p>
 </div></section>`
 const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JovyCandy 3.0 · Galería vigente V3</title><link rel="stylesheet" href="galeria.css"></head><body>
-<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones">${groups.map(g => `<a href="#${g.toLowerCase().replaceAll(" ", "-")}">${esc(g)}</a>`).join("")}<a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
-<main class="wrap">${sections}${blockers}<footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base visual 24a3565 · commit documental ede989a</span></footer></main>
+<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3.1</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3.1. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones">${groups.map(g => `<a href="#${g.toLowerCase().replaceAll(" ", "-")}">${esc(g)}</a>`).join("")}<a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
+<main class="wrap">${sections}${blockers}<footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base visual 24a3565 · V3.1 · commit documental e9573e5</span></footer></main>
 </body></html>`
 fs.writeFileSync(path.join(root, "galeria.html"), html, "utf8")
 const manifest = {
-  version: "3.0", fecha: "2026-12-04", baseVisual: "24a35656478993bb759001cf196ddfa5c93f4d83", commitDocumental: "ede989a5ef16374c6d93173980ea8b6363e5c8fa",
+  version: "3.1", fecha: "2026-12-04", baseVisual: "24a35656478993bb759001cf196ddfa5c93f4d83", commitDocumental: "e9573e58965377ae5d262fdba3c693c245a21145",
   seleccion: "vigente", diagramas: all.map(d => ({ ...d, sha256: hash(d.file) })), ux: ux.map(u => ({ ...u, sha256: hash(u.image) })), evidencias: evidence.map(e => ({ ...e, sha256: hash(e.file) })),
   bloqueos: ["D23", "D24", "D30", "D31", "admin-inventario", "admin-hero", "admin-eventos", "admin-galeria", "admin-contactos", "admin-roles", "admin-pedidos", "visual-manager-storefront", "staging-remoto"]
 }

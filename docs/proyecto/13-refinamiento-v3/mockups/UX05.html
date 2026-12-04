@@ -1,0 +1,44 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UX05 · Cuenta y posventa · JovyCandy 3.0</title><style>
+*{box-sizing:border-box}body{margin:0;background:#e8eef4;color:#182b3e;font:14px Arial,Helvetica,sans-serif}
+.plate{width:1400px;margin:0 auto;background:#fff;padding:34px 38px 38px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:1.2px;color:#456177;text-transform:uppercase}
+h1{font-size:30px;margin:8px 0 4px}p.lead{color:#4b6278;font-size:15px;margin:0 0 18px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+.badge{font-size:10px;font-weight:700;letter-spacing:.5px;padding:4px 8px;border-radius:999px;border:1px solid #9eb1c1;background:#edf1f4}
+.badge.ok{background:#e7f4ed;border-color:#285f4c;color:#285f4c}.badge.warn{background:#fff3d9;border-color:#78510d;color:#78510d}
+.path{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 20px}
+.chip{background:#eaf3fc;border:1px solid #24598b;border-radius:5px;padding:6px 9px;font-weight:700;font-size:12px;color:#24598b}
+.arrow{color:#42566a;font-weight:700}
+.flow{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:18px;align-items:stretch}
+.screen{border:1px solid #b9c8d5;border-radius:9px;background:#fff;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.screen figcaption{display:flex;align-items:center;gap:8px;padding:9px 11px;background:#edf2f6;border-bottom:1px solid #cfdae4;font-size:12px}
+.screen figcaption b{font-size:13px}.screen figcaption em{margin-left:auto;font-style:normal;font-size:10px;color:#4b6278}
+.step{width:22px;height:22px;border-radius:50%;background:#183c5a;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.chrome{display:flex;gap:8px;align-items:center;padding:6px 9px;background:#f7fafc;border-bottom:1px solid #dce5ec;font-size:10px;color:#587084}
+.chrome.admin{background:#f3f0fa}.dots{letter-spacing:2px;color:#9eb1c1}.url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wire{padding:12px;min-height:286px;display:flex;flex-direction:column;gap:9px;background:#fff}
+.bar{border:1px dashed #9eb1c1;border-radius:5px;padding:10px;background:#f7fafc;font-size:11px;color:#42566a}
+.bar.nav{background:#edf2f6;font-weight:700}.bar.hero{min-height:88px;background:#eaf3fc;border-color:#24598b;font-weight:700;display:flex;align-items:center}
+.bar.title{font-size:18px;font-weight:700;color:#182b3e;border-style:solid;border-color:#cfdae4}.bar.crumb{font-size:10px}.bar.filters{background:#fff3d9;border-color:#78510d}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:1}.panel{border:1px solid #cfdae4;border-radius:6px;padding:10px;background:#fbfdfe;font-size:11px;min-width:0}
+.panel.media{display:grid;place-items:center;background:#f3f6f8;color:#587084;min-height:150px;border-style:dashed}
+.panel b{display:block;font-size:12px;margin-bottom:5px}.panel p{margin:4px 0;color:#4b6278}.price{font-size:16px;font-weight:700;color:#285f4c}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;flex:1}.tile{border:1px solid #cfdae4;border-radius:6px;padding:9px;background:#f7fafc;min-height:74px;display:flex;flex-direction:column;justify-content:flex-end;font-size:10px}.tile small{color:#587084}
+.field{display:flex;flex-direction:column;gap:4px;margin:5px 0}.field label{font-size:10px;color:#4b6278}.field span{height:24px;border:1px solid #b9c8d5;border-radius:4px;background:#fff}
+.button{border:1px solid #24598b;border-radius:5px;padding:8px 10px;text-align:center;font-size:11px;font-weight:700;color:#24598b;background:#fff;margin-top:6px}.button.primary{background:#24598b;color:#fff}
+.row,.line{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e2e9ef;padding:5px 0;font-size:11px}
+.hint{font-size:10px;color:#587084;margin:2px 0 0}
+.drawer{border:1px solid #58427f;border-radius:7px;padding:12px;background:#f7f5fc;max-width:82%;align-self:flex-end}.empty{border:1px dashed #9eb1c1;border-radius:7px;padding:18px;text-align:center;background:#fbfdfe;margin:auto;width:100%}.empty b{font-size:15px}
+.admin-split{display:grid;grid-template-columns:78px 1fr;gap:0;flex:1;border:1px solid #cfdae4;border-radius:6px;overflow:hidden}.side{background:#f3f0fa;border-right:1px solid #cfdae4;padding:10px 8px;font-size:10px;line-height:2;color:#58427f}
+.capture{width:100%;height:300px;object-fit:contain;background:#f7fafc;display:block;padding:6px}
+.notes{margin:22px 0 0;padding:14px 18px;list-style:none;background:#f7fafc;border:1px solid #dce5ec;border-radius:7px;color:#344b61;font-size:12px}
+.notes li{margin:3px 0}.foot{margin-top:16px;font-size:10px;color:#587084;display:flex;gap:16px;flex-wrap:wrap}
+</style></head><body><main class="plate">
+  <p class="eyebrow">JOVYCANDY 3.0 / UX05 / WIREFLOW AS-IS / V3.1</p>
+  <h1>Cuenta y posventa</h1><p class="lead">Resumen de cuenta y detalle de pedido separados; el fallo de lectura se reconoce.</p>
+  <div class="badges"><span class="badge ok">Wireflow AS-IS</span><span class="badge">pantallas independientes</span><span class="badge">anotaciones numeradas</span></div>
+  <div class="path"><span class="chip">1 Resumen de cuenta</span><span class="arrow">→</span><span class="chip">2 Detalle y posventa</span></div>
+  <section class="flow" style="--cols:2"><figure class="screen"><figcaption><span class="step">1</span><b>Resumen de cuenta</b><em>AS-IS</em></figcaption><div class="chrome"><span class="dots">● ● ●</span><span class="url">/es/account</span></div><div class="wire"><div class="bar nav">Mi cuenta · Pedidos · Direcciones</div><div class="split"><div class="panel"><b>Pedidos recientes</b><div class="line"><span>Pedido LAB</span><b>$139.00</b></div><div class="button ">Ver pedidos</div></div><div class="panel"><b>Direcciones</b><p>Dirección de entrega guardada.</p><div class="button ">Gestionar</div></div></div></div></figure><figure class="screen"><figcaption><span class="step">2</span><b>Detalle y posventa</b><em>AS-IS · lectura</em></figcaption><div class="chrome"><span class="dots">● ● ●</span><span class="url">/es/account/orders/...</span></div><div class="wire"><div class="bar title">Pedido LAB · confirmado</div><div class="split"><div class="panel"><div class="line"><span>Estado</span><b>Confirmado</b></div><div class="line"><span>Total</span><b>$139.00</b></div></div><div class="panel"><b>Ayuda</b><p>Si la consulta falla, ofrecer reintento; no duplicar pedido.</p><div class="button ">Reintentar</div></div></div><p class="hint">La lectura de pedidos puede devolver 504: D19.</p></div></figure></section>
+  <ol class="notes"><li><b>1.</b> Pedidos y direcciones en el resumen.</li><li><b>2.</b> El detalle no duplica el pedido.</li><li><b>3.</b> GET orders puede devolver 504: D19.</li></ol>
+  <div class="foot"><span>Fuente: UX05.html</span><span>Clasificación: Wireflow AS-IS</span><span>Las capturas reales mandan sobre el wireframe.</span></div>
+  </main></body></html>
