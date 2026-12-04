@@ -1,6 +1,6 @@
 # Arquitectura verificada y objetivo
 
-La [selección gráfica V2](../12-revision-visual/galeria.html#arquitectura) distingue contenedores, responsabilidades, datos y ambientes. El [inventario original](DIAGRAMAS.md) se conserva para trazabilidad.
+La [galería vigente V3](../13-refinamiento-v3/galeria.html#arquitectura) corrige contenedores, componentes, datos y ambientes. El [inventario original](DIAGRAMAS.md) y la [colección V2](../12-revision-visual/galeria.html) se conservan para trazabilidad.
 
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** AS-IS verificado en código; TO-BE propuesto
 **Alcance:** monorepo, aplicaciones, persistencia y límites de confianza B2C.
@@ -16,6 +16,7 @@ La [selección gráfica V2](../12-revision-visual/galeria.html#arquitectura) dis
 - **Persistencia:** PostgreSQL; 21 archivos de migración Jovy `Migration*.ts` en el corte. Links en código para producto–familia, producto–hero y lista–cliente/variante. El ER marca referencias lógicas mediante IDs, sin inferir constraints SQL. Archivos de runtime en `static/` por defecto; File Module opcional S3. Redis optativo para caching, eventos, workflow y locking; sesiones con configuración independiente; locking PostgreSQL sin Redis.
 - **Publicación:** contenido/modelos y estado editorial en backend; subscriber de revalidación usa Route Handler protegido cuando está habilitado. Cambios comerciales conservan las restricciones de canal y la integridad al completar. Avisos persistidos fuera del workflow de evento, deduplicados por `event_key`; esta decisión no acredita entrega de mensajería externa.
 - **Programación:** `jovy-restock-notifications.ts` registra una conciliación cada cinco minutos con lote de 200. Eso acredita la configuración del job, no su salud, latencia ni la entrega de notificaciones en un worker desplegado.
+- **Presentación local:** el `compose.yaml` raíz valida una demo Docker en loopback (PostgreSQL, Medusa/Admin, Next y tareas one-shot de migración, clave y seed). Es una topología de presentación, no staging; ver [D32](../13-refinamiento-v3/diagramas/infraestructura/D32.svg) y [D33](../13-refinamiento-v3/diagramas/infraestructura/D33.svg).
 
 ### Titularidad de datos Jovy
 

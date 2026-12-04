@@ -1,0 +1,381 @@
+{
+  "fecha": "2026-12-04",
+  "baseVisual": "24a3565",
+  "commitDocumental": "ede989a",
+  "diagrams": 17,
+  "retained": 4,
+  "checks": 25,
+  "report": [
+    {
+      "id": "D02",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 12,
+      "texts": 65
+    },
+    {
+      "id": "D03",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "jobs"
+      ],
+      "nodes": 13,
+      "texts": 70
+    },
+    {
+      "id": "D05",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "api"
+      ],
+      "nodes": 9,
+      "texts": 50
+    },
+    {
+      "id": "D07",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 8,
+      "texts": 94
+    },
+    {
+      "id": "D29",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 7,
+      "texts": 72
+    },
+    {
+      "id": "D09",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 8,
+      "texts": 48
+    },
+    {
+      "id": "D12",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "bff"
+      ],
+      "nodes": 9,
+      "texts": 57
+    },
+    {
+      "id": "D10",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 6,
+      "texts": 59
+    },
+    {
+      "id": "D11",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "build",
+        "modules"
+      ],
+      "nodes": 14,
+      "texts": 77
+    },
+    {
+      "id": "D32",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 11,
+      "texts": 66
+    },
+    {
+      "id": "D33",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 12,
+      "texts": 69
+    },
+    {
+      "id": "D16",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "widget"
+      ],
+      "nodes": 8,
+      "texts": 54
+    },
+    {
+      "id": "D16A",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "asset"
+      ],
+      "nodes": 14,
+      "texts": 59
+    },
+    {
+      "id": "D19",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 0,
+      "texts": 45
+    },
+    {
+      "id": "D22",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "capture"
+      ],
+      "nodes": 13,
+      "texts": 68
+    },
+    {
+      "id": "D17",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 12,
+      "texts": 60
+    },
+    {
+      "id": "D26",
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [
+        "commerce"
+      ],
+      "nodes": 6,
+      "texts": 47
+    },
+    {
+      "id": "D14",
+      "retained": true,
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 0,
+      "texts": 27
+    },
+    {
+      "id": "D27",
+      "retained": true,
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 0,
+      "texts": 33
+    },
+    {
+      "id": "D28",
+      "retained": true,
+      "outside": [],
+      "ownerOutside": [],
+      "overlaps": [],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 0,
+      "texts": 45
+    },
+    {
+      "id": "diagramas-renderizados-25",
+      "retained": true,
+      "outside": [
+        {
+          "text": "Bloque 01",
+          "x": -21.984375,
+          "y": 4,
+          "w": 43.96875,
+          "h": 11,
+          "owner": "",
+          "edge": false
+        },
+        {
+          "text": "Bloque 02",
+          "x": -21.984375,
+          "y": 4,
+          "w": 44.720703125,
+          "h": 11,
+          "owner": "",
+          "edge": false
+        },
+        {
+          "text": "Bloque 03",
+          "x": -21.984375,
+          "y": 4,
+          "w": 43.96875,
+          "h": 11,
+          "owner": "",
+          "edge": false
+        },
+        {
+          "text": "Bloque 04",
+          "x": -21.984375,
+          "y": 4,
+          "w": 44.720703125,
+          "h": 11,
+          "owner": "",
+          "edge": false
+        },
+        {
+          "text": "Bloque 05",
+          "x": -21.984375,
+          "y": 4,
+          "w": 43.96875,
+          "h": 11,
+          "owner": "",
+          "edge": false
+        },
+        {
+          "text": "Bloque 06",
+          "x": -21.984375,
+          "y": 4,
+          "w": 44.720703125,
+          "h": 11,
+          "owner": "",
+          "edge": false
+        }
+      ],
+      "ownerOutside": [],
+      "overlaps": [
+        [
+          "Bloque 01",
+          "Bloque 02"
+        ],
+        [
+          "Bloque 01",
+          "Bloque 03"
+        ],
+        [
+          "Bloque 01",
+          "Bloque 04"
+        ],
+        [
+          "Bloque 01",
+          "Bloque 05"
+        ],
+        [
+          "Bloque 01",
+          "Bloque 06"
+        ],
+        [
+          "Bloque 02",
+          "Bloque 03"
+        ],
+        [
+          "Bloque 02",
+          "Bloque 04"
+        ],
+        [
+          "Bloque 02",
+          "Bloque 05"
+        ],
+        [
+          "Bloque 02",
+          "Bloque 06"
+        ],
+        [
+          "Bloque 03",
+          "Bloque 04"
+        ],
+        [
+          "Bloque 03",
+          "Bloque 05"
+        ],
+        [
+          "Bloque 03",
+          "Bloque 06"
+        ],
+        [
+          "Bloque 04",
+          "Bloque 05"
+        ],
+        [
+          "Bloque 04",
+          "Bloque 06"
+        ],
+        [
+          "Bloque 05",
+          "Bloque 06"
+        ]
+      ],
+      "nodeOverlaps": [],
+      "crossings": [],
+      "nodes": 0,
+      "texts": 14
+    },
+    {
+      "id": "galeria-390",
+      "viewport": 390,
+      "document": 390,
+      "images": 32
+    },
+    {
+      "id": "galeria-768",
+      "viewport": 768,
+      "document": 768,
+      "images": 32
+    },
+    {
+      "id": "galeria-1440",
+      "viewport": 1440,
+      "document": 1440,
+      "images": 32
+    },
+    {
+      "id": "galeria-1920",
+      "viewport": 1920,
+      "document": 1920,
+      "images": 32
+    }
+  ]
+}

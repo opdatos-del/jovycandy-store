@@ -1,6 +1,6 @@
 # Sistema de diseño, pantallas y evidencia visual
 
-Ver [representaciones V2 de storefront](../12-revision-visual/galeria.html#storefront), [Medusa Admin](../12-revision-visual/galeria.html#medusa) y [evidencia real](../12-revision-visual/galeria.html#evidencias). La galería original de 30 láminas se conserva como material anterior; la colección V2 aporta **10 láminas** con representaciones desktop y móvil, wireframes de controles y separación explícita entre AS-IS y TO-BE.
+La [galería vigente V3](../13-refinamiento-v3/galeria.html#storefront) reúne las representaciones y la evidencia. Las 10 láminas V2 se conservan como **wireframes/referencias estructurales**, no alta fidelidad; la evidencia ejecutada manda.
 
 **Versión:** 1.1 · **Fecha:** 2026-12-03 · **Estado:** inventario y representaciones para revisión
 **Alcance:** storefront, Admin y Product Card Visual Manager.

@@ -1,0 +1,104 @@
+[
+  {
+    "id": "D02",
+    "group": "arquitectura",
+    "title": "Contenedores y fronteras",
+    "file": "diagramas/arquitectura/D02.svg"
+  },
+  {
+    "id": "D03",
+    "group": "arquitectura",
+    "title": "Petición y trabajo diferido",
+    "file": "diagramas/arquitectura/D03.svg"
+  },
+  {
+    "id": "D05",
+    "group": "arquitectura",
+    "title": "Storefront y BFF",
+    "file": "diagramas/arquitectura/D05.svg"
+  },
+  {
+    "id": "D07",
+    "group": "datos",
+    "title": "Claves y vínculos Jovy",
+    "file": "diagramas/datos/D07.svg"
+  },
+  {
+    "id": "D29",
+    "group": "datos",
+    "title": "Editorial y catálogo",
+    "file": "diagramas/datos/D29.svg"
+  },
+  {
+    "id": "D09",
+    "group": "seguridad",
+    "title": "Autorización administrativa",
+    "file": "diagramas/seguridad/D09.svg"
+  },
+  {
+    "id": "D12",
+    "group": "seguridad",
+    "title": "Fronteras de confianza",
+    "file": "diagramas/seguridad/D12.svg"
+  },
+  {
+    "id": "D10",
+    "group": "infraestructura",
+    "title": "Ambientes y evidencia",
+    "file": "diagramas/infraestructura/D10.svg"
+  },
+  {
+    "id": "D11",
+    "group": "infraestructura",
+    "title": "CI y gates de liberación",
+    "file": "diagramas/infraestructura/D11.svg"
+  },
+  {
+    "id": "D32",
+    "group": "infraestructura",
+    "title": "Docker local",
+    "file": "diagramas/infraestructura/D32.svg"
+  },
+  {
+    "id": "D33",
+    "group": "infraestructura",
+    "title": "Staging preparado",
+    "file": "diagramas/infraestructura/D33.svg"
+  },
+  {
+    "id": "D16",
+    "group": "procesos",
+    "title": "Visual Manager: arquitectura",
+    "file": "diagramas/procesos/D16.svg"
+  },
+  {
+    "id": "D16A",
+    "group": "procesos",
+    "title": "Visual Manager: resolución",
+    "file": "diagramas/procesos/D16A.svg"
+  },
+  {
+    "id": "D19",
+    "group": "procesos",
+    "title": "Incidencia 504",
+    "file": "diagramas/procesos/D19.svg"
+  },
+  {
+    "id": "D22",
+    "group": "procesos",
+    "title": "Stripe sandbox",
+    "file": "diagramas/procesos/D22.svg"
+  },
+  {
+    "id": "D17",
+    "group": "procesos",
+    "title": "Compra B2C",
+    "file": "diagramas/procesos/D17.svg"
+  },
+  {
+    "id": "D26",
+    "group": "planificacion",
+    "title": "Fases y gates",
+    "file": "diagramas/planificacion/D26.svg"
+  }
+]

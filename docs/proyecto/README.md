@@ -1,12 +1,12 @@
 # Expediente de JovyCandy 3.0
 
-**[Abrir el centro de documentación visual V2](12-revision-visual/galeria.html)** · [Auditoría visual](12-revision-visual/AUDITORIA-VISUAL.md) · [Revisión y límites](12-revision-visual/REVISION-FINAL.md)
+**[Abrir la galería vigente V3](13-refinamiento-v3/galeria.html)** · [Auditoría V3](13-refinamiento-v3/AUDITORIA-V3.md) · [Validación](13-refinamiento-v3/RESULTADOS-VALIDACION.md)
 
-**Versión:** 1.1 · **Fecha:** 2026-12-03 · **Estado:** documentado para revisión
-**Alcance:** línea base B2C de `dev`, `24a35656478993bb759001cf196ddfa5c93f4d83`.
-**Referencias:** [auditoría](11-seguimiento/AUDITORIA.md), [informe](11-seguimiento/INFORME.md).
+**Versión:** 1.2 · **Fecha:** 2026-12-04 · **Estado:** documentado para revisión
+**Alcance:** línea base visual B2C de `dev`; evidencia en `24a3565`, commit documental `ede989a`.
+**Referencias:** [auditoría](11-seguimiento/AUDITORIA.md), [informe V3](11-seguimiento/INFORME-V3.md).
 **Limitaciones:** evidencia local/CI; no equivale a autorización de negocio ni validación de staging o producción.
-**Historial:** 1.0 — primer corte consolidado.
+**Historial:** 1.2 — V3 vigente; V2 conservado como historial.
 
 | Área | Entrada |
 |---|---|
@@ -20,6 +20,6 @@
 | 08 Calidad | [Plan maestro y ejecuciones](08-pruebas-calidad/QA.md) |
 | 09 Manuales | [Guía técnica y operativa](09-manuales/MANUALES.md) |
 | 10 Evidencias | [Índice](10-evidencias/INDICE-EVIDENCIAS.md) · [manifest](10-evidencias/manifest.json) |
-| 11 Seguimiento | [Auditoría y discrepancias](11-seguimiento/AUDITORIA.md) · [informe final](11-seguimiento/INFORME.md) |
-| 12 Revisión visual | [Galería V2](12-revision-visual/galeria.html) · [auditoría gráfica](12-revision-visual/AUDITORIA-VISUAL.md) · [revisión](12-revision-visual/REVISION-FINAL.md) |
-| 13 Informe V2 | [Refinamiento visual e informe de entrega](11-seguimiento/INFORME-REFINAMIENTO-V2.md) |
+| 11 Seguimiento | [Auditoría y discrepancias](11-seguimiento/AUDITORIA.md) · [informe V3](11-seguimiento/INFORME-V3.md) |
+| 12 Historial visual V2 | [Galería V2](12-revision-visual/galeria.html) · [auditoría](12-revision-visual/AUDITORIA-VISUAL.md) |
+| 13 Refinamiento vigente V3 | [Galería V3](13-refinamiento-v3/galeria.html) · [auditoría](13-refinamiento-v3/AUDITORIA-V3.md) · [informe](11-seguimiento/INFORME-V3.md) |

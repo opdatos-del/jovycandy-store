@@ -2,6 +2,8 @@
 
 **Refinamiento V2, 2026-12-03:** [EV-014 · Dashboard autenticado](../12-revision-visual/fichas/EV-014.html) · [EV-015 · Visual Manager y persistencia](../12-revision-visual/fichas/EV-015.html) · [EV-016 · Rings reposo/hover/móvil](../12-revision-visual/fichas/EV-016.html) · [EV-017 · Checkout invitado LAB](../12-revision-visual/fichas/EV-017.html). Los PNG originales permanecen separados de sus anotaciones.
 
+**Refinamiento V3, 2026-12-04:** [validación geométrica y perceptiva](../13-refinamiento-v3/RESULTADOS-VALIDACION.md) · [galería vigente](../13-refinamiento-v3/galeria.html) · [manifest V3](../13-refinamiento-v3/manifest-v3.json). No añade una captura funcional nueva; corrige semántica y presentación.
+
 **Versión:** 1.1 · **Fecha:** 2026-12-03 · **Estado:** registro de auditoría
 **Alcance:** corte de repositorio, CI, QA, arquitectura y visuales.
 **Referencias:** [manifest](manifest.json), [resultados QA](../08-pruebas-calidad/RESULTADOS.md).

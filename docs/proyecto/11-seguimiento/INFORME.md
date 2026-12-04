@@ -1,6 +1,6 @@
 # Informe consolidado de auditoría
 
-**Actualización gráfica:** [informe de refinamiento V2](INFORME-REFINAMIENTO-V2.md), [auditoría visual](../12-revision-visual/AUDITORIA-VISUAL.md) y [evidencia nueva de Admin/Rings/checkout](../12-revision-visual/REVISION-FINAL.md). No cambian el dictamen comercial del corte.
+**Actualización V3:** [informe consolidado](INFORME-V3.md), [galería vigente](../13-refinamiento-v3/galeria.html) y [validación](../13-refinamiento-v3/RESULTADOS-VALIDACION.md). Corrigen los diagramas identificados y mantienen el NO-GO.
 
 **Versión:** 1.1 · **Fecha:** 2026-12-03 · **Estado:** expediente para revisión; release NO-GO
 **Alcance:** JovyCandy 3.0 exclusivamente B2C en `dev` `24a3565`.

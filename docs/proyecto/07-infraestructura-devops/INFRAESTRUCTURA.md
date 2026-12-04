@@ -3,14 +3,15 @@
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** propuesta de habilitación; sin ejecución de staging
 **Alcance:** preflight, CI, ambientes y recuperación.
 **Referencias:** [runbook staging](../../89-DESPLIEGUE-STAGING-GHCR.md), [Redis](../../81-REDIS-SERVER-WORKER.md), [archivos](../../82-FILE-MODULE-STORAGE.md), [observabilidad](../../83-OBSERVABILIDAD-MEDUSA.md).
-**Limitaciones:** sin infraestructura remota auditada, TLS observado ni restauración medida.
+**Limitaciones:** sin infraestructura remota auditada, TLS observado ni restauración medida. La demo Docker se validó localmente; staging sigue pendiente.
 **Historial:** 1.0 — distinción entre perfiles y entornos demostrados.
 
 | Ambiente | Evidencia | Topología |
 |---|---|---|
 | Desarrollo / laboratorio | Configuración y runners aislados; CI reproduce suites | Next + Medusa compartido + PostgreSQL; proveedores de laboratorio. |
 | GitHub CI | `ci.yml`, run de este SHA | Cinco jobs; PostgreSQL 16 de servicio para integración. |
-| Staging | `deploy/staging/`, Dockerfiles, dos workflows manuales en `dev` | Caddy y TLS, Next, Medusa, PostgreSQL; Redis/S3/workers condicionados. GitHub no resolvió los workflows por nombre en la rama predeterminada. |
+| Docker de presentación | `compose.yaml` raíz, Dockerfiles, `docs/110` | Doble stack local en loopback HTTP: Next :3000, Medusa/Admin :9000, PostgreSQL :5433; worker shared, file-local y volúmenes. **No es staging.** |
+| Staging | `deploy/staging/`, Dockerfiles, workflow manual en `dev` con condición `main` | Caddy TLS interno, Next, Medusa server+worker, PostgreSQL, Redis y medios locales; GHCR por digest, SSH. Preparado, no desplegado. |
 | Producción | Sin ejecución acreditada | Pendiente de decisión, diseño operativo y aceptación. |
 
 El [inventario de variables](VARIABLES.md) lista las claves extraídas de plantillas, sin valores. Consultar `runtime-preflight.ts` para obligatoriedad por perfil. Usar credenciales separadas y gestor aprobado; registrar únicamente nombres al documentar.
@@ -19,6 +20,7 @@ El [inventario de variables](VARIABLES.md) lista las claves extraídas de planti
 
 | Artefacto | Qué acredita el código | Qué falta comprobar |
 |---|---|---|
+| `compose.yaml` raíz | Demo de presentación local: PostgreSQL, migrate, bootstrap-key, seed, backend/Admin y storefront; superadmin opt-in. | No acredita staging, TLS, Redis ni producción. |
 | `deploy/staging/compose.yaml` | Servicios de PostgreSQL, Redis, backend, worker, storefront y Caddy; tareas de bootstrap/seed con perfiles. Redis tiene bases lógicas separadas para eventos, workflows, caché, locking y sesión. | Capacidad, segmentación, autenticación, separación efectiva y duración de recuperación; bases lógicas no son separación física. |
 | `.github/workflows/staging.yml` | Disparo manual y CI del mismo SHA; environments `staging-images` y `staging`; referencia de imágenes por digest en deploy. | Reglas efectivas de aprobación, registro de imágenes, ejecución y autorización vigentes. |
 | `backup.sh` | Export lógico PostgreSQL comprimido y revisión gzip; empaquetado de volúmenes de medios y Redis. | Copia fuera del host, cifrado/retención, restauración real y verificación específica de datos/URLs. |

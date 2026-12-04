@@ -2,7 +2,7 @@
 
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** ejecución parcial; aceptación abierta
 **Alcance:** corte `24a35656478993bb759001cf196ddfa5c93f4d83`, CI y laboratorio aislado.
-**Referencias:** [requerimientos](../02-requerimientos/REQUERIMIENTOS.md), [matriz histórica](../../105-MATRIZ-E2E-Y-ACEPTACION-DEV.md), [resultados](RESULTADOS.md).
+**Referencias:** [requerimientos](../02-requerimientos/REQUERIMIENTOS.md), [matriz histórica](../../105-MATRIZ-E2E-Y-ACEPTACION-DEV.md), [resultados](RESULTADOS.md), [validación V3](../13-refinamiento-v3/RESULTADOS-VALIDACION.md).
 **Limitaciones:** suites sin cobertura instrumental no acreditan porcentaje de cobertura; local no equivale a staging.
 **Historial:** 1.0 — plan, ejecución y gates.
 

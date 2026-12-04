@@ -1,0 +1,142 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JovyCandy 3.0 · Galería vigente V3</title><link rel="stylesheet" href="galeria.css"></head><body>
+<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones"><a href="#arquitectura">Arquitectura</a><a href="#procesos">Procesos</a><a href="#datos">Datos</a><a href="#seguridad">Seguridad</a><a href="#infraestructura">Infraestructura</a><a href="#planificación">Planificación</a><a href="#storefront">Storefront</a><a href="#medusa-admin">Medusa Admin</a><a href="#evidencias">Evidencias</a><a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
+<main class="wrap"><section class="chapter" id="arquitectura"><div class="section-head"><p class="eyebrow">Colección vigente / Arquitectura</p><h2>Arquitectura</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D02">
+  <header><span class="id">D02</span><span class="badge ok">AS-IS · C4</span><h3>Contenedores</h3><p>Store y Admin son interfaces del mismo proceso Medusa; PostgreSQL compartido.</p></header>
+  <a class="preview" href="diagramas/arquitectura/D02.svg" aria-label="Abrir D02 a tamaño completo"><img src="diagramas/arquitectura/D02.svg" alt="D02 · Contenedores" loading="lazy"></a>
+  <footer><span>F02-T01</span><a href="diagramas/arquitectura/D02.svg">SVG / ampliar</a><a href="fuentes/arquitectura.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D03">
+  <header><span class="id">D03 · V3</span><span class="badge ok">AS-IS · componentes</span><h3>Medusa interna</h3><p>Separa la petición síncrona del trabajo diferido y sus límites.</p></header>
+  <a class="preview" href="diagramas/arquitectura/D03.svg" aria-label="Abrir D03 a tamaño completo"><img src="diagramas/arquitectura/D03.svg" alt="D03 · Medusa interna" loading="lazy"></a>
+  <footer><span>F02-T01</span><a href="diagramas/arquitectura/D03.svg">SVG / ampliar</a><a href="fuentes/arquitectura.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D05">
+  <header><span class="id">D05</span><span class="badge ok">AS-IS · componentes</span><h3>Storefront y BFF</h3><p>Páginas, BFF, adaptadores y cookies; sin acceso directo a PostgreSQL.</p></header>
+  <a class="preview" href="diagramas/arquitectura/D05.svg" aria-label="Abrir D05 a tamaño completo"><img src="diagramas/arquitectura/D05.svg" alt="D05 · Storefront y BFF" loading="lazy"></a>
+  <footer><span>F05-T01</span><a href="diagramas/arquitectura/D05.svg">SVG / ampliar</a><a href="fuentes/storefront.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D27">
+  <header><span class="id">D27</span><span class="badge ok">V2 conservado · histórico</span><h3>Evolución histórica</h3><p>Referencias históricas sin dependencia de runtime.</p></header>
+  <a class="preview" href="../12-revision-visual/svg/D27.svg" aria-label="Abrir D27 a tamaño completo"><img src="../12-revision-visual/svg/D27.svg" alt="D27 · Evolución histórica" loading="lazy"></a>
+  <footer><span>F01-T01</span><a href="../12-revision-visual/svg/D27.svg">SVG / ampliar</a><a href="../12-revision-visual/diagramas.cjs">Fuente</a><a href="../11-seguimiento/AUDITORIA.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="procesos"><div class="section-head"><p class="eyebrow">Colección vigente / Procesos</p><h2>Procesos</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D16">
+  <header><span class="id">D16</span><span class="badge ok">AS-IS · flujo de datos</span><h3>Visual Manager: arquitectura</h3><p>Admin, metadata, File Module, Store API, resolver y tarjeta.</p></header>
+  <a class="preview" href="diagramas/procesos/D16.svg" aria-label="Abrir D16 a tamaño completo"><img src="diagramas/procesos/D16.svg" alt="D16 · Visual Manager: arquitectura" loading="lazy"></a>
+  <footer><span>F06-T02</span><a href="diagramas/procesos/D16.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card diagram" id="D16A">
+  <header><span class="id">D16A</span><span class="badge ok">AS-IS · algoritmo</span><h3>Visual Manager: resolución</h3><p>Cuatro modos, fallback de resolución y fallback de carga distintos.</p></header>
+  <a class="preview" href="diagramas/procesos/D16A.svg" aria-label="Abrir D16A a tamaño completo"><img src="diagramas/procesos/D16A.svg" alt="D16A · Visual Manager: resolución" loading="lazy"></a>
+  <footer><span>F06-T02</span><a href="diagramas/procesos/D16A.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card diagram" id="D17">
+  <header><span class="id">D17</span><span class="badge ok">AS-IS · flujo LAB</span><h3>Compra B2C</h3><p>Producto, carrito, dirección, envío, pago, completion y duplicados.</p></header>
+  <a class="preview" href="diagramas/procesos/D17.svg" aria-label="Abrir D17 a tamaño completo"><img src="diagramas/procesos/D17.svg" alt="D17 · Compra B2C" loading="lazy"></a>
+  <footer><span>F07-T01</span><a href="diagramas/procesos/D17.svg">SVG / ampliar</a><a href="fuentes/procesos-compras.cjs">Fuente</a><a href="../05-documentacion-funcional/FUNCIONAL.md">Documento</a></footer>
+</article><article class="card diagram" id="D19">
+  <header><span class="id">D19</span><span class="badge warn">FALLO OBSERVADO</span><h3>Incidencia 504 post-orden</h3><p>Secuencia observada y panel de hechos/faltantes/cierre; sin causa demostrada.</p></header>
+  <a class="preview" href="diagramas/procesos/D19.svg" aria-label="Abrir D19 a tamaño completo"><img src="diagramas/procesos/D19.svg" alt="D19 · Incidencia 504 post-orden" loading="lazy"></a>
+  <footer><span>F11-T01</span><a href="diagramas/procesos/D19.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../08-pruebas-calidad/RESULTADOS.md">Documento</a></footer>
+</article><article class="card diagram" id="D22">
+  <header><span class="id">D22</span><span class="badge warn">TO-BE / histórico</span><h3>Stripe sandbox</h3><p>Autorización, rechazo, 3DS, incierto, duplicado y conciliación.</p></header>
+  <a class="preview" href="diagramas/procesos/D22.svg" aria-label="Abrir D22 a tamaño completo"><img src="diagramas/procesos/D22.svg" alt="D22 · Stripe sandbox" loading="lazy"></a>
+  <footer><span>F09-T01</span><a href="diagramas/procesos/D22.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../../97-MATRIZ-STRIPE-CHECKOUT-CUENTA.md">Documento</a></footer>
+</article><article class="card diagram" id="D14">
+  <header><span class="id">D14</span><span class="badge ok">V2 conservado · secuencia</span><h3>Publicación CMS</h3><p>Secuencia de publicación y revalidación condicionada.</p></header>
+  <a class="preview" href="../12-revision-visual/svg/D14.svg" aria-label="Abrir D14 a tamaño completo"><img src="../12-revision-visual/svg/D14.svg" alt="D14 · Publicación CMS" loading="lazy"></a>
+  <footer><span>F03-T01</span><a href="../12-revision-visual/svg/D14.svg">SVG / ampliar</a><a href="../12-revision-visual/diagramas.cjs">Fuente</a><a href="../05-documentacion-funcional/FUNCIONAL.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="datos"><div class="section-head"><p class="eyebrow">Colección vigente / Datos</p><h2>Datos</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D07">
+  <header><span class="id">D07</span><span class="badge ok">AS-IS · ER</span><h3>Claves y vínculos Jovy</h3><p>FK física de ítem-lista, Module Links y referencias por ID.</p></header>
+  <a class="preview" href="diagramas/datos/D07.svg" aria-label="Abrir D07 a tamaño completo"><img src="diagramas/datos/D07.svg" alt="D07 · Claves y vínculos Jovy" loading="lazy"></a>
+  <footer><span>F06-T01</span><a href="diagramas/datos/D07.svg">SVG / ampliar</a><a href="fuentes/datos.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D29">
+  <header><span class="id">D29</span><span class="badge ok">AS-IS · dominios</span><h3>Editorial y catálogo</h3><p>Familia, ficha editorial, producto nativo y File Module.</p></header>
+  <a class="preview" href="diagramas/datos/D29.svg" aria-label="Abrir D29 a tamaño completo"><img src="diagramas/datos/D29.svg" alt="D29 · Editorial y catálogo" loading="lazy"></a>
+  <footer><span>F03-T01</span><a href="diagramas/datos/D29.svg">SVG / ampliar</a><a href="fuentes/datos.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D28">
+  <header><span class="id">D28</span><span class="badge ok">V2 conservado · matriz</span><h3>Propiedad de datos</h3><p>Módulos Jovy y autoridades de datos.</p></header>
+  <a class="preview" href="../12-revision-visual/svg/D28.svg" aria-label="Abrir D28 a tamaño completo"><img src="../12-revision-visual/svg/D28.svg" alt="D28 · Propiedad de datos" loading="lazy"></a>
+  <footer><span>F02-T01</span><a href="../12-revision-visual/svg/D28.svg">SVG / ampliar</a><a href="../12-revision-visual/diagramas.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="seguridad"><div class="section-head"><p class="eyebrow">Colección vigente / Seguridad</p><h2>Seguridad</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D09">
+  <header><span class="id">D09</span><span class="badge ok">AS-IS · decisión</span><h3>Autorización Admin</h3><p>Sesión, política, recurso y bandeja; el menú no autoriza.</p></header>
+  <a class="preview" href="diagramas/seguridad/D09.svg" aria-label="Abrir D09 a tamaño completo"><img src="diagramas/seguridad/D09.svg" alt="D09 · Autorización Admin" loading="lazy"></a>
+  <footer><span>F04-T01</span><a href="diagramas/seguridad/D09.svg">SVG / ampliar</a><a href="fuentes/seguridad.cjs">Fuente</a><a href="../06-seguridad/SEGURIDAD.md">Documento</a></footer>
+</article><article class="card diagram" id="D12">
+  <header><span class="id">D12</span><span class="badge ok">AS-IS · zonas</span><h3>Fronteras de confianza</h3><p>Internet, BFF, Medusa y datos; controles que deben revalidarse en proxy.</p></header>
+  <a class="preview" href="diagramas/seguridad/D12.svg" aria-label="Abrir D12 a tamaño completo"><img src="diagramas/seguridad/D12.svg" alt="D12 · Fronteras de confianza" loading="lazy"></a>
+  <footer><span>F04-T02</span><a href="diagramas/seguridad/D12.svg">SVG / ampliar</a><a href="fuentes/seguridad-v3.cjs">Fuente</a><a href="../06-seguridad/SEGURIDAD.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="infraestructura"><div class="section-head"><p class="eyebrow">Colección vigente / Infraestructura</p><h2>Infraestructura</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D10">
+  <header><span class="id">D10</span><span class="badge warn">AS-IS / TO-BE · matriz</span><h3>Ambientes y evidencia</h3><p>Dev, LAB, Docker local, CI, staging y producción con distinto nivel de prueba.</p></header>
+  <a class="preview" href="diagramas/infraestructura/D10.svg" aria-label="Abrir D10 a tamaño completo"><img src="diagramas/infraestructura/D10.svg" alt="D10 · Ambientes y evidencia" loading="lazy"></a>
+  <footer><span>F10-T01</span><a href="diagramas/infraestructura/D10.svg">SVG / ampliar</a><a href="fuentes/infraestructura.cjs">Fuente</a><a href="../07-infraestructura-devops/INFRAESTRUCTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D11">
+  <header><span class="id">D11</span><span class="badge ok">CI / staging preparado</span><h3>CI y gates</h3><p>Cinco jobs, build→static, gates humanos, staging manual en main.</p></header>
+  <a class="preview" href="diagramas/infraestructura/D11.svg" aria-label="Abrir D11 a tamaño completo"><img src="diagramas/infraestructura/D11.svg" alt="D11 · CI y gates" loading="lazy"></a>
+  <footer><span>F11-T02</span><a href="diagramas/infraestructura/D11.svg">SVG / ampliar</a><a href="fuentes/infraestructura.cjs">Fuente</a><a href="../08-pruebas-calidad/RESULTADOS.md">Documento</a></footer>
+</article><article class="card diagram" id="D32">
+  <header><span class="id">D32</span><span class="badge ok">VALIDADO DEMO</span><h3>Docker para presentación</h3><p>Compose raíz, loopback, worker shared, salud y one-shot; no es staging.</p></header>
+  <a class="preview" href="diagramas/infraestructura/D32.svg" aria-label="Abrir D32 a tamaño completo"><img src="diagramas/infraestructura/D32.svg" alt="D32 · Docker para presentación" loading="lazy"></a>
+  <footer><span>F10-T01</span><a href="diagramas/infraestructura/D32.svg">SVG / ampliar</a><a href="fuentes/infraestructura-local.cjs">Fuente</a><a href="../07-infraestructura-devops/INFRAESTRUCTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D33">
+  <header><span class="id">D33</span><span class="badge warn">TO-BE · no desplegado</span><h3>Staging preparado</h3><p>Caddy, rutas /api/medusa, TLS interno, Redis y GHCR; sin deploy remoto.</p></header>
+  <a class="preview" href="diagramas/infraestructura/D33.svg" aria-label="Abrir D33 a tamaño completo"><img src="diagramas/infraestructura/D33.svg" alt="D33 · Staging preparado" loading="lazy"></a>
+  <footer><span>F10-T01</span><a href="diagramas/infraestructura/D33.svg">SVG / ampliar</a><a href="fuentes/infraestructura-local.cjs">Fuente</a><a href="../07-infraestructura-devops/INFRAESTRUCTURA.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="planificación"><div class="section-head"><p class="eyebrow">Colección vigente / Planificación</p><h2>Planificación</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D26">
+  <header><span class="id">D26</span><span class="badge warn">PROPUESTA</span><h3>Fases y gates</h3><p>Dependencias de alto nivel; no inventa fechas ni capacidad.</p></header>
+  <a class="preview" href="diagramas/planificacion/D26.svg" aria-label="Abrir D26 a tamaño completo"><img src="diagramas/planificacion/D26.svg" alt="D26 · Fases y gates" loading="lazy"></a>
+  <footer><span>F01-T02</span><a href="diagramas/planificacion/D26.svg">SVG / ampliar</a><a href="fuentes/planificacion.cjs">Fuente</a><a href="../01-gestion/FASES-Y-TAREAS.md">Documento</a></footer>
+</article><article class="card diagram" id="D25">
+  <header><span class="id">D25</span><span class="badge ok">Referencia conservada</span><h3>Gantt relativo</h3><p>Ventana relativa; no es calendario comprometido.</p></header>
+  <a class="preview" href="../03-arquitectura/svg/diagramas-renderizados-25.svg" aria-label="Abrir D25 a tamaño completo"><img src="../03-arquitectura/svg/diagramas-renderizados-25.svg" alt="D25 · Gantt relativo" loading="lazy"></a>
+  <footer><span>F01-T02</span><a href="../03-arquitectura/svg/diagramas-renderizados-25.svg">SVG / ampliar</a><a href="../03-arquitectura/DIAGRAMAS.md">Fuente</a><a href="../01-gestion/CRONOGRAMA.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="storefront"><div class="section-head"><p class="eyebrow">Colección vigente / Storefront</p><h2>Storefront</h2><p>Representaciones estructurales V2; no son alta fidelidad ni evidencia de implementación.</p></div><div class="grid"><article class="card ux" id="UX01">
+  <header><span class="id">UX01 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Portada corporativa</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX01.html" aria-label="Abrir ficha UX01"><img src="mockups/UX01.png" alt="UX01 · Portada corporativa" loading="lazy"></a>
+  <footer><span>Storefront · F05-T01</span><a href="../12-revision-visual/fichas/UX01.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX02">
+  <header><span class="id">UX02 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Catálogo y ficha</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX02.html" aria-label="Abrir ficha UX02"><img src="mockups/UX02.png" alt="UX02 · Catálogo y ficha" loading="lazy"></a>
+  <footer><span>Storefront · F06-T01</span><a href="../12-revision-visual/fichas/UX02.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX03">
+  <header><span class="id">UX03 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Carrito y estado vacío</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX03.html" aria-label="Abrir ficha UX03"><img src="mockups/UX03.png" alt="UX03 · Carrito y estado vacío" loading="lazy"></a>
+  <footer><span>Storefront · F07-T01</span><a href="../12-revision-visual/fichas/UX03.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX04">
+  <header><span class="id">UX04 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Checkout invitado</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX04.html" aria-label="Abrir ficha UX04"><img src="mockups/UX04.png" alt="UX04 · Checkout invitado" loading="lazy"></a>
+  <footer><span>Storefront · F07-T01</span><a href="../12-revision-visual/fichas/UX04.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX05">
+  <header><span class="id">UX05 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Cuenta y posventa</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX05.html" aria-label="Abrir ficha UX05"><img src="mockups/UX05.png" alt="UX05 · Cuenta y posventa" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="../12-revision-visual/fichas/UX05.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX08">
+  <header><span class="id">UX08 · V2</span><span class="badge warn">TO-BE · wireframe</span><h3>Recuperación TO-BE</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX08.html" aria-label="Abrir ficha UX08"><img src="mockups/UX08.png" alt="UX08 · Recuperación TO-BE" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="../12-revision-visual/fichas/UX08.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX09">
+  <header><span class="id">UX09 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Pedido confirmado</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX09.html" aria-label="Abrir ficha UX09"><img src="mockups/UX09.png" alt="UX09 · Pedido confirmado" loading="lazy"></a>
+  <footer><span>Storefront · F07-T01</span><a href="../12-revision-visual/fichas/UX09.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX10">
+  <header><span class="id">UX10 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Acceso y registro</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX10.html" aria-label="Abrir ficha UX10"><img src="mockups/UX10.png" alt="UX10 · Acceso y registro" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="../12-revision-visual/fichas/UX10.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="medusa-admin"><div class="section-head"><p class="eyebrow">Colección vigente / Medusa Admin</p><h2>Medusa Admin</h2><p>Representaciones estructurales V2; no son alta fidelidad ni evidencia de implementación.</p></div><div class="grid"><article class="card ux" id="UX06">
+  <header><span class="id">UX06 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Producto y editorial</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX06.html" aria-label="Abrir ficha UX06"><img src="mockups/UX06.png" alt="UX06 · Producto y editorial" loading="lazy"></a>
+  <footer><span>Medusa Admin · F03-T01</span><a href="../12-revision-visual/fichas/UX06.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX07">
+  <header><span class="id">UX07 · V2</span><span class="badge ok">Wireframe AS-IS · referencia</span><h3>Visual Manager</h3><p>Representación estructural; no es captura de implementación. La evidencia ejecutada manda.</p></header>
+  <a class="preview" href="../12-revision-visual/fichas/UX07.html" aria-label="Abrir ficha UX07"><img src="mockups/UX07.png" alt="UX07 · Visual Manager" loading="lazy"></a>
+  <footer><span>Medusa Admin · F06-T02</span><a href="../12-revision-visual/fichas/UX07.html">Ficha / wireframe</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article></div></section>
+<section class="chapter" id="bloqueos"><div class="section-head"><p class="eyebrow">Límites de la colección</p><h2>Bloqueos y material no promovido</h2><p>Estos recursos se conservan para trazabilidad, no como evidencia de una capacidad aprobada.</p></div><div class="notes">
+<p><b>D23 logística y D24 fiscal:</b> dependen de proveedor y contrato; permanecen como propuesta histórica.</p>
+<p><b>D30 y D31:</b> D30 es redundante con D19; D31 queda sustituido por D32/D33 y la distinción de entornos.</p>
+<p><b>Admin sin captura actual:</b> inventario, hero, eventos, galería, contactos, roles y preparación de pedidos.</p>
+<p><b>Visual Manager pendiente:</b> swap/zoom/none en storefront, herencia persistida, fallback por overlay y movimiento reducido medido.</p>
+<p><b>Release:</b> 11/14 en dos laboratorios; 504 post-orden sin causa demostrada. El dictamen sigue siendo NO-GO.</p>
+</div></section><footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base visual 24a3565 · commit documental ede989a</span></footer></main>
+</body></html>
