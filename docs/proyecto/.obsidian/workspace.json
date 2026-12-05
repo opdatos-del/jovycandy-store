@@ -1,0 +1,204 @@
+{
+  "main": {
+    "id": "1ec2114dd83cf2df",
+    "type": "split",
+    "children": [
+      {
+        "id": "1689447bedfa6910",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "cc6504e3b4b7d8bb",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "Nueva pestaña"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "8dd5774a8d15eeef",
+    "type": "split",
+    "children": [
+      {
+        "id": "450c4ce54ed16c54",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "e62e93f135a044be",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Explorador de archivos"
+            }
+          },
+          {
+            "id": "d0017f7747668043",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Buscar"
+            }
+          },
+          {
+            "id": "9366bce7dac038d2",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Marcadores"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "5c4aba86a94d76ec",
+    "type": "split",
+    "children": [
+      {
+        "id": "30fb63242c26f8a1",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "caafab788fbb2137",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "13-refinamiento-v3/diagramas/planificacion/D25.svg",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Enlaces entrantes"
+            }
+          },
+          {
+            "id": "ca0282fcbf37b788",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "13-refinamiento-v3/diagramas/planificacion/D25.svg",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Enlaces salientes"
+            }
+          },
+          {
+            "id": "b5547fe77d87b5ce",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiquetas"
+            }
+          },
+          {
+            "id": "ff52bec07ab97f0b",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Todas las propiedades"
+            }
+          },
+          {
+            "id": "222ce7e1521be4b6",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "13-refinamiento-v3/diagramas/planificacion/D25.svg",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Esquema"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Abrir selector rápido": false,
+      "graph:Abrir vista gráfica": false,
+      "canvas:Crear nuevo lienzo": false,
+      "daily-notes:Abrir la nota de hoy": false,
+      "templates:Insertar plantilla": false,
+      "command-palette:Abrir paleta de comandos": false,
+      "bases:Crear nueva base": false
+    }
+  },
+  "active": "e62e93f135a044be",
+  "lastOpenFiles": [
+    "Sin nombre",
+    "file:C:/Users/opdatos/Documents/github/jovycandy-com-mx/prototipo/docs/13-AUDITORIA-ADMIN-ORIGINAL.md",
+    "13-refinamiento-v3/diagramas/planificacion/D25.svg",
+    "13-refinamiento-v3/diagramas/planificacion/D26.svg",
+    "13-refinamiento-v3/diagramas/planificacion/D25 1.svg",
+    "11-seguimiento/INFORME.md",
+    "README.md",
+    "11-seguimiento/INFORME-V3.md",
+    "01-gestion/FASES-Y-TAREAS.md",
+    "01-gestion/CRONOGRAMA.md",
+    "05-documentacion-funcional/FUNCIONAL.md",
+    "02-requerimientos/REQUERIMIENTOS.md",
+    "01-gestion/GESTION.md",
+    "03-arquitectura/svg/diagramas-renderizados-1.svg"
+  ]
+}
