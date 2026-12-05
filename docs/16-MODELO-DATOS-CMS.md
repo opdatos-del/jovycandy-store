@@ -77,7 +77,6 @@ erDiagram
     string corporate_message_en
     string updated_by
   }
-}
 ```
 
 `jovy_product_family` se relaciona con `product.product` mediante Module Link (la familia tiene

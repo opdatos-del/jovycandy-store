@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-  A[Medusa Admin] --> B[/admin/jovy/marketing]
+  A[Medusa Admin] --> B["/admin/jovy/marketing"]
   B --> C[jovy_marketing]
   C --> D[(PostgreSQL)]
   C --> E[File Module local]

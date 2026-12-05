@@ -3,14 +3,14 @@
 ```mermaid
 flowchart TB
   Admin[Operador autenticado] --> AdminUI[Medusa Admin UI Route]
-  AdminUI --> AdminAPI[/admin/jovy/*]
+  AdminUI --> AdminAPI["/admin/jovy/*"]
   AdminAPI --> Auth[authenticate user]
   Auth --> Workflows[Workflows CMS]
   Workflows --> Content[Jovy Content Module]
   Workflows --> Audit[Audit log]
   Content --> DB[(PostgreSQL)]
   Audit --> DB
-  Storefront[Storefront futuro] --> StoreAPI[/store/jovy/*]
+  Storefront[Storefront futuro] --> StoreAPI["/store/jovy/*"]
   StoreAPI --> Content
 ```
 
