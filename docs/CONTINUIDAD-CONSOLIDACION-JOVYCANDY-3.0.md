@@ -248,3 +248,63 @@ acreditan sandbox independiente y ejecutan 3DS, fallos, reentregas y
 conciliación; (4) repetir CI completo sobre cualquier SHA que incorpore
 estos cambios; (5) operación B2C y gates finales en entorno aplicable.
 Prueba estática y CI de `ad1f931` no equivalen a `VALIDADO EN STAGING`.
+
+## Recuperación local del 2026-12-07 — posterior a `a3c7351`
+
+**NO-GO comercial.** [CI 47821377854](https://github.com/opdatos-del/jovycandy-store/actions/runs/47821377854)
+terminó `success` para `a3c7351861c6bff74365f4e4d7348542ebc098c5`:
+cinco jobs aprobados (HTTP, módulos, tipos/build, tipos/lint/unitarias/scripts
+y Gitleaks/audit); `Validar artefactos de staging` incluyó prueba del nombre
+de volumen. Solo acredita ese SHA, no el script local nuevo de esta sesión.
+
+**Backup/restore realmente ejecutados en laboratorio sin Docker:**
+`node integration-tests/verify-backup-restore-lab.cjs` desde `apps/backend`.
+Ejecuciones `ff91edeb-4cf9-42b5-8290-0d4f857a904f` y final
+`64140409-5590-4931-b6b1-3ba5afd38862` (incluye tar corrupto y PNG),
+PostgreSQL 18.6 efímero en loopback: `pg_dump` a SQL, gzip,
+descompresión y restauración con
+`psql -v ON_ERROR_STOP=1` en **otra base** del mismo clúster. Dos filas de
+producto/pedido con clave foránea, cantidad 2 y ruta de imagen coherente.
+Medios: `tar -czf` y `tar -xzf` a directorio distinto; tres archivos
+(PNG pequeño, binario de 128 KiB, ruta Unicode/espacios y oculto), hashes
+SHA-256 y rutas iguales, sin archivos extra y legibles.
+Rechazos comprobados: gzip/tar corruptos, base fuente inexistente, directorio de
+medios inexistente y restauración sobre destino no vacío.
+Informe local en `LOCALAPPDATA/JovyCandy/integration-runs/reports/<runId>.json`;
+PostgreSQL detenido y directorio del clúster eliminado.
+`pnpm --dir apps/backend lint`: 0 errores, 44 advertencias en otros archivos (dos
+en resultado generado). Código nuevo sin advertencias; `node --check` aprobó.
+
+**Alcance exacto:** prueba el formato y comandos locales equivalentes
+(`pg_dump`, gzip, tar y `psql`), **no** ejecuta `deploy/staging/backup.sh`:
+usa zlib para gzip y tar de Windows, sin contenedores, volúmenes ni UID/GID de
+la imagen. La base restaurada fue distinta, pero compartió clúster efímero
+con origen. No prueba permisos Linux, restore en staging, RPO/RTO ni snapshot
+consistente de PostgreSQL y medios ante escrituras concurrentes. El script
+`backup.sh` todavía usa nombre fijo `jovycandy-staging_*`: cambiar
+`COMPOSE_PROJECT_NAME` podría respaldar otro volumen; Docker puede crear
+uno ausente. Antes de habilitar backups reales, Infraestructura debe
+confirmar identidad y existencia de volúmenes sin crearlos implícitamente y
+definir el bootstrap inicial; después ejecutar backup, restore en recursos
+aislados, chequeos de permisos y política de pausa o versionado de escrituras
+para un punto consistente. No declarar `VALIDADO EN STAGING`.
+
+**Seguridad GitHub (solo lectura):** sigue `PUBLIC`; `dev` y `main` sin branch
+protection, cero rulesets. Actions habilitado con acciones permitidas `all`;
+permiso predeterminado de workflows `read`, sin aprobación de PR por Actions.
+API reportó cero secretos de **repositorio** y cero environments; no demuestra
+ausencia de secretos de organización ni de accesos fuera de GitHub. Propietario
+y Seguridad deben decidir visibilidad, reglas de PR/checks/force-push/borrado
+y permisos de acciones, además de revisar exposición histórica. Gitleaks
+verde no acredita revocación ni aprobación de publicación.
+
+**Stripe:** no hubo nuevo flujo conectado; `capture: false` se mantiene.
+Siguen pendientes 3DS, fallos, eventos retrasados/fuera de orden y
+conciliación sobre sandbox aislado autorizado. Próximo trabajo independiente:
+resolver el nombre de proyecto y el volumen ausente con pruebas de shell
+sin Docker; restauración real de Compose exige cambio de política o
+autorización específica, sin tocar recursos compartidos. Archivo nuevo:
+`apps/backend/integration-tests/verify-backup-restore-lab.cjs`; expediente
+actualizado. Al registrar este corte, script y expediente aún no tenían
+commit ni CI propios; consultar el SHA publicado y sus controles. No se
+tocó `docs/.obsidian/workspace.json`.
