@@ -762,3 +762,122 @@ Dependencia concreta: el responsable del sandbox de Stripe debe iniciar
 entregar el `whsec` de esa sesión al backend y autorizar las transacciones de
 prueba. Desarrollo debe inyectar ese secreto en el proceso sin persistirlo en
 Git ni en `.env.local`. Hasta entonces, el cobro real sigue **NO-GO**.
+
+## Sesión 2026-12-07 — Stripe sandbox conectado
+
+**Corte:** 2026-12-07. **SHA base:** `43c748f`, rama `dev`. **Resultado:**
+compra conectada, webhook, 3DS, captura y reembolso de laboratorio
+**EJECUTADOS**; recuperación incierta e idempotencia de reembolso **PARCIALES**.
+Sin commit, push ni despliegue.
+
+Laboratorio: run `f5e10c04-d18f-4548-84d8-55aba9f32202`, PostgreSQL efímero
+`127.0.0.1:53957`, backend `9100`, storefront `3100`, Stripe sandbox y listener
+habilitados con `UX_LAB_STRIPE_LISTENER=true`.
+
+### Cuenta y sesión Stripe
+
+- Cuenta `acct_1UgF7pGkFPmltmtc`, país `MX`, cuenta de **prueba**; las claves
+  usadas son `sk_test_`/`pk_test_` y todos los objetos consultados tienen
+  `livemode=false`. No se usaron claves ni datos productivos.
+- Stripe CLI `1.55.15`; la sesión de CLI y `STRIPE_API_KEY` resuelven a la
+  misma cuenta. `charges_enabled=false` en la cuenta de prueba, sin impacto en
+  las autorizaciones de test realizadas.
+- Listener opcional en `scripts/ux-lab.mjs`: `UX_LAB_STRIPE_LISTENER=true`
+  reenvía solo `payment_intent.*` a
+  `http://127.0.0.1:9100/hooks/payment/stripe_stripe`. El `whsec` se obtiene con
+  `stripe listen --print-secret` (mismo valor que la sesión de listener) y se
+  inyecta solo en el entorno del backend; no queda en `.env.local`, estado ni
+  logs. `stop` termina el listener.
+- La publishable de Stripe se lee de `STRIPE_PUBLISHABLE_KEY` o de
+  `apps/storefront/.env.local` (solo lectura) y se pasa al proceso del
+  storefront; no se sobrescribe el archivo.
+
+### Compra conectada
+
+Pedido **#1** `order_01M98KB602V8WAWKAMYPN3CJYM`, total `$144.00` MXN (1 × 170 g
+`$45.00` + envío `$99.00`), estado `pending`.
+
+| Objeto | Identificador / estado |
+| --- | --- |
+| Payment collection | `pay_col_01M98KAX0PEP2QWY55PN9G71J4`; `authorized` con `authorized=144`, `captured=0`; tras captura `captured=144`; tras reembolso `refunded=144`, `completed` |
+| Payment | `pay_01M98KB6D12E6WKQA88DEVGYEB`; `captured_at` null → `2026-12-07T15:54:59.706Z` |
+| Payment session | `payses_01M98KAX32V4PWCN5DEGT6RBHF`, `authorized` |
+| PaymentIntent | `pi_3Uk4DOGkFPmltmtc1CNxvWRN`; `requires_capture` → `succeeded`; `amount=14400`, `amount_received=0` → `14400`; `capture_method=manual`; `livemode=false` |
+| Vínculo pedido-pago | `ordpay_01M98KB64947Q89WGDT2TTKFJ4` |
+| Captura Medusa | `capt_01M98KE9Q32TMERPVFHDFGDNAA`, `144` |
+| Reembolso Medusa | `ref_01M98KEATVHMG4YV0CVV3P689X`, `144` |
+| Reembolso Stripe | `re_3Uk4DOGkFPmltmtc1sXGDdIT`, `14400`, `succeeded` |
+
+La captura se ejecutó con `POST /admin/payments/:id/capture` (política
+`capture:false` intacta) y el reembolso con `POST /admin/payments/:id/refund`.
+Stripe y Medusa coinciden en importe (144.00 MXN) y estado final.
+
+### 3DS, rechazo y webhooks
+
+- **3DS satisfactorio:** pedido **#2** `order_01M98KRB0YSX2KZ0TA15FDM2AQ`;
+  PaymentIntent `pi_3Uk4KGGkFPmltmtc0UqYhs6a` (`requires_capture`,
+  `amount=14400`, `livemode=false`), collection autorizada por `144`, capturada
+  `0`. Se completó el reto en el iframe de test de Stripe y el pedido se creó.
+- **Rechazo simple:** tarjeta `4000 0000 0000 0002`; la UI mostró «Tu tarjeta
+  ha sido rechazada», no se llamó a `complete` y no se creó pedido.
+- **3DS fallido:** reto de test con `FAIL`; `POST /api/checkout/complete`
+  respondió **400** y no se creó pedido.
+- **Firma inválida:** un evento sintético con `stripe-signature` inválida
+  recibió **HTTP 200** (Medusa encola el webhook de forma asíncrona), pero la
+  sesión permaneció `pending`, sin cambio financiero.
+- **Firma válida:** el mismo tipo de evento con HMAC válido sí procesó y movió
+  la sesión a `requires_more`; demuestra verificación de firma en el
+  procesamiento asíncrono.
+- **Reentrega:** replay de `payment_intent.created` y
+  `payment_intent.amount_capturable_updated` reales no cambió los conteos
+  (`orders=1`, `payments=1`, `refunds=1`) ni el estado `completed`.
+- Eventos reales correlacionados: `evt_3Uk4DOGkFPmltmtc1z2X1ydl`
+  (`amount_capturable_updated`) y `evt_3Uk4DOGkFPmltmtc1JsrHZCJ`
+  (`succeeded`) para #1; `evt_3Uk4TBGkFPmltmtc1eBm90JI` para #2.
+- Observación: un evento sintético válido sobre una sesión pendiente produjo un
+  vínculo `order_payment_collection` transitorio con `deleted_at`, sin fila de
+  pedido persistida. No se contabilizó como pedido; requiere revisión si se
+  usan eventos sintéticos en pruebas de aceptación.
+
+### Reintentos y recuperación incierta
+
+- **Reembolso repetido:** segunda solicitud con el mismo `idempotency_key`
+  devolvió **400** «no se puede reembolsar más que lo capturado»; no creó un
+  segundo reembolso (`refunds=1`). No se obtuvo una respuesta idempotente
+  cacheada.
+- **Finalización con resultado incierto:** se abortó la respuesta de
+  `/api/checkout/complete` después de que el servidor creara el pedido. La UI
+  ofreció «Consultar estado del pedido», pero el reintento devolvió **404** «No
+  hay un carrito activo». La simulación con `route.fetch` puede haber aplicado
+  el `Set-Cookie` de borrado; aun así, la recuperación **no queda validada**.
+- La simulación creó pedidos de servidor no confirmados en UI (display 5–7) en
+  la base efímera; se eliminaron con el laboratorio.
+
+### Calidad
+
+- `stripe-sandbox.test.ts`: **28/28**.
+- `scripts/ux-lab.mjs`: `node --check` **PASS**.
+- `pnpm --filter storefront typecheck`: **PASS**.
+- No se repitió la campaña completa de catálogo ni se cambió código de
+  storefront/backend; el trabajo se concentró en `scripts/ux-lab.mjs`.
+- El laboratorio, listener, backend, storefront y PostgreSQL efímero se
+  detuvieron; no quedó laboratorio registrado.
+
+### Cambios locales pendientes
+
+- `scripts/ux-lab.mjs`: opción `UX_LAB_STRIPE_LISTENER`, lectura del secreto de
+  firma, inyección al backend, arranque/parada del listener y lectura de
+  `STRIPE_PUBLISHABLE_KEY`.
+- `docs/02-CONFIGURACION-LOCAL.md` y este expediente.
+- `docs/.obsidian/workspace.json`: cambio local ajeno, preservado sin commit.
+
+### Bloqueos y siguiente paso
+
+- La aceptación integral sigue **PARCIAL**: recuperación de operación con
+  resultado incierto no validada e idempotencia de reembolso no cacheada.
+- No hay staging autorizado; toda la evidencia es local/efímera.
+- Siguiente paso independiente: definir recuperación por pedido/PaymentIntent
+  cuando se pierde la respuesta de finalización, y decidir si Medusa debe
+  devolver el mismo reembolso para un `idempotency_key` repetido. Después,
+  repetir la matriz de webhooks y reintentos en staging autorizado.
+- **Cobro productivo: NO-GO.**

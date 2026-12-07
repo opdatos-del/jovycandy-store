@@ -36,6 +36,16 @@ const STATE_DIRECTORY = path.join(
 const STATE_PATH = path.join(STATE_DIRECTORY, "state.json")
 const DEMO_HANDLES = ["t-shirt", "sweatshirt", "sweatpants", "shorts"]
 const INVALID_PUBLISHABLE_KEY = "pk_ux_lab_invalid_probe"
+const STRIPE_WEBHOOK_EVENTS = [
+  "payment_intent.created",
+  "payment_intent.processing",
+  "payment_intent.requires_action",
+  "payment_intent.amount_capturable_updated",
+  "payment_intent.payment_failed",
+  "payment_intent.canceled",
+  "payment_intent.partially_funded",
+  "payment_intent.succeeded",
+].join(",")
 
 const { createRequire } = await import("node:module")
 const require = createRequire(import.meta.url)
@@ -79,6 +89,18 @@ function readState() {
   } catch {
     fail("El estado del laboratorio está corrupto. Ejecuta `stop` y vuelve a empezar.")
   }
+}
+
+function readEnvValue(file, key) {
+  if (!fs.existsSync(file)) return null
+  const pattern = new RegExp(`^\\s*${key}\\s*=`)
+  const line = fs
+    .readFileSync(file, "utf8")
+    .split(/\r?\n/)
+    .filter((item) => pattern.test(item))
+    .pop()
+  if (!line) return null
+  return line.replace(pattern, "").trim().replace(/^['"]|['"]$/g, "")
 }
 
 function writeState(state) {
@@ -223,6 +245,64 @@ function isAlive(pid) {
   }
 }
 
+function readStripeListenerSecret() {
+  const result = spawnSync("stripe", ["listen", "--print-secret"], {
+    encoding: "utf8",
+    windowsHide: true,
+    shell: process.platform === "win32",
+    timeout: 30_000,
+  })
+  const secret = (result.stdout ?? "").trim()
+  if (result.status !== 0 || !/^whsec_[A-Za-z0-9]+$/.test(secret)) {
+    fail(
+      `No se pudo obtener el secreto de firma del listener Stripe: ${redact(
+        result.stderr ?? "salida inválida",
+      )}`,
+    )
+  }
+  return secret
+}
+
+async function startStripeListener(state) {
+  const endpoint = `http://127.0.0.1:${state.backendPort}/hooks/payment/stripe_stripe`
+  fs.appendFileSync(
+    path.join(state.root, "stripe-listener.log"),
+    `\n=== ${new Date().toISOString()} stripe listen --events ${STRIPE_WEBHOOK_EVENTS} --forward-to ${endpoint} ===\n`,
+  )
+  // Sin stdout/stderr: el CLI imprime el whsec en el arranque y no debe quedar
+  // en logs. El secreto se obtiene aparte con `--print-secret` y solo vive en
+  // el entorno del backend.
+  const child = spawn(
+    "stripe",
+    ["listen", "--events", STRIPE_WEBHOOK_EVENTS, "--forward-to", endpoint],
+    {
+      cwd: REPOSITORY_ROOT,
+      env: process.env,
+      windowsHide: true,
+      detached: true,
+      shell: process.platform === "win32",
+      stdio: ["ignore", "ignore", "ignore"],
+    },
+  )
+  child.unref()
+  await new Promise((resolve) => setTimeout(resolve, 2_000))
+  if (!isAlive(child.pid)) {
+    fail("El listener Stripe terminó durante el arranque; revisa autenticación y eventos.")
+  }
+  state.stripeListenerPid = child.pid
+  writeState(state)
+  log(`Listener Stripe activo (pid ${child.pid}) → ${endpoint}`)
+}
+
+function stopStripeListener(state) {
+  if (!state?.stripeListenerPid) return
+  if (isAlive(state.stripeListenerPid)) {
+    log(`Deteniendo listener Stripe (${state.stripeListenerPid})…`)
+    killTree(state.stripeListenerPid)
+  }
+  state.stripeListenerPid = null
+}
+
 function createDatabase(launchEnvironment, database) {
   const script = [
     "const { Client } = require('@medusajs/framework/pg');",
@@ -264,6 +344,13 @@ async function start() {
   const nextDistDir = `.next/ux-lab-${identity.runId.slice(0, 8)}`
   const tsconfigPath = path.join(STOREFRONT_DIRECTORY, "tsconfig.json")
   const manualCheckout = process.env.UX_LAB_MANUAL_CHECKOUT !== "false"
+  const stripeSandbox = process.env.UX_LAB_STRIPE === "true"
+  const stripeListener = process.env.UX_LAB_STRIPE_LISTENER === "true"
+  if (stripeListener && !stripeSandbox) {
+    fail("UX_LAB_STRIPE_LISTENER=true exige UX_LAB_STRIPE=true.")
+  }
+  // Preflight del CLI antes de crear el clúster; no imprime el secreto.
+  if (stripeListener) readStripeListenerSecret()
 
   const state = {
     version: 1,
@@ -277,12 +364,14 @@ async function start() {
     nextDistDir,
     backendPid: null,
     storefrontPid: null,
+    stripeListenerPid: null,
     backendUrl: `http://127.0.0.1:${backendPort}`,
     storefrontUrl: `http://localhost:${storefrontPort}`,
     createdAt: new Date().toISOString(),
     tsconfigBackup: path.join(root, "tsconfig.before.json"),
     manualCheckout: manualCheckout ? "enabled" : "disabled",
-    stripeSandbox: process.env.UX_LAB_STRIPE === "true" ? "enabled" : "disabled",
+    stripeSandbox: stripeSandbox ? "enabled" : "disabled",
+    stripeListener: stripeListener ? "enabled" : "disabled",
   }
   fs.copyFileSync(tsconfigPath, state.tsconfigBackup)
   writeState(state)
@@ -345,13 +434,31 @@ async function start() {
   log(`Listo. Storefront ${state.storefrontUrl} · Backend ${state.backendUrl}`)
   log(`Cliente de prueba: ${marker.email} (contraseña en ${STATE_PATH})`)
   log(`Producto: ${marker.product.handle}`)
-  log(`Stripe sandbox: ${state.stripeSandbox} · checkout manual de laboratorio: ${state.manualCheckout}`)
+  log(`Stripe sandbox: ${state.stripeSandbox} · listener: ${state.stripeListener} · checkout manual de laboratorio: ${state.manualCheckout}`)
   log(`Logs: ${root}`)
   process.exitCode = 0
 }
 
 async function launchServices(state, databaseEnvironment, corsUrls, publishableKey) {
   const { backendPort, storefrontPort, root, nextDistDir, manualCheckout } = state
+  const stripeWebhookSecret =
+    state.stripeListener === "enabled" ? readStripeListenerSecret() : undefined
+  const stripePublishableKey =
+    state.stripeSandbox === "enabled"
+      ? process.env.STRIPE_PUBLISHABLE_KEY ??
+        readEnvValue(path.join(STOREFRONT_DIRECTORY, ".env.local"), "STRIPE_PUBLISHABLE_KEY")
+      : undefined
+  if (state.stripeSandbox === "enabled" && !/^pk_test_[A-Za-z0-9]+$/.test(stripePublishableKey ?? "")) {
+    fail("Stripe sandbox requiere STRIPE_PUBLISHABLE_KEY pk_test en el entorno o .env.local.")
+  }
+
+  if (state.stripeListener === "enabled") {
+    if (state.stripeListenerPid && isAlive(state.stripeListenerPid)) {
+      log(`Listener Stripe anterior liberado (${state.stripeListenerPid})…`)
+      killTree(state.stripeListenerPid)
+    }
+    state.stripeListenerPid = null
+  }
 
   state.backendJwtSecret ??= randomBytes(48).toString("base64url")
   state.backendCookieSecret ??= randomBytes(48).toString("base64url")
@@ -371,11 +478,13 @@ async function launchServices(state, databaseEnvironment, corsUrls, publishableK
       AUTH_CORS: corsUrls,
       JWT_SECRET: state.backendJwtSecret ?? randomBytes(48).toString("base64url"),
       COOKIE_SECRET: state.backendCookieSecret ?? randomBytes(48).toString("base64url"),
+      ...(stripeWebhookSecret ? { STRIPE_WEBHOOK_SECRET: stripeWebhookSecret } : {}),
     },
   })
   state.backendPid = backend.pid
   writeState(state)
   await waitForUrl(`http://127.0.0.1:${backendPort}/health`, 240_000, "backend")
+  if (state.stripeListener === "enabled") await startStripeListener(state)
 
   log("Iniciando storefront…")
   const storefront = startProcess("pnpm", ["exec", "next", "dev", "-p", String(storefrontPort)], {
@@ -389,6 +498,7 @@ async function launchServices(state, databaseEnvironment, corsUrls, publishableK
       JOVY_NEXT_DIST_DIR: nextDistDir,
       JOVY_REVALIDATION_ENABLED: "false",
       JOVY_STRIPE_SANDBOX_ENABLED: state.stripeSandbox === "enabled" ? "true" : "false",
+      ...(stripePublishableKey ? { STRIPE_PUBLISHABLE_KEY: stripePublishableKey } : {}),
       ...(manualCheckout === "enabled" ? { JOVY_MANUAL_CHECKOUT_FOR_E2E: "true" } : {}),
       JOVY_COMMERCE_SECRET: state.commerceSecret ?? randomBytes(32).toString("base64url"),
       MEDUSA_BACKEND_URL: `http://127.0.0.1:${backendPort}`,
@@ -524,6 +634,8 @@ async function stop() {
     return
   }
 
+  stopStripeListener(state)
+
   for (const [label, pid, port] of [
     ["storefront", state.storefrontPid, state.storefrontPort],
     ["backend", state.backendPid, state.backendPort],
@@ -569,7 +681,8 @@ function status() {
   log(`storefront: ${state.storefrontUrl} (pid ${state.storefrontPid}, activo: ${isAlive(state.storefrontPid)})`)
   log(`backend: ${state.backendUrl} (pid ${state.backendPid}, activo: ${isAlive(state.backendPid)})`)
   log(`postgres: 127.0.0.1:${state.metadata?.port} (pid ${state.metadata?.postgresPid}, activo: ${isAlive(state.metadata?.postgresPid)})`)
-  log(`stripe sandbox: ${state.stripeSandbox} · checkout manual: ${state.manualCheckout}`)
+  log(`stripe sandbox: ${state.stripeSandbox} · listener: ${state.stripeListener} · checkout manual: ${state.manualCheckout}`)
+  log(`listener stripe pid: ${state.stripeListenerPid ?? "—"} (activo: ${isAlive(state.stripeListenerPid)})`)
   log(`catálogo verificado: ${state.catalogVerification ? `${state.catalogVerification.products} productos` : "pendiente"}`)
   log(`logs: ${state.root}`)
   log(`listo: ${state.ready === true}`)

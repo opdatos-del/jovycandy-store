@@ -154,6 +154,16 @@ pnpm --filter storefront test:e2e:lab -- --grep "compra invitado|el detalle cons
 
 El laboratorio mantiene Stripe desactivado salvo `UX_LAB_STRIPE=true`; aun así no sustituye una validación financiera conectada.
 
+Para conectar webhooks de Stripe sandbox en el laboratorio, activa también el listener opcional:
+
+```powershell
+$env:UX_LAB_STRIPE="true"
+$env:UX_LAB_STRIPE_LISTENER="true"
+node scripts/ux-lab.mjs start
+```
+
+El listener reenvía únicamente eventos `payment_intent.*` a `/hooks/payment/stripe_stripe`. El `whsec` se obtiene con `stripe listen --print-secret` y se inyecta solo en el entorno del backend; no se escribe en `.env.local`, estado ni logs. `stop` termina el listener. La publishable de Stripe se toma de `STRIPE_PUBLISHABLE_KEY` del entorno o de `apps/storefront/.env.local` (solo lectura; nunca se sobrescribe). Sin listener, la compra manual sigue funcionando pero los flujos que dependen de webhooks no se consideran validados.
+
 ## Nota sobre pnpm
 
 pnpm 11 bloquea scripts de instalación no aprobados. El workspace usa el campo actual `allowBuilds`, no la opción retirada `onlyBuiltDependencies`. No cambie esta política a una aprobación global ni use `--force` para ocultar incompatibilidades.
