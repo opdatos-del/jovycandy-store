@@ -8,7 +8,10 @@ import {
   summarizePresentations,
 } from "../src/lib/commerce/product-presentations"
 import { belongsToCategory } from "../src/lib/commerce/category-membership"
-import { canPurchaseVariant } from "../src/lib/commerce/purchase-availability"
+import {
+  canPurchaseVariant,
+  maxPurchasableQuantity,
+} from "../src/lib/commerce/purchase-availability"
 import {
   catalogHref,
   catalogParams,
@@ -111,6 +114,17 @@ test.describe("datos de catálogo", () => {
     expect(canPurchaseVariant(commerce, { ...variant, id: "variant_other" }, false)).toBe(false)
     expect(canPurchaseVariant(commerce, variant, true)).toBe(false)
     expect(canPurchaseVariant(commerce, variant, false)).toBe(true)
+  })
+
+  test("el límite de cantidad respeta inventario, backorder y tope de línea", () => {
+    const managed = commerce.variants[1]
+    expect(maxPurchasableQuantity(undefined)).toBe(99)
+    expect(maxPurchasableQuantity({ ...managed, manageInventory: false })).toBe(99)
+    expect(maxPurchasableQuantity({ ...managed, allowBackorder: true })).toBe(99)
+    expect(maxPurchasableQuantity(managed)).toBe(50)
+    expect(maxPurchasableQuantity({ ...managed, inventoryQuantity: 0 })).toBe(0)
+    expect(maxPurchasableQuantity({ ...managed, inventoryQuantity: -5 })).toBe(0)
+    expect(maxPurchasableQuantity({ ...managed, inventoryQuantity: 500 })).toBe(99)
   })
 
   test("categorías editoriales conservan productos cuando falla la consulta comercial", () => {

@@ -262,9 +262,19 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
   })
   const { data: variants } = await query.graph({
     entity: "product_variant",
-    fields: ["id"],
+    fields: ["id", "manage_inventory", "product.status"],
     pagination: { take: 1_000, skip: 0 },
   })
+  const variantRows = variants as Array<{
+    manage_inventory?: boolean | null
+    product?: { status?: string | null } | null
+  }>
+  // Solo importan las variantes publicadas: los demos en borrador no deben
+  // exigir niveles de inventario en un catálogo vendible.
+  const managedVariants = variantRows.filter(
+    (variant) =>
+      variant.manage_inventory && variant.product?.status === "published",
+  ).length
   add(
     "published-products",
     products.length > 0,
@@ -290,10 +300,15 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
     (total, level) => total + Number(level.reserved_quantity ?? 0),
     0,
   )
+  // Un catálogo de laboratorio puede venderse con variantes que no gestionan
+  // inventario (`manage_inventory:false` + backorder). En ese caso la ausencia
+  // de niveles no es un entorno incompleto; solo es crítico si alguna variante
+  // sí depende de inventario.
   add(
     "inventory",
-    inventoryLevels.length > 0,
-    `${inventoryLevels.length} nivel(es), ${stocked} en existencia, ${reserved} reservadas`,
+    inventoryLevels.length > 0 || managedVariants === 0,
+    `${inventoryLevels.length} nivel(es), ${stocked} en existencia, ${reserved} reservadas; ` +
+      `${managedVariants} variante(s) gestionan inventario`,
   )
 
   const [, familyCount] = catalogue.listAndCountProductFamilies

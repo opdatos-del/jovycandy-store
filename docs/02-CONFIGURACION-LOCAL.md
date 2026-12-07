@@ -120,11 +120,17 @@ powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -CheckOnly
 # Migraciones, infraestructura comercial, preview histórico, Rings y chequeo
 powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1
 
+# Catálogo Jovy de laboratorio + identidad comercial (base aislada/autorizada)
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -SeedCatalog
+
 # Crear el catálogo histórico ausente, solo si se necesita
 powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -ApplyLegacy
+
+# Laboratorio vendible completo: catálogo Jovy + histórico
+powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -SeedCatalog -ApplyLegacy
 ```
 
-El wrapper reutiliza `db:migrate`, `seed:commerce`, `import:legacy:preview` y `seed:card-hover`; no crea un inicializador paralelo ni repone stock. `pnpm --dir apps/backend bootstrap:check` ejecuta la verificación read-only por separado. Revisar `docs/104-ESTADO-INTEGRAL-Y-ROADMAP-DEV.md` para guardas, evidencia y pendientes.
+El wrapper reutiliza `db:migrate`, `seed:commerce`, `seed:catalog` (con `-SeedCatalog`), `import:legacy:preview` y `seed:card-hover`; no crea un inicializador paralelo ni repone stock. `-SeedCatalog` habilita `JOVY_IDENTITY_INIT_AUTHORIZED=1` **solo durante `seed:commerce`** para una base development aislada o efímera ya verificada; no usar ese flag para escribir en una base compartida sin autorización. `scripts/bootstrap-lab.mjs` ejecuta esa variante sobre PostgreSQL efímero y compara dos pasadas. `pnpm --dir apps/backend bootstrap:check` ejecuta la verificación read-only por separado. Revisar `docs/104-ESTADO-INTEGRAL-Y-ROADMAP-DEV.md` para guardas, evidencia y pendientes.
 
 ## Nota sobre pnpm
 

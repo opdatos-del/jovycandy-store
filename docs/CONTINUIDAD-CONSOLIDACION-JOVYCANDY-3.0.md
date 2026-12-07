@@ -555,3 +555,120 @@ borraron productos.
   promoción a staging.
 - **NO-GO comercial** se mantiene: hay compra de laboratorio demostrada, no
   una operación cobrable en producción.
+
+## Sesión 2026-12-07 — catálogo E2E, exposición demo y bootstrap reproducible
+
+**Corte:** 2026-12-07. **SHA base:** `a9cc10a` (`fix(lab): validar identidad
+aislada y ocultar demos`), rama `dev`. **Dictamen:** catálogo, variantes,
+precios, carrito y checkout de laboratorio **VALIDADO**; cobro real **NO
+VALIDADO** y **NO-GO comercial**. Sin commit, push ni despliegue.
+
+Laboratorio: `scripts/ux-lab.mjs`, run
+`b06769ea-2463-44cf-b87a-659c6cd82f6d`, PostgreSQL efímero en
+`127.0.0.1:60522`, backend `127.0.0.1:9100` y storefront
+`http://localhost:3100`. Stripe desactivado y checkout manual
+(`pp_system_default`). El comparador `scripts/bootstrap-lab.mjs` usó un clúster
+independiente (`d126f997-f819-4a9e-8c30…`, puerto `49560`) y lo eliminó al
+terminar.
+
+### Exposición de productos demo: causa y corrección
+
+La base tenía **un solo sales channel**. El vínculo
+`product_sales_channel` de los demos quedaba con `deleted_at`, pero
+`/store/products` seguía devolviendo 29 productos. La causa está en Medusa:
+`applyMaybeLinkFilterIfNecessary` elimina el filtro `sales_channel_id` cuando
+`salesChannelCount <= 1`, de modo que retirar el producto del canal no lo
+oculta; `applyDefaultFilters` solo sirve productos `PUBLISHED`.
+
+Corrección en `seed-jovy-catalog.ts`: los handles demo (`t-shirt`,
+`sweatshirt`, `sweatpants`, `shorts`) se actualizan a `ProductStatus.DRAFT`
+con `updateProductsWorkflow`. No se borran productos, precios ni vínculos, y
+no se añade filtrado personalizado a la Store API.
+
+Verificación en el laboratorio:
+
+- `/store/products?limit=100`: **200**, 25 productos Jovy, **0 demo**.
+- `/store/products?handle=t-shirt`: **200**, 0 resultados.
+- `/store/jovy/products?limit=100`: **200**, 25 fichas; el handle vive en
+  `product.handle` (respuesta anidada), no en la raíz.
+
+### E2E de catálogo alineado a la UI real
+
+`apps/storefront/e2e/catalog.spec.ts` se actualizó sin retirar cobertura:
+
+- fixture vendible `jovy-ositos-surtidos` (170 g `$45`, 250 g `$65`,
+  500 g `$120`) en lugar del producto histórico ausente;
+- filtros `Aros` y `500 g` (el gramaje se acota a la categoría Chamoy),
+  umbral de 20 productos, zoom hover y movimiento reducido;
+- carrito con nombre accesible `1 producto`, `Finaliza tu compra`,
+  confirmación `Pendiente de preparación` y `Cantidad: 1`;
+- ficha con `Gramaje`, `Disponibilidad no verificada` y sin límite de stock
+  inventado; galería tolerante a una o varias imágenes;
+- cuenta con encabezado real `Hola, Cliente` y selector de contraseña exacto.
+
+El antiguo hover `layered` de Rings se sustituyó por el hover `zoom` que usan
+los productos Jovy del laboratorio; la resolución `layered`/`swap` sigue
+cubierta por `e2e/card-visual.spec.ts`, y el seed no incluye productos Rings
+para probarla en navegador.
+
+Las pruebas revelaron dos defectos reales corregidos:
+
+1. `catalog-page.tsx`: retirar la búsqueda con su chip no vaciaba el borrador;
+   el siguiente cambio de faceta reinyectaba el término eliminado. Ahora
+   `updateFilter("query", …)` sincroniza `searchDraft`.
+2. `account-shell.tsx`: cerrar sesión conservaba la pestaña de registro.
+   Ahora vuelve a `login` y limpia credenciales del formulario.
+
+**Resultados:** `catalog.spec.ts` **19/19**; `catalog-data.spec.ts` **11/11**;
+suite combinada **30/30**. `pnpm --filter storefront typecheck` y
+`pnpm --filter @dtc/backend typecheck` aprobados.
+
+### Regresión comercial
+
+`commerce-operations.spec.ts` sobre PostgreSQL efímero del launcher
+(`test:integration:http:ephemeral`): **25/25**. Cubre promociones y cupones
+(válidos, inválidos, inactivos, elegibilidad, price list, automáticas, envío
+gratis, límite de uso y campaña vencida), inventario y concurrencia,
+backorder, reserva/liberación, integridad de finalización, rechazo por total o
+monto desactualizado, **no duplicación ante finalización repetida o
+concurrente**, catálogo gobernado por Medusa, health checks, bootstrap de
+staging y ciclo de pedido DEMO con cancelación. No hubo captura ni cobro.
+
+### Bootstrap reproducible desde entorno limpio
+
+- `scripts/bootstrap-dev.ps1` incorpora `-SeedCatalog`: autoriza
+  `JOVY_IDENTITY_INIT_AUTHORIZED=1` **solo durante `seed:commerce`**, restaura
+  la variable y ejecuta `seed:catalog` de forma idempotente.
+- `scripts/bootstrap-lab.mjs` usa `-SeedCatalog` y registra el estado de los
+  demos.
+- `check-dev-environment.ts`: la ausencia de niveles de inventario solo es
+  crítica si alguna variante **publicada** gestiona inventario; los demos en
+  borrador con `manage_inventory:true` ya no bloquean un catálogo vendible sin
+  stock físico.
+
+`bootstrap-lab.mjs` ejecutó **dos pasadas completas con código 0**. Conteos
+finales: 29 productos (25 Jovy publicados + 4 demos en `draft`), 79 variantes,
+6 familias, 29 fichas editoriales, 4 opciones de envío, 2 publishable keys,
+1 sales channel y 2 regiones. Identidad estable y metadata ajena preservada;
+`bootstrap:check` terminó con `issues: []` (el preset Rings quedó como aviso no
+crítico).
+
+Brechas de reproducción que permanecen: la publishable key generada no se
+propaga a `apps/storefront/.env.local`, el catálogo Jovy requiere el flag
+`-SeedCatalog` y el bootstrap sin `-ApplyLegacy` no crea inventario histórico.
+
+### Requisitos concretos para Stripe sandbox y staging
+
+No se ejecutaron; quedan como gates previos, sin auditoría general nueva:
+
+- Claves **sandbox/test** (`pk_test`, `sk_test`, `whsec`) en el backend,
+  `JOVY_STRIPE_SANDBOX_ENABLED=true`, proveedor `pp_stripe_stripe` en la región
+  MXN y URL de retorno/webhook apuntando al dominio de staging autorizado.
+- Base de staging **aislada** (nunca la compartida), migraciones aplicadas,
+  `bootstrap-dev.ps1 -SeedCatalog`, key publicable propagada al storefront y
+  Stripe CLI o webhook real para eventos.
+- Aceptación mínima: pago con tarjeta de prueba y 3DS, rechazo controlado,
+  pedido creado una sola vez, webhook repetido idempotente, captura,
+  cancelación/reembolso y fulfillment; sin claves live.
+- Mientras eso no se acredite, el cobro real y la promoción a producción siguen
+  en **NO-GO comercial**.

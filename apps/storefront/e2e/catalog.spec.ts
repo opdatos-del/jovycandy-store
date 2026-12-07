@@ -30,30 +30,32 @@ test.describe("catálogo Medusa", () => {
     )
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
     const search = page.getByRole("searchbox", { name: "Buscar productos" })
-    await search.fill("Rings")
-    await expect(page).toHaveURL(/categoria=chamoy.*q=Rings/)
-    await expect(page.locator(".catalog-count")).toHaveText(/productos/)
+    await search.fill("Aros")
+    await expect(page).toHaveURL(/categoria=chamoy.*q=Aros/)
+    await expect(page.locator(".catalog-count")).toHaveText(/producto/)
 
+    // `500 g` existe dentro de la categoría Chamoy; el catálogo acota las
+    // opciones de gramaje a los productos de la categoría seleccionada.
     await page.getByRole("complementary", { name: "Filtrar por" })
-      .getByLabel("Gramaje").selectOption("1kg")
-    await expect(page).toHaveURL(/gramaje=1kg/)
-    await expect(page).toHaveURL(/q=Rings/)
+      .getByLabel("Gramaje").selectOption("500 g")
+    await expect(page).toHaveURL(/gramaje=500(%20|\+)g/)
+    await expect(page).toHaveURL(/q=Aros/)
     await page.reload()
-    await expect(search).toHaveValue("Rings")
+    await expect(search).toHaveValue("Aros")
     await expect(page.getByRole("complementary", { name: "Filtrar por" })
-      .getByLabel("Gramaje")).toHaveValue("1kg")
+      .getByLabel("Gramaje")).toHaveValue("500 g")
     await expect(page.getByRole("complementary", { name: "Filtrar por" })
       .locator('a[href^="/es/catalogo?categoria=chamoy"]')).toHaveAttribute("aria-current", "page")
 
     await page.goBack()
-    await expect(page).not.toHaveURL(/gramaje=1kg/)
-    await expect(search).toHaveValue("Rings")
+    await expect(page).not.toHaveURL(/gramaje=500(%20|\+)g/)
+    await expect(search).toHaveValue("Aros")
     await page.goForward()
-    await expect(page).toHaveURL(/gramaje=1kg/)
-    await expect(search).toHaveValue("Rings")
-    await page.getByRole("button", { name: /^1kg/ }).click()
-    await expect(page).not.toHaveURL(/gramaje=1kg/)
-    await expect(page).toHaveURL(/q=Rings/)
+    await expect(page).toHaveURL(/gramaje=500(%20|\+)g/)
+    await expect(search).toHaveValue("Aros")
+    await page.getByRole("button", { name: /^500 g/ }).click()
+    await expect(page).not.toHaveURL(/gramaje=500(%20|\+)g/)
+    await expect(page).toHaveURL(/q=Aros/)
     await page.getByRole("button", { name: "Limpiar", exact: true }).first().click()
     await expect(page).toHaveURL(/\/es\/catalogo$/)
     await expect(search).toHaveValue("")
@@ -123,7 +125,8 @@ test.describe("catálogo Medusa", () => {
     await expect(cards).toHaveCount(12)
     const countText = await page.locator(".catalog-count").textContent()
     const totalProducts = Number.parseInt(countText ?? "", 10)
-    expect(totalProducts).toBeGreaterThanOrEqual(35)
+    // El seed Jovy publica 25 productos; una base histórica puede tener más.
+    expect(totalProducts).toBeGreaterThanOrEqual(20)
     await expect(page.locator(".catalog-count")).toHaveText(`${totalProducts} productos`)
     await expect(page.locator(".catalog-card__link")).toHaveCount(12)
     await expect(page.getByRole("button", { name: "Solicitar información" })).toHaveCount(0)
@@ -144,14 +147,22 @@ test.describe("catálogo Medusa", () => {
     expect(thirdPageCount).toBeLessThanOrEqual(12)
     await expect(page.locator(".catalog-count")).toHaveText(`${totalProducts} productos`)
 
+    // La tercera página del seed solo tiene un producto; se vuelve a la
+    // primera para validar la rejilla responsive con el lote completo.
+    await page.goto("/es/catalogo")
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.reload()
-    const columns = await page.locator(".catalog-grid").evaluate((grid) =>
-      getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+    // Next puede conservar una copia inactiva del árbol anterior (Activity);
+    // se evalúa solo la rejilla visible.
+    const grid = page.locator(".catalog-grid").filter({ visible: true }).first()
+    const columns = await grid.evaluate((node) =>
+      getComputedStyle(node).gridTemplateColumns.split(" ").length,
     )
     expect(columns).toBe(6)
     const sidebarPosition = await page
       .locator(".catalog-sidebar")
+      .filter({ visible: true })
+      .first()
       .evaluate((sidebar) => getComputedStyle(sidebar).position)
     expect(sidebarPosition).toBe("sticky")
 
@@ -159,8 +170,8 @@ test.describe("catálogo Medusa", () => {
     await page.reload()
     await expect(cards).toHaveCount(12)
     await expectNoHorizontalOverflow(page)
-    const tabletColumns = await page.locator(".catalog-grid").evaluate((grid) =>
-      getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+    const tabletColumns = await grid.evaluate((node) =>
+      getComputedStyle(node).gridTemplateColumns.split(" ").length,
     )
     expect(tabletColumns).toBe(3)
     await expect(page.getByRole("button", { name: /^Filtros/ })).toBeVisible()
@@ -183,77 +194,76 @@ test.describe("catálogo Medusa", () => {
     await page.keyboard.press("Enter")
     await expect(page.getByRole("main")).toBeFocused()
 
-    await page.getByLabel("Buscar productos").fill("Piñateros")
-    await expect(page).toHaveURL(/q=Pi%C3%B1ateros/)
-    const pinaterosCount = Number.parseInt(
+    await page.getByLabel("Buscar productos").fill("Aros")
+    await expect(page).toHaveURL(/q=Aros/)
+    const arosCount = Number.parseInt(
       (await page.locator(".catalog-count").textContent()) ?? "",
       10,
     )
-    expect(pinaterosCount).toBeGreaterThanOrEqual(5)
-    await expect(page.locator(".catalog-card")).toHaveCount(pinaterosCount)
+    // El catálogo Jovy tiene al menos cinco presentaciones con "Aros".
+    expect(arosCount).toBeGreaterThanOrEqual(5)
+    await expect(page.locator(".catalog-card")).toHaveCount(arosCount)
     await expect(page.getByText("Ositos Surtidos 12 Sabores")).toHaveCount(0)
 
-    await page.getByRole("button", { name: "Limpiar" }).first().click()
+    // Retirar la búsqueda desde su chip debe vaciar también el campo; si el
+    // borrador queda con el término anterior, la faceta siguiente lo reinyecta.
+    await page.getByRole("button", { name: "Limpiar: Aros" }).click()
+    await expect(page.getByLabel("Buscar productos")).toHaveValue("")
     await page
       .getByRole("complementary", { name: "Filtrar por" })
       .getByLabel("Gramaje")
-      .selectOption("1kg")
-    await expect(page).toHaveURL(/gramaje=1kg/)
+      .selectOption("1 kg")
+    await expect(page).toHaveURL(/gramaje=1(%20|\+)kg/)
     await expect(page.locator(".catalog-card").first()).toBeVisible()
   })
 
-  test("hover de tarjeta conserva la capa layered de Rings", async ({ page }) => {
+  test("hover aplica el zoom por defecto y lo revierte al salir", async ({ page }) => {
     await page.goto("/es/catalogo")
     await expect(page.locator(".catalog-card")).toHaveCount(12)
-    await page.getByLabel("Ordenar por").selectOption("name-asc")
-    await page.getByLabel("Buscar productos").fill("Rings Manzana")
-    const ringCard = page.locator(".catalog-card").filter({ hasText: "Rings Manzana" })
-    await expect(ringCard).toHaveCount(1)
+    const card = page.locator('.catalog-card[data-card-visual="zoom"]').first()
+    await expect(card).toHaveCount(1)
 
-    const layer = ringCard.locator(".catalog-card__layer--decor")
-    await expect(layer).toHaveCount(1)
-    await expect(layer).toHaveAttribute("src", /\/static\/.*gomitas-explosion\.webp$/)
-    await expect(layer).toHaveAttribute("aria-hidden", "true")
-    const opacityBefore = await layer.evaluate((node) => getComputedStyle(node).opacity)
-    expect(opacityBefore).toBe("0")
+    const base = card.locator(".catalog-card__layer--base")
+    await expect(base).toHaveAttribute("src", /\.(webp|png|jpe?g)(\?.*)?$/)
 
-    const base = ringCard.locator(".catalog-card__layer--base")
-    await expect(base).toHaveAttribute("src", /\/static\/.*jovy-mx-.*\.webp$/)
-    const boxBefore = await base.boundingBox()
+    const scale = (value: string) => {
+      if (value === "none") return 1
+      const match = value.match(/^matrix\(([^,]+)/)
+      return match ? Number.parseFloat(match[1]) : Number.NaN
+    }
+    const transformBefore = await base.evaluate((node) => getComputedStyle(node).transform)
 
-    await ringCard.hover()
+    await card.hover()
     await expect
-      .poll(async () => layer.evaluate((node) => getComputedStyle(node).opacity))
-      .toBe("1")
-    const boxHover = await base.boundingBox()
-    expect(boxHover?.width).toBeCloseTo(boxBefore?.width ?? 0, 1)
-    expect(boxHover?.height).toBeCloseTo(boxBefore?.height ?? 0, 1)
+      .poll(async () => scale(await base.evaluate((node) => getComputedStyle(node).transform)))
+      .toBeGreaterThan(scale(transformBefore))
 
     await page.mouse.move(5, 5)
     await expect
-      .poll(async () => layer.evaluate((node) => getComputedStyle(node).opacity))
-      .toBe("0")
+      .poll(async () => scale(await base.evaluate((node) => getComputedStyle(node).transform)))
+      .toBeCloseTo(scale(transformBefore), 2)
 
-    await ringCard.locator(".catalog-card__link").focus()
+    await card.locator(".catalog-card__link").focus()
     await expect
-      .poll(async () => layer.evaluate((node) => getComputedStyle(node).opacity))
-      .toBe("1")
-    await ringCard.locator(".catalog-card__link").blur()
-
-    await layer.evaluate((node) => node.dispatchEvent(new Event("error")))
-    await expect(layer).toHaveCount(0)
+      .poll(async () => scale(await base.evaluate((node) => getComputedStyle(node).transform)))
+      .toBeGreaterThan(scale(transformBefore))
+    await card.locator(".catalog-card__link").blur()
   })
 
   test("hover respeta movimiento reducido", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/es/catalogo")
     await expect(page.locator(".catalog-card")).toHaveCount(12)
-    await page.getByLabel("Ordenar por").selectOption("name-asc")
-    await page.getByLabel("Buscar productos").fill("Rings Manzana")
-    const layer = page.locator(".catalog-card__layer--decor").first()
-    await expect(layer).toHaveCount(1)
-    const duration = await layer.evaluate((node) => getComputedStyle(node).transitionDuration)
+    const card = page.locator('.catalog-card[data-card-visual="zoom"]').first()
+    await expect(card).toHaveCount(1)
+    const base = card.locator(".catalog-card__layer--base")
+    const duration = await base.evaluate((node) => getComputedStyle(node).transitionDuration)
     expect(parseFloat(duration)).toBeLessThan(0.05)
+
+    await card.hover()
+    await expect
+      .poll(async () => base.evaluate((node) => getComputedStyle(node).transform))
+      .toBe("none")
   })
 
   test("mantiene la versión en inglés", async ({ page }) => {
@@ -283,20 +293,22 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("compra invitado completa un pedido de laboratorio en Medusa", async ({ page }) => {
-    await page.goto("/es/productos/jovy-mx-gummi-bears-gummi-bears")
-    await expect(page.getByRole("heading", { level: 1, name: "GUMMI BEARS" })).toBeVisible()
-    await expect(page.locator(".product-buy__price")).toContainText("$15.00")
+    await page.goto("/es/productos/jovy-ositos-surtidos")
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Ositos Surtidos 12 Sabores" }),
+    ).toBeVisible()
+    await expect(page.locator(".product-buy__price")).toContainText("$45.00")
 
-    await page.locator(".product-variants__options label", { hasText: "100 g" }).click()
-    await expect(page.locator(".product-buy__amount")).toHaveText("$25.00")
+    await page.locator(".product-variants__options label", { hasText: "250 g" }).click()
+    await expect(page.locator(".product-buy__amount")).toHaveText("$65.00")
 
     await page.getByRole("button", { name: "Añadir al carrito" }).click()
     await expect(page.getByRole("status").filter({ hasText: "Agregado al carrito" })).toBeVisible()
     await page.locator('button[aria-label^="Abrir carrito"]:visible').first().click()
-    await expect(page.getByRole("dialog", { name: /Carrito/ })).toBeVisible()
+    await expect(page.getByRole("dialog", { name: /1 producto/ })).toBeVisible()
     await page.getByRole("link", { name: "Finalizar compra" }).click()
 
-    await expect(page.getByRole("heading", { level: 1, name: "Checkout" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Finaliza tu compra" })).toBeVisible()
     const checkout = page.locator("main")
     await checkout.getByLabel("Correo electrónico").fill("lab@jovy.test")
     await checkout.getByLabel("Teléfono").fill("3312345678")
@@ -313,45 +325,55 @@ test.describe("catálogo Medusa", () => {
     await checkout.getByRole("button", { name: "Continuar al pago" }).click()
 
     await expect(checkout.getByText("Pago manual", { exact: true }).first()).toBeVisible()
-    await checkout.getByRole("button", { name: "Revisar pedido" }).click()
     await checkout.getByRole("button", { name: "Confirmar pedido" }).click()
 
     await page.waitForURL(/\/es\/checkout\/confirmacion$/)
     await expect(page.getByRole("heading", { level: 1, name: "Pedido confirmado" })).toBeVisible()
-    await expect(page.getByText("Pedido de prueba").first()).toBeVisible()
+    await expect(page.getByText("Pendiente de preparación").first()).toBeVisible()
     await expect(
-      page.getByRole("main").getByText("1 × GUMMI BEARS").first(),
+      page.getByRole("main").getByText("Ositos Surtidos 12 Sabores").first(),
     ).toBeVisible()
+    await expect(page.getByRole("main").getByText("250 g").first()).toBeVisible()
+    await expect(page.getByRole("main").getByText("Cantidad: 1").first()).toBeVisible()
   })
 
-  test("ficha muestra descripción, relacionados y límite de stock", async ({ page }) => {
-    await page.goto("/es/productos/jovy-mx-gummi-bears-gummi-bears")
+  test("ficha muestra descripción, relacionados y disponibilidad de laboratorio", async ({ page }) => {
+    await page.goto("/es/productos/jovy-ositos-surtidos")
     await expect(page.locator(".product-lead")).not.toHaveText(
       "Producto Jovy disponible para compra.",
     )
-    await expect(page.locator(".product-specs")).toContainText("Peso")
+    await expect(page.locator(".product-specs")).toContainText("Gramaje")
     await expect(page.locator(".product-related .catalog-card")).toHaveCount(4)
     await expect(
       page.locator(".product-related .catalog-card__price--unavailable"),
     ).toHaveCount(0)
 
+    // El seed usa `manage_inventory:false` + backorder: la ficha no debe
+    // anunciar un límite de stock que Medusa no está controlando.
+    await expect(page.locator(".product-buy__availability")).toHaveText(
+      "Disponibilidad no verificada",
+    )
+    await expect(page.getByText(/Máximo \d+ disponibles/)).toHaveCount(0)
     const increase = page.getByRole("button", { name: "Aumentar cantidad" })
-    for (let index = 0; index < 49; index += 1) await increase.click()
-    await expect(page.locator(".product-quantity output")).toHaveText("50")
-    await expect(increase).toBeDisabled()
-    await expect(page.getByText("Máximo 50 disponibles")).toBeVisible()
+    await expect(increase).toBeEnabled()
+    await increase.click()
+    await expect(page.locator(".product-quantity output")).toHaveText("2")
   })
 
-  test("ficha muestra galería, zoom y presentaciones en gramos", async ({ page }) => {
-    await page.goto("/es/productos/jovy-aros-manzana-verde")
+  test("ficha muestra galería ampliable y presentaciones en gramos", async ({ page }) => {
+    await page.goto("/es/productos/jovy-ositos-surtidos")
     const gallery = page.locator(".product-gallery")
-    const thumbs = gallery.locator(".product-gallery__thumbs button")
-    expect(await thumbs.count()).toBeGreaterThanOrEqual(5)
-
     const mainImage = gallery.locator(".product-gallery__image")
-    const firstSrc = await mainImage.getAttribute("src")
-    await gallery.locator(".product-gallery__thumbs button").nth(1).click()
-    await expect(mainImage).not.toHaveAttribute("src", firstSrc ?? "")
+    await expect(mainImage).toBeVisible()
+
+    // El seed publica una imagen por producto; cuando existan varias, la
+    // galería debe permitir cambiarlas sin perder la imagen principal.
+    const thumbs = gallery.locator(".product-gallery__thumbs button")
+    if ((await thumbs.count()) > 1) {
+      const firstSrc = await mainImage.getAttribute("src")
+      await thumbs.nth(1).click()
+      await expect(mainImage).not.toHaveAttribute("src", firstSrc ?? "")
+    }
 
     await gallery.locator(".product-gallery__zoom").click()
     await expect(page.locator(".product-lightbox[open]")).toBeVisible()
@@ -366,7 +388,7 @@ test.describe("catálogo Medusa", () => {
     await page.getByRole("button", { name: "Añadir al carrito" }).click()
     await expect(page.getByRole("status").filter({ hasText: "Agregado al carrito" })).toBeVisible()
     await page.locator('button[aria-label^="Abrir carrito"]:visible').first().click()
-    await expect(page.getByRole("dialog", { name: "Carrito" })).toBeVisible()
+    await expect(page.getByRole("dialog", { name: /1 producto/ })).toBeVisible()
     await Promise.all([
       page.waitForURL(/\/es\/carrito$/),
       page.getByRole("link", { name: "Ver carrito" }).click(),
@@ -402,16 +424,16 @@ test.describe("catálogo Medusa", () => {
     await account.getByLabel("Nombre", { exact: true }).fill("Cliente")
     await account.getByLabel("Apellidos").fill("E2E")
     await account.getByLabel("Correo electrónico").fill(email)
-    await account.getByLabel("Contraseña").fill("JovyLab123!")
-    await account.getByRole("button", { name: "Crear cuenta", exact: true }).click()
-    await expect(account.getByRole("heading", { level: 1, name: "Mi cuenta" })).toBeVisible()
+    await account.getByLabel("Contraseña", { exact: true }).fill("JovyLab123!")
+    await account.locator("form").getByRole("button", { name: "Crear cuenta", exact: true }).click()
+    await expect(account.getByRole("heading", { level: 1, name: "Hola, Cliente" })).toBeVisible()
     await expect(account.getByText(email)).toBeVisible()
     await account.getByRole("button", { name: "Cerrar sesión" }).click()
     await expect(account.getByRole("heading", { name: "Bienvenido de nuevo" })).toBeVisible()
   })
 
   test("el cupón inválido se rechaza sin alterar los totales", async ({ page }) => {
-    await page.goto("/es/productos/jovy-mx-gummi-bears-gummi-bears")
+    await page.goto("/es/productos/jovy-ositos-surtidos")
     await page.getByRole("button", { name: "Añadir al carrito" }).click()
     await expect(page.getByRole("status").filter({ hasText: "Agregado al carrito" })).toBeVisible()
 
@@ -431,13 +453,13 @@ test.describe("catálogo Medusa", () => {
 
   test("compra móvil abre drawer y checkout sin overflow", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
-    await page.goto("/es/productos/jovy-mx-gummi-bears-gummi-bears")
+    await page.goto("/es/productos/jovy-ositos-surtidos")
     await page.getByRole("button", { name: "Añadir al carrito" }).click()
     await expect(page.getByRole("status").filter({ hasText: "Agregado al carrito" })).toBeVisible()
     await page.locator('button[aria-label^="Abrir carrito"]:visible').first().click()
-    await expect(page.getByRole("dialog", { name: "Carrito" })).toBeVisible()
+    await expect(page.getByRole("dialog", { name: /1 producto/ })).toBeVisible()
     await page.getByRole("link", { name: "Finalizar compra" }).click()
-    await expect(page.getByRole("heading", { level: 1, name: "Checkout" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Finaliza tu compra" })).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 

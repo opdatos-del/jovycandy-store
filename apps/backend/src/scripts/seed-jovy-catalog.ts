@@ -19,6 +19,7 @@
 import {
   createProductCategoriesWorkflow,
   createProductsWorkflow,
+  updateProductsWorkflow,
   upsertVariantPricesWorkflow,
 } from "@medusajs/medusa/core-flows"
 import type { ExecArgs } from "@medusajs/framework/types"
@@ -35,6 +36,7 @@ import {
   formatGrams,
   parseWeightGrams,
 } from "@jovy/lib/jovy/catalog-presentations"
+import { resolveJovyChannel } from "@jovy/lib/jovy/commercial-channel"
 import { JOVY_CATALOGUE_MODULE } from "@jovy/modules/jovy-catalogue"
 import { saveProductFamilyWorkflow } from "@jovy/workflows/jovy-catalogue/family"
 import { seedCatalogueCategoriesWorkflow } from "@jovy/workflows/jovy-catalogue/seed"
@@ -91,7 +93,22 @@ export default async function seedJovyCatalog({ container }: ExecArgs) {
     fields: ["id", "supported_currencies.currency_code"],
   })
 
-  const salesChannel = salesChannels[0] as { id: string; name: string } | undefined
+  let jovyChannelId: string | null = null
+  try {
+    jovyChannelId = await resolveJovyChannel(query)
+  } catch {
+    // `seed:catalog` también se usa sobre bases de laboratorio sin identidad
+    // persistida. En ese caso se conserva el canal inicial como antes; el
+    // laboratorio autorizado sí resuelve siempre el canal comercial explícito.
+  }
+
+  const salesChannel = (
+    jovyChannelId
+      ? (salesChannels as Array<{ id: string; name: string }>).find(
+          (channel) => channel.id === jovyChannelId,
+        )
+      : (salesChannels[0] as { id: string; name: string } | undefined)
+  ) as { id: string; name: string } | undefined
   const shippingProfile = shippingProfiles[0] as { id: string } | undefined
   if (!salesChannel || !shippingProfile) {
     throw new MedusaError(
@@ -595,7 +612,10 @@ export default async function seedJovyCatalog({ container }: ExecArgs) {
     fields: ["id", "handle"],
     filters: { handle: DEMO_HANDLES },
   })
-  for (const demo of demoProducts as Array<{ id: string; handle?: string | null }>) {
+  for (const demo of demoProducts as Array<{
+    id: string
+    handle?: string | null
+  }>) {
     // Una base recién migrada puede contener los demos de Medusa sin ficha.
     // Guardar la ficha en borrador los oculta sin borrar contenido ni precios;
     // una ficha eliminada lógicamente se deja intacta y se reporta.
@@ -607,6 +627,27 @@ export default async function seedJovyCatalog({ container }: ExecArgs) {
     } catch (error) {
       logger.warn(
         `[jovy-seed] no se pudo ocultar ${demo.handle ?? demo.id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      )
+    }
+
+    // La Store API de Medusa no conoce `editorial_status` y, cuando la tienda
+    // tiene un solo sales channel, omite el filtro por canal. El control que sí
+    // respeta el contrato estándar es el estado comercial: despublicar el demo
+    // lo excluye de `/store/products` sin borrar contenido, precios ni vínculos.
+    try {
+      await updateProductsWorkflow(container).run({
+        input: {
+          products: [{ id: demo.id, status: ProductStatus.DRAFT }],
+        },
+      })
+      logger.info(
+        `[jovy-seed] producto demo despublicado: ${demo.handle ?? demo.id}`,
+      )
+    } catch (error) {
+      logger.warn(
+        `[jovy-seed] no se pudo despublicar ${demo.handle ?? demo.id}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       )

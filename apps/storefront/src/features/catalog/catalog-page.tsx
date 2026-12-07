@@ -288,7 +288,17 @@ export function CatalogPage({
     value: CatalogFilterState[Key],
   ) => {
     cancelSearch()
-    navigateFilters({ query: searchDraft, [key]: value, page: 1 })
+    // Al retirar la búsqueda desde su chip, el borrador debe vaciarse también;
+    // de lo contrario el siguiente cambio de faceta reinyecta el término
+    // eliminado en la URL.
+    if (key === "query") {
+      setSearchDraft(String(value))
+    }
+    navigateFilters({
+      query: key === "query" ? String(value) : searchDraft,
+      [key]: value,
+      page: 1,
+    })
   }
 
   const updateSearch = (value: string) => {

@@ -145,6 +145,11 @@ export function AccountShell({ locale, dictionary, children }: Props) {
     try {
       await jsonRequest("/api/account", { method: "DELETE" })
       setCustomer(null)
+      // Tras cerrar sesión se vuelve al formulario de acceso, no al de registro.
+      setMode("login")
+      setAuth({ email: "", password: "", first_name: "", last_name: "" })
+      setFieldErrors({})
+      setError("")
       notify({ title: dictionary.commerce.sessionClosed, tone: "info" })
       await refreshCart()
       router.replace(`/${locale}/cuenta`)

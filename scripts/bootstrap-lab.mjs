@@ -107,6 +107,9 @@ async function main() {
 
     const runBootstrapPass = (pass) => {
       const bootstrapArgs = ["-ExecutionPolicy", "Bypass", "-File", path.join(REPOSITORY_ROOT, "scripts", "bootstrap-dev.ps1")]
+      // El comparador del laboratorio debe incluir el catálogo Jovy para
+      // verificar la misma base vendible que crea `ux-lab.mjs`.
+      bootstrapArgs.push("-SeedCatalog")
       if (process.env.BOOTSTRAP_APPLY_LEGACY === "1") bootstrapArgs.push("-ApplyLegacy")
       const result = run("powershell", bootstrapArgs, { env })
       const output = redact(`${result.stdout ?? ""}${result.stderr ?? ""}`)
@@ -161,6 +164,9 @@ async function main() {
       "order by name",
     ].join(" ")
     report.counts = runSql(query)
+    report.catalog = runSql(
+      "select handle, status from product where handle in ('t-shirt', 'sweatpants', 'sweatshirt', 'shorts') order by handle",
+    )
     report.status = "pass"
   } catch (error) {
     report.status = "fail"

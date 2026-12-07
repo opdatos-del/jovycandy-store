@@ -16,6 +16,7 @@ import {
   Modules,
 } from "@medusajs/framework/utils"
 import { JOVY_SEED_PRODUCTS } from "@jovy/lib/jovy/catalog-seed"
+import { resolveJovyChannel } from "@jovy/lib/jovy/commercial-channel"
 import { JOVY_AUTHZ_MODULE } from "@jovy/modules/jovy-authz"
 import seedJovyCatalog from "@jovy/scripts/seed-jovy-catalog"
 import seedCommerceLab from "@jovy/scripts/seed-commerce-lab"
@@ -35,12 +36,17 @@ export default async function seedCampaignE2E({ container }: ExecArgs) {
   await seedCommerceLab({ container, args: [] } as ExecArgs)
   await seedJovyCatalog({ container, args: [] } as ExecArgs)
 
+  // La identidad Jovy ya quedó persistida por `seedCommerceLab`; el E2E debe
+  // usar ese canal aunque la base tenga otros canales (por ejemplo, el demo
+  // inicial de Medusa). `channels[0]` dependía del orden de la consulta.
+  const salesChannelId = await resolveJovyChannel(query)
   const { data: channels } = await query.graph({
     entity: "sales_channel",
     fields: ["id", "name"],
+    filters: { id: salesChannelId },
   })
   const channel = channels[0] as { id: string; name?: string } | undefined
-  if (!channel) throw new Error("No hay sales channel para el E2E.")
+  if (!channel) throw new Error("No hay sales channel Jovy para el E2E.")
 
   const handle = JOVY_SEED_PRODUCTS[0]?.handle
   if (!handle) throw new Error("El catálogo de laboratorio no tiene producto inicial.")

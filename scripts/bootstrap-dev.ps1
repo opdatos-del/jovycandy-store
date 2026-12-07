@@ -6,11 +6,17 @@
 
 .DESCRIPTION
   Orquesta los comandos existentes de Medusa:
-    db:migrate -> seed:commerce -> import:legacy:preview -> seed:card-hover
+    db:migrate -> seed:commerce -> seed:catalog (opcional) ->
+    import:legacy:preview -> seed:card-hover
   y termina con bootstrap:check (solo lectura).
 
   La importacion historica solo se aplica con -ApplyLegacy. Sin ese flag se
   ejecuta el preview, que no escribe productos.
+
+  -SeedCatalog siembra el catalogo Jovy de laboratorio (25 productos) y habilita
+  la inicializacion de identidad comercial solo durante `seed:commerce`. Es
+  para una base development aislada o efimera ya verificada; no se debe usar
+  para escribir en una base compartida sin autorizacion explicita.
 
   Guardas:
   - rechaza produccion/staging;
@@ -25,12 +31,16 @@
   powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -ApplyLegacy
+  powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -SeedCatalog
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -ApplyLegacy -SeedCatalog
 #>
 [CmdletBinding()]
 param(
   [switch]$CheckOnly,
   [switch]$ApplyLegacy,
+  [switch]$SeedCatalog,
   [switch]$SkipRings
 )
 
@@ -133,7 +143,25 @@ try {
   # seed:commerce registra la identidad Jovy solo si JOVY_IDENTITY_INIT_AUTHORIZED=1
   # (flujo efímero autorizado). En una base existente sin identidad aborta con
   # diagnóstico; no se ejecuta Init sobre DEV persistente por accidente.
-  Invoke-PnpmStep -Label "Infraestructura comercial de laboratorio" -Arguments @("--dir", "apps/backend", "seed:commerce")
+  # -SeedCatalog es la autorización explícita para preparar un laboratorio
+  # vendible en una base development aislada; la variable se limita al seed y
+  # nunca queda en el entorno del servidor.
+  $previousIdentityAuthorization = $env:JOVY_IDENTITY_INIT_AUTHORIZED
+  if ($SeedCatalog) { $env:JOVY_IDENTITY_INIT_AUTHORIZED = "1" }
+  try {
+    Invoke-PnpmStep -Label "Infraestructura comercial de laboratorio" -Arguments @("--dir", "apps/backend", "seed:commerce")
+  } finally {
+    if ($SeedCatalog) {
+      if ($null -eq $previousIdentityAuthorization) {
+        Remove-Item Env:JOVY_IDENTITY_INIT_AUTHORIZED -ErrorAction SilentlyContinue
+      } else {
+        $env:JOVY_IDENTITY_INIT_AUTHORIZED = $previousIdentityAuthorization
+      }
+    }
+  }
+  if ($SeedCatalog) {
+    Invoke-PnpmStep -Label "Catálogo Jovy de laboratorio" -Arguments @("--dir", "apps/backend", "seed:catalog")
+  }
   Invoke-PnpmStep -Label "Identidad comercial Jovy (solo lectura)" -Arguments @("--dir", "apps/backend", "bootstrap:identity:check")
   Invoke-PnpmStep -Label "Preview del catalogo historico (sin escrituras)" -Arguments @("--dir", "apps/backend", "import:legacy:preview")
 
