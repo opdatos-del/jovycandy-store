@@ -11,7 +11,7 @@ import {
 } from "@/lib/commerce/purchase-availability"
 import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import { sortByWeight, weightLabel } from "@/lib/commerce/weight"
-import type { CommerceProduct, CommerceVariant } from "@/lib/medusa/store"
+import type { CommerceProduct } from "@/lib/medusa/store"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 import { useCommerce } from "./cart-provider"

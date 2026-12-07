@@ -132,6 +132,28 @@ powershell -ExecutionPolicy Bypass -File scripts/bootstrap-dev.ps1 -SeedCatalog 
 
 El wrapper reutiliza `db:migrate`, `seed:commerce`, `seed:catalog` (con `-SeedCatalog`), `import:legacy:preview` y `seed:card-hover`; no crea un inicializador paralelo ni repone stock. `-SeedCatalog` habilita `JOVY_IDENTITY_INIT_AUTHORIZED=1` **solo durante `seed:commerce`** para una base development aislada o efímera ya verificada; no usar ese flag para escribir en una base compartida sin autorización. `scripts/bootstrap-lab.mjs` ejecuta esa variante sobre PostgreSQL efímero y compara dos pasadas. `pnpm --dir apps/backend bootstrap:check` ejecuta la verificación read-only por separado. Revisar `docs/104-ESTADO-INTEGRAL-Y-ROADMAP-DEV.md` para guardas, evidencia y pendientes.
 
+## Laboratorio comercial reproducible
+
+`scripts/ux-lab.mjs` levanta PostgreSQL efímero, migra, siembra Store/región/canal/catálogo, inicia backend y storefront, y **verifica el catálogo automáticamente**:
+
+```powershell
+node scripts/ux-lab.mjs start    # crea, siembra, inicia y verifica
+node scripts/ux-lab.mjs verify   # vuelve a comprobar catálogo y key inválida
+node scripts/ux-lab.mjs resume   # reanuda y recupera la publishable key del canal Jovy
+node scripts/ux-lab.mjs status
+node scripts/ux-lab.mjs stop     # detiene y elimina el laboratorio
+```
+
+La URL, la publishable key y el secreto de firma se entregan al proceso del storefront por variables de entorno; `.env.local` no se modifica. El servidor usa `MEDUSA_BACKEND_URL` y `MEDUSA_PUBLISHABLE_API_KEY` (runtime) antes que los `NEXT_PUBLIC_*` de compatibilidad. La verificación exige 25 productos, ausencia de demos, producto vendible con variantes, render del catálogo/ficha y rechazo de una publishable key incorrecta. Estado y logs viven fuera del repositorio en `%LOCALAPPDATA%\JovyCandy\ux-lab`.
+
+E2E focalizado contra ese laboratorio, sin `webServer`:
+
+```powershell
+pnpm --filter storefront test:e2e:lab -- --grep "compra invitado|el detalle conserva|catálogo, búsqueda"
+```
+
+El laboratorio mantiene Stripe desactivado salvo `UX_LAB_STRIPE=true`; aun así no sustituye una validación financiera conectada.
+
 ## Nota sobre pnpm
 
 pnpm 11 bloquea scripts de instalación no aprobados. El workspace usa el campo actual `allowBuilds`, no la opción retirada `onlyBuiltDependencies`. No cambie esta política a una aprobación global ni use `--force` para ocultar incompatibilidades.

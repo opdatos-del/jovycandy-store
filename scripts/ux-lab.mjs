@@ -34,6 +34,8 @@ const STATE_DIRECTORY = path.join(
   "ux-lab",
 )
 const STATE_PATH = path.join(STATE_DIRECTORY, "state.json")
+const DEMO_HANDLES = ["t-shirt", "sweatshirt", "sweatpants", "shorts"]
+const INVALID_PUBLISHABLE_KEY = "pk_ux_lab_invalid_probe"
 
 const { createRequire } = await import("node:module")
 const require = createRequire(import.meta.url)
@@ -100,6 +102,92 @@ async function waitForUrl(url, timeoutMs, label) {
     await new Promise((resolve) => setTimeout(resolve, 1_500))
   }
   fail(`${label} no respondió en ${timeoutMs} ms: ${lastError}`)
+}
+
+async function verify() {
+  const state = readState()
+  if (!state) fail("No hay laboratorio registrado que verificar.")
+  await verifyCatalog(state)
+  log("Catálogo comercial verificado; el storefront recibió la clave por entorno.")
+}
+
+async function verifyCatalog(state) {
+  const handle = state.product?.handle
+  if (!state.publishableKey || !handle) {
+    fail("El estado del laboratorio no contiene publishable key o producto verificable.")
+  }
+  const headers = { "x-publishable-api-key": state.publishableKey }
+  const request = async (url, options = {}) => {
+    const response = await fetch(url, {
+      ...options,
+      signal: AbortSignal.timeout(20_000),
+    })
+    const text = await response.text()
+    let json = null
+    try {
+      json = JSON.parse(text)
+    } catch {
+      // Las páginas HTML no son JSON; se conserva el texto.
+    }
+    return { response, text, json }
+  }
+
+  const list = await request(`${state.backendUrl}/store/products?limit=100`, { headers })
+  if (list.response.status !== 200) {
+    fail(`El catálogo comercial no respondió 200 (HTTP ${list.response.status}).`)
+  }
+  const products = Array.isArray(list.json?.products) ? list.json.products : []
+  const demos = products.filter((product) => DEMO_HANDLES.includes(product.handle))
+  if (demos.length) {
+    fail(`El catálogo expone demos en DRAFT: ${demos.map((item) => item.handle).join(", ")}`)
+  }
+  const expected = products.find((product) => product.handle === handle)
+  if (!expected) fail(`El producto verificable ${handle} no está en el catálogo comercial.`)
+  if (products.length < 20) {
+    fail(`El catálogo comercial solo devolvió ${products.length} productos.`)
+  }
+
+  const detail = await request(
+    `${state.backendUrl}/store/products?handle=${encodeURIComponent(handle)}&limit=1`,
+    { headers },
+  )
+  const detailProduct = detail.json?.products?.[0]
+  const variants = Array.isArray(detailProduct?.variants) ? detailProduct.variants : []
+  if (!detailProduct || variants.length < 1) {
+    fail(`El producto ${handle} no expone variantes en la Store API.`)
+  }
+
+  const catalogPage = await request(`${state.storefrontUrl}/es/catalogo`)
+  if (catalogPage.response.status >= 400 || !catalogPage.text.includes(handle)) {
+    fail(`El storefront no renderizó el catálogo con ${handle}.`)
+  }
+  const productPage = await request(`${state.storefrontUrl}/es/productos/${handle}`)
+  if (productPage.response.status >= 400) {
+    fail(`El storefront no renderizó la ficha ${handle} (HTTP ${productPage.response.status}).`)
+  }
+
+  const invalid = await request(`${state.backendUrl}/store/products?limit=1`, {
+    headers: { "x-publishable-api-key": INVALID_PUBLISHABLE_KEY },
+  })
+  const invalidProducts = Array.isArray(invalid.json?.products) ? invalid.json.products : []
+  if (invalid.response.ok && invalidProducts.length > 0) {
+    fail("Una publishable key incorrecta accedió al catálogo comercial.")
+  }
+
+  state.catalogVerification = {
+    products: products.length,
+    variants: variants.length,
+    expectedHandle: handle,
+    demosHidden: demos.length === 0,
+    storefrontRendered: true,
+    invalidKeyStatus: invalid.response.status,
+    verifiedAt: new Date().toISOString(),
+  }
+  writeState(state)
+  log(
+    `Catálogo verificado: ${products.length} productos, ${variants.length} variantes en ${handle}; ` +
+      `key inválida HTTP ${invalid.response.status}.`,
+  )
 }
 
 function startProcess(command, args, { cwd, env, logFile }) {
@@ -248,8 +336,11 @@ async function start() {
   state.ready = true
   state.customer = { email: marker.email, password: marker.password }
   state.product = marker.product
+  state.salesChannelId = marker.salesChannelId
   state.publishableKey = marker.publishableKey
   writeState(state)
+
+  await verifyCatalog(state)
 
   log(`Listo. Storefront ${state.storefrontUrl} · Backend ${state.backendUrl}`)
   log(`Cliente de prueba: ${marker.email} (contraseña en ${STATE_PATH})`)
@@ -313,7 +404,19 @@ async function launchServices(state, databaseEnvironment, corsUrls, publishableK
 }
 
 function recoverPublishableKey(databaseEnvironment, database) {
-  const sql = "select token from api_key where type = 'publishable' order by created_at limit 1"
+  // Determinista: clave activa enlazada al canal Jovy del Store (metadata),
+  // con prioridad al título del E2E y sin depender del orden de la lista.
+  const sql = [
+    "select k.token",
+    "from api_key k",
+    "join publishable_api_key_sales_channel l on l.publishable_key_id = k.id and l.deleted_at is null",
+    "join sales_channel sc on sc.id = l.sales_channel_id and sc.is_disabled = false",
+    "join store s on (s.metadata->>'jovy_sales_channel_id') = sc.id",
+    "where k.type = 'publishable' and k.revoked_at is null",
+    "  and k.title in ('Jovy E2E campaign', 'JovyCandy DEV storefront')",
+    "order by (k.title = 'Jovy E2E campaign') desc, k.created_at asc",
+    "limit 1",
+  ].join(" ")
   const script = [
     "const { Client } = require('@medusajs/framework/pg');",
     "const client = new Client({ host: process.env.DB_HOST, port: Number(process.env.DB_PORT),",
@@ -376,6 +479,7 @@ async function resume() {
   state.ready = true
   state.publishableKey = publishableKey
   writeState(state)
+  await verifyCatalog(state)
   log(`Reanudado. Storefront ${state.storefrontUrl} · Backend ${state.backendUrl}`)
 }
 
@@ -466,6 +570,7 @@ function status() {
   log(`backend: ${state.backendUrl} (pid ${state.backendPid}, activo: ${isAlive(state.backendPid)})`)
   log(`postgres: 127.0.0.1:${state.metadata?.port} (pid ${state.metadata?.postgresPid}, activo: ${isAlive(state.metadata?.postgresPid)})`)
   log(`stripe sandbox: ${state.stripeSandbox} · checkout manual: ${state.manualCheckout}`)
+  log(`catálogo verificado: ${state.catalogVerification ? `${state.catalogVerification.products} productos` : "pendiente"}`)
   log(`logs: ${state.root}`)
   log(`listo: ${state.ready === true}`)
 }
@@ -473,6 +578,7 @@ function status() {
 const command = process.argv[2] ?? "status"
 if (command === "start") await start()
 else if (command === "resume") await resume()
+else if (command === "verify") await verify()
 else if (command === "stop") await stop()
 else if (command === "status") status()
-else fail(`Comando desconocido: ${command}. Usa start, resume, status o stop.`)
+else fail(`Comando desconocido: ${command}. Usa start, resume, verify, status o stop.`)

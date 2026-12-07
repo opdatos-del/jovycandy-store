@@ -88,18 +88,46 @@ export default async function seedCampaignE2E({ container }: ExecArgs) {
   }
 
   const apiKeyModule = container.resolve(Modules.API_KEY)
-  const key = await apiKeyModule.createApiKeys({
-    title: "Jovy E2E campaign",
+  const keyTitle = "Jovy E2E campaign"
+  // Recuperación determinista: título explícito + vínculo al canal Jovy, sin
+  // depender del orden de la lista. Reejecutar el seed no crea otra key.
+  const { data: keyRows } = await query.graph({
+    entity: "api_key",
+    fields: ["id", "title", "type", "revoked_at", "token", "sales_channels.id"],
+    filters: { type: "publishable", title: keyTitle },
+    pagination: { take: 10, skip: 0 },
+  })
+  const activeKeys = (keyRows as Array<{
+    id: string
+    title: string
+    revoked_at?: string | Date | null
+    token?: string | null
+    sales_channels?: Array<{ id?: string | null } | null> | null
+  }>).filter((item) => !item.revoked_at || new Date(item.revoked_at).getTime() > Date.now())
+  if (activeKeys.length > 1) {
+    throw new Error(`Hay ${activeKeys.length} publishable keys activas con el título ${keyTitle}.`)
+  }
+  const existingKey = activeKeys[0]
+  const key = existingKey ?? await apiKeyModule.createApiKeys({
+    title: keyTitle,
     type: ApiKeyType.PUBLISHABLE,
     created_by: "e2e-campaign",
   })
+  if (!key.token) {
+    throw new Error("La publishable key del E2E no tiene token utilizable.")
+  }
   const link = container.resolve(ContainerRegistrationKeys.LINK) as {
     create: (payload: Record<string, unknown>) => Promise<unknown>
   }
-  await link.create({
-    [Modules.API_KEY]: { publishable_key_id: key.id },
-    [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id },
-  })
+  const linkedToChannel = (existingKey?.sales_channels ?? []).some(
+    (candidate) => candidate?.id === channel.id,
+  )
+  if (!linkedToChannel) {
+    await link.create({
+      [Modules.API_KEY]: { publishable_key_id: key.id },
+      [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id },
+    })
+  }
 
   const email = process.env.JOVY_E2E_ADMIN_EMAIL ?? "e2e.campaign@jovy.test"
   const password = process.env.JOVY_E2E_ADMIN_PASSWORD ?? "E2E-Campaign-1234"

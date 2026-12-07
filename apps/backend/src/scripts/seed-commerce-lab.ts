@@ -139,6 +139,13 @@ async function runCommerceSeed({ container }: ExecArgs) {
       ),
   )
 
+  const stripeSandbox =
+    process.env.JOVY_STRIPE_SANDBOX_ENABLED === "true"
+  const requiredPaymentProviders = [
+    "pp_system_default",
+    ...(stripeSandbox ? ["pp_stripe_stripe"] : []),
+  ]
+
   if (!region) {
     const { result } = await createRegionsWorkflow(container).run({
       input: {
@@ -147,7 +154,7 @@ async function runCommerceSeed({ container }: ExecArgs) {
             name: REGION_NAME,
             currency_code: CURRENCY,
             countries: [COUNTRY],
-            payment_providers: ["pp_system_default"],
+            payment_providers: requiredPaymentProviders,
             metadata: { jovy_lab: true, demo_payment: true },
           },
         ],
@@ -159,10 +166,13 @@ async function runCommerceSeed({ container }: ExecArgs) {
     const hasCountry = (region.countries ?? []).some(
       (country) => String(country.iso_2 ?? "").toUpperCase() === COUNTRY,
     )
-    const hasProvider = (region.payment_providers ?? []).some(
-      (provider) => provider.id === "pp_system_default",
+    const existingProviders = (region.payment_providers ?? [])
+      .map((provider) => provider.id)
+      .filter((id): id is string => Boolean(id))
+    const missingProviders = requiredPaymentProviders.filter(
+      (id) => !existingProviders.includes(id),
     )
-    if (!hasCountry || !hasProvider) {
+    if (!hasCountry || missingProviders.length) {
       await updateRegionsWorkflow(container).run({
         input: {
           selector: { id: region.id },
@@ -171,8 +181,8 @@ async function runCommerceSeed({ container }: ExecArgs) {
               ? { currency_code: CURRENCY }
               : {}),
             ...(!hasCountry ? { countries: [COUNTRY] } : {}),
-            ...(!hasProvider
-              ? { payment_providers: ["pp_system_default"] }
+            ...(missingProviders.length
+              ? { payment_providers: [...existingProviders, ...missingProviders] }
               : {}),
           },
         },

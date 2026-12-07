@@ -672,3 +672,93 @@ No se ejecutaron; quedan como gates previos, sin auditoría general nueva:
   cancelación/reembolso y fulfillment; sin claves live.
 - Mientras eso no se acredite, el cobro real y la promoción a producción siguen
   en **NO-GO comercial**.
+
+## Sesión 2026-12-07 — MVP B2C reproducible y preflight Stripe
+
+**Corte:** 2026-12-07. **SHA base:** `091bc63`, rama `dev`. **Resultado:** MVP
+B2C de laboratorio reproducible desde cero; validación financiera conectada
+**no iniciada** por dependencia externa de webhook. Sin commit ni push.
+
+### Bootstrap reproducible
+
+`scripts/ux-lab.mjs start` cubre la cadena completa sin editar `.env`:
+PostgreSQL efímero → migraciones → Store/región/canal/identidad → catálogo →
+publishable key → backend/storefront → verificación. La key, la URL y el
+secreto de firma se pasan por entorno al proceso del storefront; el servidor
+prioriza `MEDUSA_BACKEND_URL`/`MEDUSA_PUBLISHABLE_API_KEY` sobre los
+`NEXT_PUBLIC_*` de compatibilidad. `.env.local` no se modifica.
+
+La verificación automática exige: **25 productos**, demos ausentes, producto
+`jovy-ositos-surtidos` con **3 variantes**, catálogo/ficha renderizados y una
+publishable key incorrecta rechazada. Comandos nuevos: `verify` y el estado
+`catalogVerification`; `resume` recupera la key de forma determinista por Store,
+canal Jovy y título, sin elegir el primer registro de una lista.
+
+Evidencia:
+
+| Escenario | Resultado |
+| --- | --- |
+| `start` limpio, run `a5ca829c-503c-4b46-b258-f07891ea1c12` (PG 50686) | 25 productos, 3 variantes, key inválida HTTP **400** |
+| `resume` tras borrar `publishableKey`, run `0625a805-cd00-4445-915e-677adaccc2fb` (PG 53183) | Key recuperada y catálogo re-verificado: 25/3/400 |
+| `UX_LAB_STRIPE=true`, run `9b8f6cff-c6be-460c-a292-fb97e393054a` (PG 51347) | Región México con `pp_system_default` + `pp_stripe_stripe`; catálogo verificado |
+
+`seed-campaign-e2e.ts` reutiliza una key activa con título `Jovy E2E campaign`
+vinculada al canal Jovy; no crea otra al repetir. `seed-commerce-lab.ts`
+incluye `pp_stripe_stripe` en la región solo cuando el sandbox está habilitado.
+
+### Configuración automática y aceptación
+
+`apps/storefront/playwright.lab.config.ts` + `test:e2e:lab` ejecutan E2E contra
+el laboratorio ya levantado, sin `webServer` ni base compartida.
+
+Prueba focalizada sobre el run limpio `a5ca829c…`:
+
+- catálogo, búsqueda, limpieza y móvil: **PASS**;
+- detalle de producto y variantes: **PASS**;
+- compra invitado `jovy-ositos-surtidos` → variante 250 g `$65.00` → carrito →
+  checkout manual → pedido confirmado: **PASS**.
+
+Resultado **3/3**. No fue necesario corregir variables del storefront.
+
+### Calidad
+
+- `pnpm --filter @dtc/backend typecheck`: **PASS**.
+- `pnpm --filter storefront typecheck`: **PASS**.
+- `pnpm --filter storefront build`: **PASS** con backend/key del laboratorio.
+- `pnpm --filter storefront lint`: **0 errores**, 36 warnings preexistentes.
+- `catalog-data.spec.ts`: **11/11**.
+- `commerce-operations.spec.ts` en PostgreSQL efímero: **25/25**.
+- `git diff --check`: sin errores.
+
+### Cambios locales pendientes
+
+- `scripts/ux-lab.mjs`: verificación automática, comando `verify`, recuperación
+  determinista y estado de catálogo.
+- `apps/backend/src/scripts/seed-campaign-e2e.ts`: key idempotente por canal.
+- `apps/backend/src/scripts/seed-commerce-lab.ts`: proveedor Stripe en región
+  cuando el sandbox está habilitado.
+- `apps/storefront/playwright.lab.config.ts` (nuevo) y script
+  `test:e2e:lab` en `apps/storefront/package.json`.
+- `apps/storefront/src/features/commerce/product-purchase.tsx`: limpieza de
+  import sin uso.
+- `docs/02-CONFIGURACION-LOCAL.md` y este expediente.
+- `docs/.obsidian/workspace.json`: cambio local ajeno, preservado sin commit.
+
+### Stripe: listo para conectar o dependencia
+
+Presente en el entorno local: `STRIPE_API_KEY` con prefijo de pruebas,
+`STRIPE_WEBHOOK_SECRET` con formato `whsec_`, publishable `pk_test`,
+`JOVY_STRIPE_SANDBOX_ENABLED=true`, PostgreSQL aislado, proveedor en la región
+MXN, flujo de checkout Stripe existente y `capture:false`. La CLI `stripe` está
+instalada.
+
+**No iniciado:** no hay proceso `stripe listen` activo, por lo que el `whsec`
+guardado no está sincronizado con una sesión de reenvío vigente y no se ha
+demostrado la entrega de webhooks. Tampoco se ejecutaron pago conectado, 3DS,
+rechazo, conciliación, captura ni reembolso.
+
+Dependencia concreta: el responsable del sandbox de Stripe debe iniciar
+`stripe listen --forward-to http://127.0.0.1:9100/hooks/payment/stripe_stripe`,
+entregar el `whsec` de esa sesión al backend y autorizar las transacciones de
+prueba. Desarrollo debe inyectar ese secreto en el proceso sin persistirlo en
+Git ni en `.env.local`. Hasta entonces, el cobro real sigue **NO-GO**.
