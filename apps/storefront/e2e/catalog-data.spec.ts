@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test"
 
 import {
+  catalogPresentationLabels,
   getProductPresentations,
   lowestVariantPrice,
   matchesPresentation,
   summarizePresentations,
 } from "../src/lib/commerce/product-presentations"
+import { belongsToCategory } from "../src/lib/commerce/category-membership"
 import type { CommerceProduct } from "../src/lib/medusa/store"
 
 const commerce: CommerceProduct = {
@@ -64,6 +66,36 @@ const commerce: CommerceProduct = {
 }
 
 test.describe("datos de catálogo", () => {
+  test("categorías editoriales conservan productos cuando falla la consulta comercial", () => {
+    const product = { categoryKeys: ["gomitas"], commerce: null }
+    expect(belongsToCategory(product, { key: "gomitas", medusaCategoryId: "pcat_gomitas" })).toBe(true)
+    expect(belongsToCategory(product, { key: "chamoy", medusaCategoryId: "pcat_chamoy" })).toBe(false)
+  })
+
+  test("categorías nativas solo incluyen productos cuya categoría Medusa coincide", () => {
+    const product = {
+      categoryKeys: ["gomitas"],
+      commerce: { categories: [{ id: "pcat_gomitas" }] },
+    }
+    expect(belongsToCategory(product, { key: "medusa:gomitas", medusaCategoryId: "pcat_gomitas" })).toBe(true)
+    expect(belongsToCategory(product, { key: "medusa:chamoy", medusaCategoryId: "pcat_chamoy" })).toBe(false)
+    expect(
+      belongsToCategory(
+        { ...product, commerce: null },
+        { key: "medusa:gomitas", medusaCategoryId: "pcat_gomitas" },
+      ),
+    ).toBe(false)
+  })
+
+  test("la pertenencia editorial prevalece sobre una lectura comercial desfasada", () => {
+    const product = {
+      categoryKeys: ["gomitas"],
+      commerce: { categories: [{ id: "pcat_chamoy" }] },
+    }
+    expect(belongsToCategory(product, { key: "gomitas", medusaCategoryId: "pcat_gomitas" })).toBe(true)
+    expect(belongsToCategory(product, { key: "chamoy", medusaCategoryId: "pcat_chamoy" })).toBe(false)
+  })
+
   test("deriva presentaciones únicas y ordenadas desde variantes", () => {
     expect(getProductPresentations(commerce).map((item) => item.grams)).toEqual([
       50, 100, 1000,
@@ -71,6 +103,15 @@ test.describe("datos de catálogo", () => {
     expect(summarizePresentations(commerce, null)).toBe("50 g – 1 kg")
     expect(matchesPresentation(commerce, "100 g")).toBe(true)
     expect(matchesPresentation(commerce, "250 g")).toBe(false)
+  })
+
+  test("faceta de gramaje incluye respaldo editorial solo sin presentaciones comerciales", () => {
+    expect(catalogPresentationLabels(null, "250 g")).toEqual(["250 g"])
+    expect(matchesPresentation(null, "250 g", "250 g")).toBe(true)
+    expect(matchesPresentation(null, "100 g", "250 g")).toBe(false)
+    expect(catalogPresentationLabels(null, "  ")).toEqual([])
+    expect(catalogPresentationLabels(commerce, "250 g")).toEqual(["50 g", "100 g", "1 kg"])
+    expect(matchesPresentation(commerce, "250 g", "250 g")).toBe(false)
   })
 
   test("usa el precio mínimo y cuenta variantes con precio", () => {

@@ -4,6 +4,7 @@ import { CatalogPage, type CatalogCategory } from "@/features/catalog/catalog-pa
 import { CatalogError } from "@/features/catalog/catalog-error"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
 import { getHomeContentFresh } from "@/lib/cms/client"
+import { belongsToCategory } from "@/lib/commerce/category-membership"
 import { getDictionary, isLocale } from "@/lib/i18n"
 import {
   getMexicoRegion,
@@ -69,17 +70,6 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   const categories = [...presentedCategories, ...additionalCategories]
   const selected = categories.find((category) => category.key === categoria)
   if (categoria && !selected) notFound()
-
-  const belongsToCategory = (product: CatalogProduct, category: CatalogCategory) => {
-    if (category.medusaCategoryId) {
-      return Boolean(
-        product.commerce?.categories.some(
-          (item) => item.id === category.medusaCategoryId,
-        ),
-      )
-    }
-    return product.categoryKeys.includes(category.key)
-  }
 
   const products = selected
     ? catalogProducts.filter((product) => belongsToCategory(product, selected))

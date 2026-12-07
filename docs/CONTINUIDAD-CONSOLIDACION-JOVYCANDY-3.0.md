@@ -308,3 +308,54 @@ autorización específica, sin tocar recursos compartidos. Archivo nuevo:
 actualizado. Al registrar este corte, script y expediente aún no tenían
 commit ni CI propios; consultar el SHA publicado y sus controles. No se
 tocó `docs/.obsidian/workspace.json`.
+
+## Desarrollo B2C — categorías editoriales (2026-12-07)
+
+**Implementado y probado localmente; CI propio pendiente al registrar este
+corte.** El SHA publicado anterior era `5a340fa`; el CI de `a3c7351` no cubre
+este trabajo. No atribuir resultados de CI previos al nuevo SHA.
+
+Contraste focalizado: catálogo, búsqueda por texto, facetas, paginación,
+variantes, precio mínimo/oferta, carrito, checkout invitado y pedidos de
+cuenta ya tienen implementación y pruebas (`catalog-page.tsx`,
+`product-purchase.tsx`, `catalog.spec.ts`, `orders-view.tsx`); no se
+reimplementan. Tres brechas independientes, ordenadas por impacto:
+
+1. **Categorías editoriales:** la página y los conteos filtraban usando
+   exclusivamente `commerce.categories` si había enlace Medusa. La API
+   editorial ya entrega `categoryKeys` de productos publicados; ante caída
+   parcial de Store Products, la categoría mostraba cero productos pese a
+   disponer de catálogo editorial. Cambio: usar pertenencia editorial para
+   categorías CMS y conservar la pertenencia comercial para categorías nativas.
+   Sin alterar precios ni reglas de publicación.
+2. **Gramaje (resuelto en esta entrega):** la ficha ya presentaba `gramaje`
+   editorial como respaldo, pero faceta y coincidencia usaban solo variantes
+   Medusa. Ahora faceta, búsqueda y coincidencia emplean el gramaje editorial
+   únicamente si no existen presentaciones comerciales parseables; con
+   variantes válidas, estas siguen siendo la fuente del filtro.
+3. **Búsqueda/facetas compartibles:** estado solo en memoria React; recarga y
+   enlace no conservan búsqueda ni filtros. Pendiente; requiere integrar
+   parámetros de URL y navegación sin modificar el catálogo autoritativo.
+
+Evidencia local: `pnpm --filter storefront typecheck` aprobó; ESLint de
+archivos afectados sin errores; `playwright test ... e2e/catalog-data.spec.ts`
+aprobó **7/7** casos, incluidos catálogo editorial sin lectura comercial,
+categorías nativas, lectura comercial desfasada y gramaje de respaldo.
+`playwright test ... e2e/catalog.spec.ts --grep "categoría editorial muestra productos"`
+aprobó **1/1** tras corregir un selector ambiguo del test. En la navegación
+local a `/es/catalogo?categoria=chamoy` se observaron cinco
+productos y faceta de gramaje editorial incluso con errores de identidad
+comercial del backend; precios aparecieron «no disponibles». Este escenario
+no acredita compra ni subsana la identidad comercial local; no extrapolar
+a staging.
+
+Dependencias externas para operación, no para estas mejoras: Infraestructura
+necesita staging Docker autorizado y prueba real de restore de sus volúmenes
+(desbloqueo: backup/restore aislado, permisos y rollback aprobados);
+Pagos/QA necesita sandbox Stripe, secretos y base segregados (desbloqueo:
+3DS, fallos, reentregas y conciliación conectada); propietario y Seguridad
+deben autorizar visibilidad del repositorio y protecciones de `dev`/`main`
+(solicitud: decidir si mantener `PUBLIC` tras revisión de exposición histórica,
+exigir PR y checks, impedir force-push y borrado, restringir permisos de
+Actions; desbloqueo: políticas aprobadas y aplicadas por responsables).
+**NO-GO comercial** permanece.

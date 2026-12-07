@@ -40,13 +40,21 @@ export function summarizePresentations(
   return `${presentations[0].label} – ${presentations[presentations.length - 1].label}`
 }
 
+export function catalogPresentationLabels(
+  commerce: CommerceProduct | null,
+  fallback: string | null,
+): string[] {
+  const labels = getProductPresentations(commerce).map((presentation) => presentation.label)
+  if (labels.length) return labels
+  return fallback?.trim() ? [fallback.trim()] : []
+}
+
 export function matchesPresentation(
   commerce: CommerceProduct | null,
   value: string,
+  fallback: string | null = null,
 ): boolean {
-  return getProductPresentations(commerce).some(
-    (presentation) => presentation.label === value,
-  )
+  return catalogPresentationLabels(commerce, fallback).includes(value)
 }
 
 export function lowestVariantPrice(

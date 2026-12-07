@@ -9,6 +9,18 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 test.describe("catálogo Medusa", () => {
+  test("categoría editorial muestra productos y mantiene el conteo", async ({ page }) => {
+    await page.goto("/es/catalogo?categoria=chamoy")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    const count = Number.parseInt((await page.locator(".catalog-count").textContent()) ?? "", 10)
+    expect(count).toBeGreaterThan(0)
+    await expect(page.locator(".catalog-card")).toHaveCount(Math.min(count, 12))
+    await expect(
+      page.getByRole("complementary", { name: "Filtrar por" })
+        .locator('a[href="/es/catalogo?categoria=chamoy"]'),
+    ).toHaveAttribute("aria-current", "page")
+  })
+
   test("catálogo, búsqueda, limpieza y móvil", async ({ page }) => {
     await page.goto("/es/catalogo")
 

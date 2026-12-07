@@ -4,9 +4,10 @@ import Link from "next/link"
 import { useMemo, useRef, useState } from "react"
 
 import {
-  getProductPresentations,
+  catalogPresentationLabels,
   matchesPresentation,
 } from "@/lib/commerce/product-presentations"
+import { belongsToCategory } from "@/lib/commerce/category-membership"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 import { CatalogCard, type CatalogProduct } from "./product-card"
@@ -72,14 +73,15 @@ function matchesFilters(
   filters: Filters,
   skip?: "family" | "gramaje" | "certification" | "mode",
   categoryNamesByKey?: Map<string, string>,
-) {  if (filters.query) {
+) {
+  if (filters.query) {
     const haystack = normalize(
       [
         product.title,
         product.family?.name,
         product.gramaje,
         ...(product.commerce?.categories.map((category) => category.name) ?? []),
-        ...getProductPresentations(product.commerce).map((item) => item.label),
+        ...catalogPresentationLabels(product.commerce, product.gramaje),
         ...product.certifications,
         ...product.categoryKeys.map((key) => categoryNamesByKey?.get(key) ?? key),
       ]
@@ -92,7 +94,7 @@ function matchesFilters(
   if (
     skip !== "gramaje" &&
     filters.gramaje &&
-    !matchesPresentation(product.commerce, filters.gramaje)
+    !matchesPresentation(product.commerce, filters.gramaje, product.gramaje)
   ) {
     return false
   }
@@ -108,15 +110,6 @@ function matchesFilters(
   }
   if (filters.onlyNew && !product.isNew) return false
   return true
-}
-
-function belongsToCategory(product: CatalogProduct, category: CatalogCategory) {
-  if (category.medusaCategoryId) {
-    return Boolean(
-      product.commerce?.categories.some((item) => item.id === category.medusaCategoryId),
-    )
-  }
-  return product.categoryKeys.includes(category.key)
 }
 
 function SearchIcon() {
@@ -217,7 +210,7 @@ export function CatalogPage({
     () =>
       unique(
         products.flatMap((product) =>
-          getProductPresentations(product.commerce).map((item) => item.label),
+          catalogPresentationLabels(product.commerce, product.gramaje),
         ),
       ).map((gramaje) => ({
         value: gramaje,
@@ -225,7 +218,7 @@ export function CatalogPage({
         count: products.filter(
           (product) =>
             matchesFilters(product, filters, "gramaje", categoryNamesByKey) &&
-            matchesPresentation(product.commerce, gramaje),
+            matchesPresentation(product.commerce, gramaje, product.gramaje),
         ).length,
       })),
     [products, filters, categoryNamesByKey],
