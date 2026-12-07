@@ -203,6 +203,7 @@ async function start() {
   ephemeral.writeRunMarker(root, metadata)
   launcher.initializeCluster(metadata, password)
   const launchEnvironment = await launcher.startCluster(metadata, password)
+  ephemeral.validateEnvironment(launchEnvironment, metadata)
   state.metadata = { ...metadata }
   writeState(state)
   createDatabase(launchEnvironment, database)
@@ -228,7 +229,9 @@ async function start() {
   log("Sembrando catálogo de laboratorio…")
   const seed = run("pnpm", ["exec", "medusa", "exec", "./src/scripts/seed-campaign-e2e.ts"], {
     cwd: BACKEND_DIRECTORY,
-    env: databaseEnvironment,
+    // Únicamente este seed, sobre el clúster efímero verificado, puede
+    // persistir la identidad comercial. Nunca se hereda al servidor.
+    env: { ...databaseEnvironment, JOVY_IDENTITY_INIT_AUTHORIZED: "1" },
   })
   const clean = `${seed.stdout ?? ""}${seed.stderr ?? ""}`.replace(/\u001b\[[0-9;]*m/g, "")
   const markerMatch = clean.match(/JOVY_E2E_SEED (\{.*\})/)

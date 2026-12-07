@@ -420,3 +420,138 @@ lectura). No usar metadata editorial para inventar precios. Próxima
 brecha: acreditar catálogo realmente vendible en base aislada y comprobar
 fichas y carrito; Stripe/staging siguen con gates independientes y **NO-GO
 comercial**.
+
+## Sesión 2026-12-07 — laboratorio efímero y compra end-to-end
+
+**Corte:** 2026-12-07. **SHA base:** `dc577ac` (`feat(catalog): persist
+filters in URL`). **Dictamen de la sesión:** catálogo vendible, checkout y
+pedido de laboratorio **VALIDADO**; cobro real **NO VALIDADO** y **NO-GO
+comercial** en producción. No hubo commit, push ni despliegue.
+
+Laboratorio: `scripts/ux-lab.mjs`, run
+`56cf573a-ece3-4aa0-9db2-625314702e3d`, PostgreSQL efímero en
+`127.0.0.1:57384` (base `jovy_ux_56cf573aece34aa09db2`), backend
+`http://127.0.0.1:9100` y storefront `http://localhost:3100`. Al detener el
+runner se eliminaron el directorio, la base y los procesos; `tsconfig.json`
+del storefront quedó restaurado. Stripe sandbox: desactivado. Checkout manual
+de laboratorio: `pp_system_default` con `JOVY_MANUAL_CHECKOUT_FOR_E2E=true`.
+
+### Bootstrap e identidad comercial
+
+El seed se ejecutó con `JOVY_IDENTITY_INIT_AUTHORIZED=1` **solo en el proceso
+del seed**, después de `ephemeral.validateEnvironment`; el servidor no heredó
+esa autorización. Verificación con Admin API y Store API:
+
+- Store `store_01M98B91HY5E6FBNRRHFFDKC4V` con
+  `metadata.jovy_sales_channel_id = sc_01M98B91GP6FTEMC2NXNDG48TB`.
+- Un solo sales channel, `Default Sales Channel`, habilitado. Las tres
+  publishable keys (default, `JovyCandy DEV storefront` y `Jovy E2E campaign`)
+  están enlazadas a ese canal.
+- Región `Mexico` `reg_01M98B9JZ4X8ZNW3B3W3MNTBJN`, moneda `mxn`, país `mx`,
+  metadata `jovy_lab`/`demo_payment`, con `pp_system_default`.
+- Opciones de envío estándar (`$99.00`) y express (`$149.00`) disponibles.
+- La base heredada también conserva una región `Europe`/EUR y la Store
+  mantiene EUR como moneda default (`is_default`), sin fijar
+  `default_region_id`, además de un `European Warehouse`. No bloquearon la
+  compra mexicana porque el storefront resuelve la región México y el carrito
+  fija `mxn`, pero son datos de laboratorio que no deben llegar a producción.
+
+### Datos sintéticos vendibles
+
+Producto `jovy-ositos-surtidos`
+(`prod_01M98B9KK76ATJ12A2ANKAYA9S`), publicado, en el canal Jovy, con tres
+variantes MXN y stock no gestionado:
+
+| Variante | ID | SKU | Precio MXN |
+| --- | --- | --- | --- |
+| 170 g | `variant_01M98B9KQQY0MJBM28MX9WDGH1` | `JOVY-JOVY-OSITOS-SURTIDOS-170G` | 45 |
+| 250 g | `variant_01M98B9NX6YZ54AZB495T4KHNC` | `JOVY-JOVY-OSITOS-SURTIDOS-250G` | 65 |
+| 500 g | `variant_01M98B9NXGAKE05WY4D0JPBY79` | `JOVY-JOVY-OSITOS-SURTIDOS-500G` | 120 |
+
+`manage_inventory=false` y `allow_backorder=true`: el laboratorio demuestra
+precio y compra, **no** disponibilidad física. Para el negativo de agotado se
+creó un fixture aparte con inventario gestionado y nivel 0; no se usó el
+catálogo editorial para inventar stock.
+
+### Compra positiva por API y por UI
+
+**API (BFF del storefront):** carrito
+`cart_01M98BHNQ18T57FK8JJEVHQ0EB`. Se agregó 1 unidad de 170 g y luego otras 2;
+Medusa fusionó en una sola línea de 3 unidades. Checkout invitado con dirección
+México, envío estándar y pago manual. Pedido
+`order_01M98BHTH9WXW3BGNJSGXWKY63`, display `#1`, estado `pending`, subtotal de
+artículos `$135.00`, envío `$99.00`, total `$234.00`. Reintentar
+`POST /api/checkout/complete` devolvió el **mismo** pedido, sin duplicarlo.
+
+**UI (Playwright real):** catálogo verificado por HTML y Store API; recorrido
+Playwright desde la ficha `jovy-ositos-surtidos` → variante 250 g (`$65.00`)
+→ variante 170 g (`$45.00`) → carrito → checkout → dirección → envío → pago
+manual → confirmación. Resultado final: pedido
+`order_01M98C85D5MGRBEJ13E9931B3Y`, display `#4`, `Pendiente de
+preparación`, 1 × 170 g, total `$144.00`. La prueba temporal terminó **1/1**
+contra el laboratorio y se retiró después.
+
+**Límite del pago:** la colección quedó `authorized` por `$234.00`/`$144.00`
+con `captured_amount = 0`; no hubo captura, cobro, webhook ni fulfillment. El
+proveedor manual permite persistir el pedido y validar el flujo, pero **no es
+un pago válido**. Stripe y staging siguen bloqueados.
+
+### Negativos comprobados (todos fallan cerrado)
+
+| Caso | Resultado |
+| --- | --- |
+| Variante inexistente | `400` «No se pudo validar la disponibilidad del carrito.» |
+| Producto CATALOG_ONLY (`jovy-mini-gummy-mix`) | `400` «Uno de los productos del carrito no está disponible para compra.» |
+| Variante de un segundo canal no Jovy | `400`, mismo rechazo de disponibilidad |
+| Inventario gestionado en 0 | Medusa rechaza el alta: `400` «Some variant does not have the required inventory» |
+| Variante publicada sin precio MXN (solo USD) | Medusa rechaza el alta: `400` «Variants with IDs … do not have a price» |
+| Cantidad 0, negativa, fraccionaria o 100 | `400` «La cantidad debe ser un entero entre 1 y 99.» |
+| Cantidad enviada como cadena `"2"` | Aceptada y normalizada a 2 |
+| Doble alta idéntica 1 + 1 | Una línea, cantidad 2, total `$90.00`, sin duplicado |
+| Publishable key inválida o ausente | `400` `not_allowed`; no se degrada a acceso público |
+| Reintento de confirmación | Devuelve el mismo pedido, no crea otro |
+
+La variante ajena a la ficha no es un vector del BFF: el endpoint solo acepta
+`variant_id` y la UI valida pertenencia con `canPurchaseVariant`; no se acepta
+`product_id` del cliente. Los mensajes de inventario/precio proceden de Medusa
+y se muestran tal cual; conviene envolverlos en el BFF para no exponer texto
+técnico al comprador (deuda de UX, no de integridad).
+
+### Correcciones aplicadas
+
+1. `scripts/ux-lab.mjs`: el seed necesitaba
+   `JOVY_IDENTITY_INIT_AUTHORIZED=1` para persistir la identidad. Se añadió
+   `validateEnvironment` antes de sembrar y la autorización se limita al
+   proceso del seed, nunca al servidor.
+2. `apps/backend/src/scripts/seed-jovy-catalog.ts`: los demos de Medusa
+   (`t-shirt`, `sweatpants`, `sweatshirt`, `shorts`) seguían visibles en una
+   base recién migrada porque el seed solo cubría dos handles y omitía la
+   ficha si no existía. Ahora cubre los cuatro y crea una ficha `draft`
+   idempotente, con aviso y sin abortar si la ficha está borrada lógicamente.
+   Al reejecutar el seed se ocultaron los cuatro y el catálogo HTML dejó de
+   mostrarlos; persisten categorías vacías (`Shirts`, `Sweatshirts`, `Pants`,
+   `Merch`) heredadas. `pnpm --filter @dtc/backend typecheck` pasó.
+
+El Store API directo aún devuelve esos productos demo en borrador editorial:
+la ocultación es de catálogo/storefront y la compra queda bloqueada por
+`assertVariantsSellable`. No se cambió el estado comercial de Medusa ni se
+borraron productos.
+
+### Deuda y próxima brecha
+
+- `apps/storefront/e2e/catalog.spec.ts` está desalineado con la UI actual:
+  espera diálogo `Carrito` (hoy el nombre accesible es `1 producto`), título
+  `Checkout` (hoy `Finaliza tu compra`), botón `Revisar pedido` (hoy se
+  confirma directo), texto `Pedido de prueba` (hoy `Pendiente de
+  preparación`) y el producto legacy `jovy-mx-gummi-bears-gummi-bears`
+  (`$15.00`/`$25.00`, stock 50), que el seed de `ux-lab` no crea. No se
+  reescribió para no alterar su cobertura de stock; la compra de laboratorio
+  se validó con una prueba temporal retirada. Corregir los selectores y
+  separar el fixture legacy es la siguiente tarea de pruebas.
+- Pago real, captura, webhooks, reembolsos, fulfillment, correo, fiscalidad,
+  inventario físico y cuenta autenticada siguen fuera de esta evidencia.
+- El catálogo de laboratorio conserva datos base (región EUR default, almacén
+  europeo, categorías demo vacías). Limpiarlos o aislarlos antes de cualquier
+  promoción a staging.
+- **NO-GO comercial** se mantiene: hay compra de laboratorio demostrada, no
+  una operación cobrable en producción.

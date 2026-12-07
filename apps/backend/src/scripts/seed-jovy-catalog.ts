@@ -36,7 +36,6 @@ import {
   parseWeightGrams,
 } from "@jovy/lib/jovy/catalog-presentations"
 import { JOVY_CATALOGUE_MODULE } from "@jovy/modules/jovy-catalogue"
-import { JOVY_PRODUCT_EDITORIAL_MODULE } from "@jovy/modules/jovy-product-editorial"
 import { saveProductFamilyWorkflow } from "@jovy/workflows/jovy-catalogue/family"
 import { seedCatalogueCategoriesWorkflow } from "@jovy/workflows/jovy-catalogue/seed"
 import { saveProductEditorialWorkflow } from "@jovy/workflows/jovy-product-editorial/editorial"
@@ -62,13 +61,6 @@ type CatalogueService = {
   ) => Promise<Array<{ id: string; slug: string; name: string; medusa_category_id?: string | null }>>
 }
 
-type EditorialService = {
-  listProductEditorials: (
-    filters?: unknown,
-    config?: unknown,
-  ) => Promise<Array<{ id: string; product_id: string; deleted_at?: Date | string | null }>>
-}
-
 type LinkService = {
   create: (payload: Record<string, Record<string, string>>) => Promise<unknown>
 }
@@ -76,7 +68,7 @@ type LinkService = {
 type WorkflowResult<T> = { result: T }
 
 const BATCH_SIZE = 10
-const DEMO_HANDLES = ["t-shirt", "sweatpants"]
+const DEMO_HANDLES = ["t-shirt", "sweatshirt", "sweatpants", "shorts"]
 
 const productFamilyKey = (familyId: string, productId: string) => `${familyId}:${productId}`
 
@@ -85,7 +77,6 @@ export default async function seedJovyCatalog({ container }: ExecArgs) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
   const link = container.resolve(ContainerRegistrationKeys.LINK) as LinkService
   const catalogue = container.resolve(JOVY_CATALOGUE_MODULE) as CatalogueService
-  const editorialService = container.resolve(JOVY_PRODUCT_EDITORIAL_MODULE) as EditorialService
 
   const { data: salesChannels } = await query.graph({
     entity: "sales_channel",
@@ -605,12 +596,21 @@ export default async function seedJovyCatalog({ container }: ExecArgs) {
     filters: { handle: DEMO_HANDLES },
   })
   for (const demo of demoProducts as Array<{ id: string; handle?: string | null }>) {
-    const [editorial] = await editorialService.listProductEditorials({ product_id: demo.id })
-    if (!editorial) continue
-    await saveProductEditorialWorkflow(container).run({
-      input: { product_id: demo.id, editorial_status: "draft" },
-    })
-    logger.info(`[jovy-seed] producto demo oculto del catálogo: ${demo.handle ?? demo.id}`)
+    // Una base recién migrada puede contener los demos de Medusa sin ficha.
+    // Guardar la ficha en borrador los oculta sin borrar contenido ni precios;
+    // una ficha eliminada lógicamente se deja intacta y se reporta.
+    try {
+      await saveProductEditorialWorkflow(container).run({
+        input: { product_id: demo.id, editorial_status: "draft" },
+      })
+      logger.info(`[jovy-seed] producto demo oculto del catálogo: ${demo.handle ?? demo.id}`)
+    } catch (error) {
+      logger.warn(
+        `[jovy-seed] no se pudo ocultar ${demo.handle ?? demo.id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      )
+    }
   }
 
   // ---- Índice de búsqueda -------------------------------------------------
