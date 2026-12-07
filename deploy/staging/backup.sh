@@ -17,7 +17,7 @@ docker compose --env-file .env.staging exec -T postgres \
 gzip -t "$DIR/postgres.sql.gz"
 
 docker run --rm \
-  -v jovycandy-staging_media:/data \
+  -v jovycandy-staging_media-data:/data \
   -v "$PWD/$DIR:/backup" \
   alpine:3.21 tar -czf /backup/media.tgz -C /data .
 

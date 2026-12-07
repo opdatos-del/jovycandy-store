@@ -88,6 +88,7 @@ jobs:
       - name: Validar artefactos de staging
         run: |
           for script in deploy/staging/*.sh; do sh -n "$script"; done
+          node --test deploy/staging/backup-volumes.test.cjs
           docker compose --env-file deploy/staging/.env.staging.example -f deploy/staging/compose.yaml config --quiet
 
   integration-modules:

@@ -212,3 +212,39 @@ del vault antes de cambiar preferencias compartidas o purgar historial.
 con argumentos en Windows durante el runner. Los argumentos actuales provienen
 de comandos internos y puertos numéricos, no de formularios; revisar
 endurecimiento del launcher sin mezclarlo con la corrección del 504.
+
+## Continuación del 2026-12-07 — posterior a `ad1f931`
+
+**Dictamen:** NO-GO comercial. Al registrar este corte, los cambios
+descritos abajo no tenían commit ni CI propios; el CI verde de `ad1f931` no
+los cubre. Verificar el SHA publicado y sus controles posteriores.
+`docs/.obsidian/workspace.json` tiene cambios ajenos y no se tocó.
+
+| Frente | Estado | Evidencia y siguiente paso |
+| --- | --- | --- |
+| CI de `ad1f931c166e7685742fe3aed792f1e6b38cf6c1` | VALIDADO LOCALMENTE | [Run 47816638347](https://github.com/opdatos-del/jovycandy-store/actions/runs/47816638347) terminó `success`: cinco jobs correctos (integración de módulos, seguridad/dependencias, integración HTTP, tipos/build, tipos/lint/unitarias/scripts). El job de seguridad incluye Gitleaks con `fetch-depth: 0` y `pnpm audit --prod --audit-level high`; no certifica remediación histórica ni los cambios locales posteriores. Gate del SHA cerrado; CI de un candidato futuro pendiente. |
+| Seguridad de repositorio | REQUIERE AUTORIZACIÓN | GitHub API confirmó `PUBLIC`; `main` remoto sigue en `c61edc8`, sin el cambio de plantilla `04813d7` presente en `dev`. `docs/proyecto/.obsidian/workspace.json`, versionado en `86b403f`, contiene una ruta absoluta de usuario local. El antiguo hallazgo `generic-api-key` se clasificó compatible con marcador de plantilla, no se acreditó origen ni revocación. Propietario y Seguridad: autorizar o rechazar visibilidad pública, revisar exposición histórica y decidir política de metadatos; no confundir Gitleaks verde, revocación ni permiso para publicar. No se alteró visibilidad, historial, archivos personales ni credenciales. |
+| Seguridad comercial | EN PROGRESO | Job HTTP de CI aprobó matriz de seguridad; sin cambios en auth, sesiones, autorización, carrito ni pedidos en este corte. No se repitieron campañas P0 ni suites HTTP sin un cambio en esas fronteras. Quedan pendientes pruebas contra TLS/proxy real, retención PII y decisiones operativas. |
+| Stripe | BLOQUEADO | Contrato vigente: proveedor oficial Medusa, `capture: false`, sin fallback de pago positivo y sin captura directa externa. `pnpm --dir apps/backend test:unit -- stripe-sandbox.test.ts`: **28/28**, incluidas firma inválida/vencida, acciones del provider y rechazo de claves live. CLI autenticada en **modo test**, pero faltan variables de checkout/webhook en esta sesión y no está acreditada una base aislada ni identidad de sandbox dedicado para la prueba: **no** se enviaron pagos ni webhooks conectados nuevos. Evidencia conectada anterior de autorización/captura/reembolso y duplicados en `docs/96` y `docs/97`; 3DS visual, rechazo/recuperación end-to-end, retrasos/fuera de orden, conciliación e inventario tras pago fallido siguen sin aceptación integral. Responsable: titular de sandbox y QA/pagos; habilitar laboratorio aislado, secreto webhook de ese listener, tarjeta de prueba y observación del pedido/intent; nunca live. |
+| Staging: respaldo de archivos | IMPLEMENTADO SIN VALIDAR | `deploy/staging/backup.sh` apuntaba a volumen **inexistente** `jovycandy-staging_media` en vez de `jovycandy-staging_media-data`; Docker puede crear uno vacío y producir archivo aparentemente válido. Se corrigió el nombre; nueva prueba `deploy/staging/backup-volumes.test.cjs` compara volúmenes de Compose con los archivados y rechaza la grafía anterior. `.github/workflows/ci.yml` ejecutará esa prueba en su gate estático. `node --test deploy/staging/backup-volumes.test.cjs`: **1/1**. `bash -n` sobre contenido normalizado LF: aprobado; el checkout Windows tiene CRLF temporal tras edición, pero `.gitattributes` versiona `*.sh` como LF. **No se ejecutó Docker** por regla de este repositorio; no hay backup/restore, arranque ni rollback comprobado. Responsable: Infraestructura; laboratorio autorizado con volúmenes aislados, restaurar PostgreSQL y archivos, verificar integridad y rollback antes de staging real. |
+| B2C | PENDIENTE | P0 prueba recorrido local; no acepta envíos, autoridad de stock, CFDI, captura/reembolso comercial, entrega de correos ni operaciones Admin. Matriz de decisiones existente en `docs/88`; no inventar políticas ni ampliar a B2B. |
+
+`pnpm lint` sobre árbol local: **0 errores**, 44 advertencias backend
+(dos en `.test-results` generado) y 36 storefront; ninguna apunta a los
+archivos cambiados aquí. `git diff --check` correcto. No se ejecutó build,
+integración HTTP ni campaña E2E adicional porque el cambio de comportamiento
+es solo el nombre de volumen del respaldo, no checkout.
+
+**Acceso GitHub:** API devolvió `Branch not protected` para `dev` y `main`
+y lista de rulesets vacía. Por tanto, el CI verde no se exige como barrera
+de incorporación en estas ramas. Propietario debe aprobar e implantar reglas
+de protección y revisión antes de promoción; no se modificó configuración
+remota en esta sesión.
+
+**Orden de continuación:** (1) propietario/Seguridad deciden PUBLIC y alcance
+de exposición histórica; (2) Infraestructura valida backup **y restore**
+aislados, incluidos archivos, y prueba smoke/rollback; (3) Pagos/QA
+acreditan sandbox independiente y ejecutan 3DS, fallos, reentregas y
+conciliación; (4) repetir CI completo sobre cualquier SHA que incorpore
+estos cambios; (5) operación B2C y gates finales en entorno aplicable.
+Prueba estática y CI de `ad1f931` no equivalen a `VALIDADO EN STAGING`.
