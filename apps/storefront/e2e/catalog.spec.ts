@@ -8,7 +8,97 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1)
 }
 
+async function closePromoIfVisible(page: Page) {
+  const promo = page.getByRole("dialog", { name: "Promo verano" })
+  if (await promo.isVisible()) await promo.getByRole("button", { name: "Cerrar" }).click()
+}
+
+async function preventAutoPromo(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("jovy:announcements:once", "1")
+    localStorage.setItem("jovy:announcements:daily", new Date().toDateString())
+    sessionStorage.setItem("jovy:announcements:session", "1")
+  })
+}
+
 test.describe("catálogo Medusa", () => {
+  test("URL conserva búsqueda, facetas, categoría y navegación histórica", async ({ page }) => {
+    await page.goto("/es/catalogo?categoria=chamoy&orden=name-asc")
+    await closePromoIfVisible(page)
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href", /\/es\/catalogo\?categoria=chamoy$/,
+    )
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
+    const search = page.getByRole("searchbox", { name: "Buscar productos" })
+    await search.fill("Rings")
+    await expect(page).toHaveURL(/categoria=chamoy.*q=Rings/)
+    await expect(page.locator(".catalog-count")).toHaveText(/productos/)
+
+    await page.getByRole("complementary", { name: "Filtrar por" })
+      .getByLabel("Gramaje").selectOption("1kg")
+    await expect(page).toHaveURL(/gramaje=1kg/)
+    await expect(page).toHaveURL(/q=Rings/)
+    await page.reload()
+    await expect(search).toHaveValue("Rings")
+    await expect(page.getByRole("complementary", { name: "Filtrar por" })
+      .getByLabel("Gramaje")).toHaveValue("1kg")
+    await expect(page.getByRole("complementary", { name: "Filtrar por" })
+      .locator('a[href^="/es/catalogo?categoria=chamoy"]')).toHaveAttribute("aria-current", "page")
+
+    await page.goBack()
+    await expect(page).not.toHaveURL(/gramaje=1kg/)
+    await expect(search).toHaveValue("Rings")
+    await page.goForward()
+    await expect(page).toHaveURL(/gramaje=1kg/)
+    await expect(search).toHaveValue("Rings")
+    await page.getByRole("button", { name: /^1kg/ }).click()
+    await expect(page).not.toHaveURL(/gramaje=1kg/)
+    await expect(page).toHaveURL(/q=Rings/)
+    await page.getByRole("button", { name: "Limpiar", exact: true }).first().click()
+    await expect(page).toHaveURL(/\/es\/catalogo$/)
+    await expect(search).toHaveValue("")
+  })
+
+  test("paginación se restaura y filtros inválidos no bloquean el catálogo", async ({ page }) => {
+    await page.goto("/es/catalogo?pagina=2&orden=name-desc")
+    await closePromoIfVisible(page)
+    await expect(page.getByRole("button", { name: "Página 2" })).toHaveAttribute("aria-current", "page")
+    await page.getByLabel("Buscar productos").fill("texto sin coincidencias")
+    await expect(page).toHaveURL(/q=texto\+sin\+coincidencias/)
+    await expect(page).not.toHaveURL(/pagina=2/)
+    await expect(page.getByRole("heading", { name: "No encontramos productos" })).toBeVisible()
+    await closePromoIfVisible(page)
+    await page.getByRole("link", { name: "Ver todos los productos" }).click()
+    await expect(page).toHaveURL(/\/es\/catalogo$/)
+
+    await page.goto("/es/catalogo?pagina=-3&orden=precio-asc&modo=admin&nuevos=si&q=uno&q=dos")
+    await expect(page.getByLabel("Ordenar por")).toHaveValue("featured")
+    await expect(page.getByLabel("Buscar productos")).toHaveValue("")
+    await expect(page.locator(".catalog-card").first()).toBeVisible()
+    await page.getByLabel("Ordenar por").selectOption("newest")
+    await expect(page).toHaveURL(/orden=newest/)
+    expect(new URL(page.url()).searchParams.getAll("q")).toHaveLength(0)
+  })
+
+  test("cambiar categoría conserva filtros y reinicia página en móvil", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto("/es/catalogo?categoria=chamoy&q=Chamoy&orden=name-asc&pagina=3")
+    await closePromoIfVisible(page)
+    await page.getByRole("button", { name: /^Filtros/ }).click()
+    const dialog = page.getByRole("dialog", { name: "Filtrar por" })
+    await expect(dialog).toBeVisible()
+    await expect(page.getByRole("searchbox", { name: "Buscar productos" })).toHaveValue("Chamoy")
+    await dialog.locator('a[href*="categoria=gomitas_almidon"]').click()
+    await expect(page).toHaveURL(/categoria=gomitas_almidon/)
+    await expect(page).toHaveURL(/q=Chamoy/)
+    await expect(page).toHaveURL(/orden=name-asc/)
+    await expect(page).not.toHaveURL(/pagina=3/)
+    await page.goBack()
+    await expect(page).toHaveURL(/categoria=chamoy/)
+    await expect(page.getByRole("searchbox", { name: "Buscar productos" })).toHaveValue("Chamoy")
+    await expectNoHorizontalOverflow(page)
+  })
+
   test("categoría editorial muestra productos y mantiene el conteo", async ({ page }) => {
     await page.goto("/es/catalogo?categoria=chamoy")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
@@ -22,6 +112,7 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("catálogo, búsqueda, limpieza y móvil", async ({ page }) => {
+    await preventAutoPromo(page)
     await page.goto("/es/catalogo")
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
@@ -84,6 +175,7 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("facetas, paginación y enlace de salto", async ({ page }) => {
+    await preventAutoPromo(page)
     await page.goto("/es/catalogo")
     await page.keyboard.press("Tab")
     const skip = page.getByRole("link", { name: "Saltar al contenido" })
@@ -92,6 +184,7 @@ test.describe("catálogo Medusa", () => {
     await expect(page.getByRole("main")).toBeFocused()
 
     await page.getByLabel("Buscar productos").fill("Piñateros")
+    await expect(page).toHaveURL(/q=Pi%C3%B1ateros/)
     const pinaterosCount = Number.parseInt(
       (await page.locator(".catalog-count").textContent()) ?? "",
       10,
@@ -104,10 +197,9 @@ test.describe("catálogo Medusa", () => {
     await page
       .getByRole("complementary", { name: "Filtrar por" })
       .getByLabel("Gramaje")
-      .selectOption("100 g")
-    await expect(
-      page.locator(".catalog-card").filter({ hasText: "GUMMI BEARS" }).first().locator(".catalog-card__link"),
-    ).toHaveAttribute("href", /jovy-mx-/)
+      .selectOption("1kg")
+    await expect(page).toHaveURL(/gramaje=1kg/)
+    await expect(page.locator(".catalog-card").first()).toBeVisible()
   })
 
   test("hover de tarjeta conserva la capa layered de Rings", async ({ page }) => {

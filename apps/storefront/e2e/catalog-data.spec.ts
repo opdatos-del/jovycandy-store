@@ -8,6 +8,13 @@ import {
   summarizePresentations,
 } from "../src/lib/commerce/product-presentations"
 import { belongsToCategory } from "../src/lib/commerce/category-membership"
+import { canPurchaseVariant } from "../src/lib/commerce/purchase-availability"
+import {
+  catalogHref,
+  catalogParams,
+  defaultCatalogFilters,
+  readCatalogFilters,
+} from "../src/lib/commerce/catalog-url"
 import type { CommerceProduct } from "../src/lib/medusa/store"
 
 const commerce: CommerceProduct = {
@@ -66,6 +73,46 @@ const commerce: CommerceProduct = {
 }
 
 test.describe("datos de catálogo", () => {
+  test("URL de filtros conserva combinación editorial, nativa y valores acentuados", () => {
+    const state = {
+      ...defaultCatalogFilters,
+      category: "chamoy",
+      query: "gomitas café",
+      family: "Chamoy",
+      gramaje: "1 kg",
+      certification: "Halal",
+      mode: "SELLABLE" as const,
+      onlyNew: true,
+      sort: "name-asc" as const,
+      page: 2,
+    }
+    expect(readCatalogFilters(catalogParams(state))).toEqual(state)
+    expect(catalogHref("es", state)).toContain("categoria=chamoy")
+    expect(catalogHref("es", { ...state, category: "medusa:nativa" })).toContain("categoria=medusa%3Anativa")
+    expect(catalogHref("es", defaultCatalogFilters)).toBe("/es/catalogo")
+  })
+
+  test("URL descarta valores inválidos, duplicados y parámetros desconocidos", () => {
+    const parsed = readCatalogFilters(new URLSearchParams(
+      "q=uno&q=dos&pagina=-7&orden=precio-asc&modo=admin&nuevos=si&familia=%00x&externo=valor",
+    ))
+    expect(parsed).toEqual(defaultCatalogFilters)
+    expect(readCatalogFilters(new URLSearchParams("pagina=99999&q=" + "x".repeat(121)))).toEqual(defaultCatalogFilters)
+    expect(catalogParams({ ...defaultCatalogFilters, gramaje: "500 g" }).toString()).toBe("gramaje=500+g")
+  })
+
+  test("no permite compra sin producto comercial, precio, inventario o modo vendible", () => {
+    const variant = commerce.variants[1]
+    expect(canPurchaseVariant(null, variant, false)).toBe(false)
+    expect(canPurchaseVariant(commerce, undefined, false)).toBe(false)
+    expect(canPurchaseVariant(commerce, commerce.variants[2], false)).toBe(false)
+    const noStock = { ...commerce, variants: [{ ...variant, inventoryQuantity: 0 }] }
+    expect(canPurchaseVariant(noStock, noStock.variants[0], false)).toBe(false)
+    expect(canPurchaseVariant(commerce, { ...variant, id: "variant_other" }, false)).toBe(false)
+    expect(canPurchaseVariant(commerce, variant, true)).toBe(false)
+    expect(canPurchaseVariant(commerce, variant, false)).toBe(true)
+  })
+
   test("categorías editoriales conservan productos cuando falla la consulta comercial", () => {
     const product = { categoryKeys: ["gomitas"], commerce: null }
     expect(belongsToCategory(product, { key: "gomitas", medusaCategoryId: "pcat_gomitas" })).toBe(true)

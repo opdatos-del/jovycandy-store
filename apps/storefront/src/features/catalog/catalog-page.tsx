@@ -1,8 +1,16 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
 
+import {
+  catalogHref,
+  catalogParams,
+  defaultCatalogFilters,
+  readCatalogFilters,
+  type CatalogFilterState,
+} from "@/lib/commerce/catalog-url"
 import {
   catalogPresentationLabels,
   matchesPresentation,
@@ -31,29 +39,6 @@ type CatalogPageProps = {
   selectedCategoryDescription?: string | null
 }
 
-type ModeFilter = "ALL" | CatalogProduct["commercialMode"]
-type SortOption = "featured" | "name-asc" | "name-desc" | "newest"
-
-type Filters = {
-  query: string
-  family: string
-  gramaje: string
-  certification: string
-  mode: ModeFilter
-  onlyNew: boolean
-  sort: SortOption
-}
-
-const initialFilters: Filters = {
-  query: "",
-  family: "",
-  gramaje: "",
-  certification: "",
-  mode: "ALL",
-  onlyNew: false,
-  sort: "featured",
-}
-
 const PAGE_SIZE = 12
 
 const normalize = (value: string) =>
@@ -70,7 +55,7 @@ const unique = (values: Array<string | null | undefined>) =>
 
 function matchesFilters(
   product: CatalogProduct,
-  filters: Filters,
+  filters: CatalogFilterState,
   skip?: "family" | "gramaje" | "certification" | "mode",
   categoryNamesByKey?: Map<string, string>,
 ) {
@@ -132,11 +117,31 @@ export function CatalogPage({
   selectedCategoryName,
   selectedCategoryDescription,
 }: CatalogPageProps) {
-  const [filters, setFilters] = useState<Filters>(initialFilters)
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const filters = useMemo(() => readCatalogFilters(searchParams), [searchParams])
+  const [searchDraft, setSearchDraft] = useState(filters.query)
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [filtersVisible, setFiltersVisible] = useState(true)
-  const [page, setPage] = useState(1)
   const filterDialogRef = useRef<HTMLDialogElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!searchTimer.current) setSearchDraft(filters.query)
+  }, [filters.query])
+
+  useEffect(() => {
+    const restoreSearch = () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current)
+      searchTimer.current = null
+      setSearchDraft(readCatalogFilters(new URLSearchParams(window.location.search)).query)
+    }
+    window.addEventListener("popstate", restoreSearch)
+    return () => {
+      window.removeEventListener("popstate", restoreSearch)
+      if (searchTimer.current) clearTimeout(searchTimer.current)
+    }
+  }, [])
 
   const heading = selectedCategoryName ?? dictionary.catalog.catalogHeadline
   const lead = selectedCategoryDescription ?? dictionary.catalog.catalogLead
@@ -188,7 +193,7 @@ export function CatalogPage({
   }, [filtered, filters.sort, locale])
 
   const pageCount = Math.max(1, Math.ceil(visibleProducts.length / PAGE_SIZE))
-  const currentPage = Math.min(page, pageCount)
+  const currentPage = Math.min(filters.page, pageCount)
   const pageStart = (currentPage - 1) * PAGE_SIZE
   const pagedProducts = visibleProducts.slice(pageStart, pageStart + PAGE_SIZE)
 
@@ -263,22 +268,57 @@ export function CatalogPage({
     filters.onlyNew ? "new" : "",
   ].filter(Boolean)
 
-  const hasActiveFilters = activeFilters.length > 0
+  const hasActiveFilters = activeFilters.length > 0 || Boolean(selectedCategoryKey)
 
-  const updateFilter = <Key extends keyof Filters>(key: Key, value: Filters[Key]) => {
-    setFilters((current) => ({ ...current, [key]: value }))
-    setPage(1)
+  const navigateFilters = (patch: Partial<CatalogFilterState>) => {
+    const current = readCatalogFilters(new URLSearchParams(window.location.search))
+    const href = catalogHref(locale, { ...current, ...patch })
+    if (`${window.location.pathname}${window.location.search}` !== href) {
+      window.history.pushState(null, "", href)
+    }
+  }
+
+  const cancelSearch = () => {
+    if (searchTimer.current) clearTimeout(searchTimer.current)
+    searchTimer.current = null
+  }
+
+  const updateFilter = <Key extends keyof CatalogFilterState>(
+    key: Key,
+    value: CatalogFilterState[Key],
+  ) => {
+    cancelSearch()
+    navigateFilters({ query: searchDraft, [key]: value, page: 1 })
+  }
+
+  const updateSearch = (value: string) => {
+    setSearchDraft(value)
+    cancelSearch()
+    searchTimer.current = setTimeout(() => {
+      searchTimer.current = null
+      navigateFilters({ query: value, page: 1 })
+    }, 400)
   }
 
   const resetFilters = () => {
-    setFilters(initialFilters)
-    setPage(1)
+    cancelSearch()
+    setSearchDraft("")
+    const href = catalogHref(locale, defaultCatalogFilters)
+    if (selectedCategoryKey) {
+      router.push(href, { scroll: false })
+    } else if (`${window.location.pathname}${window.location.search}` !== href) {
+      window.history.pushState(null, "", href)
+    }
   }
 
   const changePage = (nextPage: number) => {
-    setPage(nextPage)
+    cancelSearch()
+    navigateFilters({ query: searchDraft, page: nextPage })
     requestAnimationFrame(() => resultsRef.current?.focus())
   }
+
+  const categoryHref = (category: string) =>
+    catalogHref(locale, { ...filters, query: searchDraft, category, page: 1 })
 
   const productLabel =
     visibleProducts.length === 1
@@ -327,9 +367,10 @@ export function CatalogPage({
         <ul className="catalog-category-list">
           <li>
             <Link
-              href={`/${locale}/catalogo`}
+              href={categoryHref("")}
               aria-current={!selectedCategoryKey ? "page" : undefined}
-              onClick={resetFilters}
+              prefetch={false}
+              onClick={cancelSearch}
             >
               <span>{dictionary.catalog.allCategories}</span>
               <span>{totalProducts}</span>
@@ -338,9 +379,10 @@ export function CatalogPage({
           {categories.map((category) => (
             <li key={category.key}>
               <Link
-                href={`/${locale}/catalogo?categoria=${encodeURIComponent(category.key)}`}
+                href={categoryHref(category.key)}
                 aria-current={selectedCategoryKey === category.key ? "page" : undefined}
-                onClick={resetFilters}
+                prefetch={false}
+                onClick={cancelSearch}
               >
                 <span>{category.name}</span>
                 <span>{categoryCounts[category.key] ?? 0}</span>
@@ -362,7 +404,7 @@ export function CatalogPage({
         <span>{dictionary.catalog.commercialMode}</span>
         <select
           value={filters.mode}
-          onChange={(event) => updateFilter("mode", event.target.value as ModeFilter)}
+          onChange={(event) => updateFilter("mode", event.target.value as CatalogFilterState["mode"])}
         >
           <option value="ALL">{dictionary.catalog.all}</option>
           <option value="SELLABLE">{dictionary.catalog.modeSellable} ({modeCounts.SELLABLE})</option>
@@ -418,33 +460,52 @@ export function CatalogPage({
           <button
             type="button"
             className="catalog-filter-mobile"
-            aria-label={`${dictionary.catalog.filtersButton}${activeFilters.length ? ` (${activeFilters.length})` : ""}`}
+            aria-label={`${dictionary.catalog.filtersButton}${activeFilters.length || selectedCategoryKey ? ` (${activeFilters.length + Number(Boolean(selectedCategoryKey))})` : ""}`}
             onClick={() => filterDialogRef.current?.showModal()}
           >
             {dictionary.catalog.filtersButton}
-            {activeFilters.length ? ` (${activeFilters.length})` : ""}
+            {activeFilters.length || selectedCategoryKey ? ` (${activeFilters.length + Number(Boolean(selectedCategoryKey))})` : ""}
           </button>
           <p className="catalog-count" aria-live="polite">
             {productLabel}
           </p>
           <search className="catalog-search">
-            <label className="sr-only" htmlFor="catalog-search-input">
-              {dictionary.catalog.searchPlaceholder}
-            </label>
-            <SearchIcon />
-            <input
-              id="catalog-search-input"
-              type="search"
-              value={filters.query}
-              onChange={(event) => updateFilter("query", event.target.value)}
-              placeholder={dictionary.catalog.searchPlaceholder}
-            />
+            <form
+              className="catalog-search__form"
+              action={`/${locale}/catalogo`}
+              method="get"
+              onSubmit={(event) => {
+                event.preventDefault()
+                cancelSearch()
+                navigateFilters({ query: searchDraft, page: 1 })
+              }}
+            >
+              {[...catalogParams({ ...filters, query: "", page: 1 })].map(([name, value]) => (
+                <input key={name} type="hidden" name={name} value={value} />
+              ))}
+              <label className="sr-only" htmlFor="catalog-search-input">
+                {dictionary.catalog.searchPlaceholder}
+              </label>
+              <SearchIcon />
+              <input
+                id="catalog-search-input"
+                name="q"
+                type="search"
+                maxLength={120}
+                enterKeyHint="search"
+                autoCorrect="off"
+                spellCheck={false}
+                value={searchDraft}
+                onChange={(event) => updateSearch(event.target.value)}
+                placeholder={dictionary.catalog.searchPlaceholder}
+              />
+            </form>
           </search>
           <label className="catalog-sort">
             <span>{dictionary.catalog.sortBy}</span>
             <select
               value={filters.sort}
-              onChange={(event) => updateFilter("sort", event.target.value as SortOption)}
+              onChange={(event) => updateFilter("sort", event.target.value as CatalogFilterState["sort"])}
             >
               <option value="featured">{dictionary.catalog.sortFeatured}</option>
               <option value="name-asc">{dictionary.catalog.sortNameAsc}</option>
@@ -458,6 +519,13 @@ export function CatalogPage({
           <div className="catalog-active-filters">
             <span className="catalog-active-filters__label">{dictionary.catalog.activeFilters}</span>
             <ul>
+              {selectedCategoryKey ? (
+                <li>
+                  <Link href={categoryHref("")} onClick={cancelSearch}>
+                    {selectedCategoryName}<span aria-hidden="true">×</span>
+                  </Link>
+                </li>
+              ) : null}
               {filters.query ? (
                 <li>
                   <button
@@ -603,8 +671,8 @@ export function CatalogPage({
                 <p>{dictionary.catalog.noResults}</p>
                 <Link
                   className="catalog-primary-button"
-                  href={`/${locale}/catalogo`}
-                  onClick={resetFilters}
+                  href={catalogHref(locale, defaultCatalogFilters)}
+                  onClick={cancelSearch}
                 >
                   {dictionary.catalog.clearAll}
                 </Link>

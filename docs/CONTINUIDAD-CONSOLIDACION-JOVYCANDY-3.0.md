@@ -359,3 +359,64 @@ deben autorizar visibilidad del repositorio y protecciones de `dev`/`main`
 exigir PR y checks, impedir force-push y borrado, restringir permisos de
 Actions; desbloqueo: políticas aprobadas y aplicadas por responsables).
 **NO-GO comercial** permanece.
+
+## Catálogo con URL persistente — 2026-12-07
+
+**VALIDADO localmente; NO-GO comercial.** La ruta existente
+`/{locale}/catalogo` conserva selección en parámetros opcionales:
+`categoria` (clave CMS o `medusa:<handle>`), `q`, `familia`, `gramaje`,
+`certificacion`, `modo` (`SELLABLE`/`CATALOG_ONLY`), `nuevos=1`,
+`orden` (`name-asc`, `name-desc`, `newest`; `featured` por defecto)
+y `pagina` (entero positivo). Los valores predeterminados se omiten. Se
+descartan parámetros desconocidos, duplicados o sintácticamente inválidos;
+la categoría inexistente conserva el 404 existente. Selecciones sin
+coincidencias conservan la acción «Ver todos los productos». El buscador
+actualiza historial tras 400 ms sin escribir por pulsación; la ruta usa
+`history.pushState` integrado con App Router para filtros/páginas, y `Link`
+para cambios de categoría que requieren nueva selección del servidor.
+Atrás/Adelante y recarga leen el mismo contrato, sin nuevo servicio ni
+precios calculados en CMS. Limpiar todos vuelve a URL base; quitar una
+faceta mantiene las demás. Mismo diseño y filtros móviles.
+`generateMetadata` conserva canonical por categoría y marca URLs con
+búsqueda/facetas/orden/página `noindex,follow` para evitar páginas
+duplicadas en buscadores; enlaces `es`/`en` se mantienen.
+En cambios superficiales vía `pushState` el `<head>` conserva el canonical
+de la categoría hasta recarga; la carga directa de la URL compartida
+calcula sus metadatos de servidor.
+
+**Pruebas locales:** `pnpm --filter storefront typecheck`, lint focalizado
+y `pnpm --filter storefront build` aprobados. `catalog-data.spec.ts` **10/10**
+(codec, entradas inválidas/duplicadas, categorías CMS/nativas, gramaje y
+rechazo de compra sin producto/variante/precio/stock). Navegación Playwright:
+búsqueda+faceta con recarga e historial, paginación/estado vacío, cambio de
+categoría en móvil y selección editorial **4/4**; el test de paginación
+necesitó cerrar la promoción superpuesta antes de pulsar «Ver todos».
+Regresión focalizada de pruebas antiguas de catálogo **2/2** (búsqueda,
+facetas, paginación, teclado y móvil); la prueba de búsqueda espera
+confirmación diferida de URL. La aserción E2E antigua
+de variante comercial `100 g` no es reproducible en esta base sin identidad
+comercial: se verifica la faceta editorial `1kg`; variante `100 g` sigue
+cubierta por prueba de datos y su UI comercial requiere base vendible.
+
+**Identidad comercial, diagnóstico read-only de esta base local:**
+`pnpm --dir apps/backend bootstrap:identity:check` rechazó por **cero
+publishable keys Jovy activas** con título `JovyCandy DEV storefront`.
+Consulta SQL de solo lectura a `store`/`sales_channel` mostró **1 Store,
+0 `jovy_sales_channel_id` en metadata, 0 canales activos referenciados**.
+`resolveJovyChannel` exige esa metadata y canal habilitado; su error
+«Identidad comercial Jovy inválida» no se origina en gramaje, categoría ni
+variante. La consulta comercial falla cerrada y fichas editoriales pueden
+mostrarse sin precio, inventario ni botón de compra habilitado. No se
+ejecutó `bootstrap:identity:init`, seed ni migración sobre esta base.
+
+Para reproducir venta **solo en una base development aislada, autorizada**:
+seguir `docs/60-CATALOGO-PRODUCTOS.md` y
+`docs/108-CIERRE-SEGURIDAD-COMERCIAL-CI-STRIPE-DEV.md`; preparar
+`seed:commerce` con `JOVY_IDENTITY_INIT_AUTHORIZED=1` únicamente tras
+verificar entorno/base y canal, importar o publicar productos/variantes
+Medusa con precios e inventario de laboratorio, comprobar enlace de la
+publishable key al canal y ejecutar `bootstrap:identity:check` (solo
+lectura). No usar metadata editorial para inventar precios. Próxima
+brecha: acreditar catálogo realmente vendible en base aislada y comprobar
+fichas y carrito; Stripe/staging siguen con gates independientes y **NO-GO
+comercial**.

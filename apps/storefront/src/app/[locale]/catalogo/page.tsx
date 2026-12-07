@@ -1,10 +1,12 @@
-﻿import { notFound } from "next/navigation"
+﻿import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 import { CatalogPage, type CatalogCategory } from "@/features/catalog/catalog-page"
 import { CatalogError } from "@/features/catalog/catalog-error"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
 import { getHomeContentFresh } from "@/lib/cms/client"
 import { belongsToCategory } from "@/lib/commerce/category-membership"
+import { catalogHref, defaultCatalogFilters } from "@/lib/commerce/catalog-url"
 import { getDictionary, isLocale } from "@/lib/i18n"
 import {
   getMexicoRegion,
@@ -16,7 +18,29 @@ import "@/styles/catalog/catalog.css"
 
 type CataloguePageProps = {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ categoria?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export async function generateMetadata({ params, searchParams }: CataloguePageProps): Promise<Metadata> {
+  const { locale } = await params
+  if (!isLocale(locale)) return {}
+  const query = await searchParams
+  const category = typeof query.categoria === "string" ? query.categoria : ""
+  const canonical = { ...defaultCatalogFilters, category }
+  const filtered = Object.entries(query).some(
+    ([key, value]) => value !== undefined && (key !== "categoria" || !category),
+  )
+  return {
+    title: locale === "es" ? "Catálogo | Jovy Candy" : "Catalog | Jovy Candy",
+    alternates: {
+      canonical: catalogHref(locale, canonical),
+      languages: {
+        es: catalogHref("es", canonical),
+        en: catalogHref("en", canonical),
+      },
+    },
+    robots: filtered ? { index: false, follow: true } : undefined,
+  }
 }
 
 export default async function CataloguePage({ params, searchParams }: CataloguePageProps) {

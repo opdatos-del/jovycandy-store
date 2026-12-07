@@ -138,6 +138,13 @@
   border-bottom: 1px solid #8a98a7;
 }
 
+.catalog-search__form {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  width: 100%;
+}
+
 .catalog-search svg {
   width: 17px;
   height: 17px;

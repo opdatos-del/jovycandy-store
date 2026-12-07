@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { ContactTrigger } from "@/components/contact-trigger"
 import { formatMoney } from "@/lib/commerce/format"
+import { canPurchaseVariant, isVariantAvailable } from "@/lib/commerce/purchase-availability"
 import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import { sortByWeight, weightLabel } from "@/lib/commerce/weight"
 import type { CommerceProduct, CommerceVariant } from "@/lib/medusa/store"
@@ -21,12 +22,6 @@ type ProductPurchaseProps = {
   catalogOnly: boolean
   productTitle: string
   fallbackWeight?: string | null
-}
-
-function isVariantAvailable(variant: CommerceVariant | undefined) {
-  if (!variant || variant.price === null) return false
-  if (!variant.manageInventory || variant.allowBackorder) return true
-  return (variant.inventoryQuantity ?? 0) > 0
 }
 
 function maxQuantity(variant: CommerceVariant | undefined) {
@@ -66,7 +61,7 @@ export function ProductPurchase({
   const available = isVariantAvailable(variant)
   const quantityLimit = maxQuantity(variant)
   const purchaseQuantity = Math.min(quantity, Math.max(1, quantityLimit))
-  const canBuy = Boolean(commerce && variant && available && !catalogOnly)
+  const canBuy = canPurchaseVariant(commerce, variant, catalogOnly)
 
   useEffect(() => {
     const node = rootRef.current
