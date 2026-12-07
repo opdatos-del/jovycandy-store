@@ -34,6 +34,7 @@ const {
 } = require("../../backend/integration-tests/ephemeral-postgres.cjs")
 const { restoreTsconfig } = require("./tsconfig-guard.cjs")
 const { finalizeCampaignRun } = require("./campaign-e2e-cleanup.cjs")
+const { startLoggedProcess } = require("./campaign-logged-process.cjs")
 
 const STOREFRONT_DIRECTORY = path.resolve(__dirname, "..")
 const BACKEND_DIRECTORY = path.resolve(STOREFRONT_DIRECTORY, "..", "backend")
@@ -133,6 +134,38 @@ function createDatabase(launchEnvironment, database) {
   if (result.stdout) process.stdout.write(result.stdout)
 }
 
+function inspectDatabase(launchEnvironment) {
+  try {
+    const script = [
+      "const { Client } = require('@medusajs/framework/pg');",
+      "const client = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 3000 });",
+      "(async () => {",
+      "  await client.connect();",
+      "  await client.query('SET statement_timeout = 3000');",
+      "  const result = await client.query(`SELECT pid, state, wait_event_type, wait_event,",
+      "    pg_blocking_pids(pid) AS blocked_by,",
+      "    EXTRACT(EPOCH FROM (clock_timestamp() - query_start))::integer AS query_age_seconds",
+      "    FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()",
+      "    ORDER BY query_start NULLS LAST LIMIT 100`);",
+      "  process.stdout.write(JSON.stringify(result.rows));",
+      "  await client.end();",
+      "})().catch(async (error) => { await client.end().catch(() => undefined); console.error(error.message); process.exitCode = 1; });",
+    ].join("\n")
+    const result = run(process.execPath, ["-e", script], {
+      cwd: BACKEND_DIRECTORY,
+      env: launchEnvironment,
+      timeout: 8_000,
+      shell: false,
+    })
+    if (result.status !== 0) {
+      return { error: redact(result.stderr || "Inspección no disponible").slice(0, 500) }
+    }
+    return { sessions: JSON.parse(result.stdout) }
+  } catch (error) {
+    return { error: redact(error instanceof Error ? error.message : String(error)).slice(0, 500) }
+  }
+}
+
 async function waitForUrl(url, timeoutMs, label) {
   const started = Date.now()
   let lastError = ""
@@ -159,18 +192,7 @@ async function isUrlClosed(url) {
 }
 
 function startProcess(command, args, options) {
-  const stdout = fs.createWriteStream(options.logFile, { flags: "a" })
-  const stderr = fs.createWriteStream(options.logFile, { flags: "a" })
-  const child = spawn(command, args, {
-    cwd: options.cwd,
-    env: options.env,
-    windowsHide: true,
-    shell: process.platform === "win32",
-    stdio: ["ignore", "pipe", "pipe"],
-  })
-  child.stdout.pipe(stdout)
-  child.stderr.pipe(stderr)
-  return child
+  return startLoggedProcess(command, args, options)
 }
 
 function killTree(child) {
@@ -254,12 +276,14 @@ async function main() {
   let launchEnvironment
   let backendProcess
   let storefrontProcess
+  let databaseMonitor
   let backendUrl = ""
   let storefrontUrl = ""
   let playwrightPassed = false
   let testOutput = ""
   let errorMessage = ""
   let marker
+  let databaseDiagnostics = null
 
   try {
     writeRunMarker(root, metadata)
@@ -353,6 +377,20 @@ async function main() {
     )
     await waitForUrl(storefrontUrl, 240_000, "storefront")
 
+    const monitorLog = fs.openSync(path.join(root, "database-monitor.log"), "a")
+    try {
+      databaseMonitor = spawn(process.execPath, [
+        path.join(BACKEND_DIRECTORY, "integration-tests", "campaign-db-monitor.cjs"),
+      ], {
+        cwd: BACKEND_DIRECTORY,
+        env: databaseEnvironment,
+        windowsHide: true,
+        stdio: ["pipe", monitorLog, monitorLog],
+      })
+    } finally {
+      fs.closeSync(monitorLog)
+    }
+
     const playwright = run(
       "pnpm",
       ["exec", "playwright", "test", "--config=playwright.campaign.config.ts", "--reporter=line"],
@@ -375,15 +413,43 @@ async function main() {
     testOutput = redact(`${playwright.stdout || ""}${playwright.stderr || ""}`)
     if (testOutput) process.stdout.write(testOutput)
     playwrightPassed = playwright.status === 0
-    if (!playwrightPassed) errorMessage = `Playwright terminó con código ${playwright.status}`
+    if (!playwrightPassed) {
+      errorMessage = `Playwright terminó con código ${playwright.status}`
+      databaseDiagnostics = inspectDatabase(databaseEnvironment)
+    }
   } catch (error) {
     errorMessage = redact(error instanceof Error ? error.stack || error.message : String(error))
     console.error(`[e2e-campaign] ${errorMessage}`)
+    if (launchEnvironment && metadata.postgresPid) {
+      databaseDiagnostics = inspectDatabase({
+        ...launchEnvironment,
+        DATABASE_URL: databaseUrl(launchEnvironment, database),
+      })
+    }
   } finally {
     const result = await finalizeCampaignRun({
       playwrightPassed,
       root,
       steps: [
+        {
+          name: "databaseMonitor",
+          run: async () => {
+            if (!databaseMonitor) return { stopped: true, skipped: true }
+            databaseMonitor.stdin.end()
+            const deadline = Date.now() + 5_000
+            while (isProcessAlive(databaseMonitor.pid) && Date.now() < deadline) {
+              await sleep(100)
+            }
+            if (isProcessAlive(databaseMonitor.pid)) {
+              killTree(databaseMonitor)
+              throw new Error("El monitor PostgreSQL no terminó tras cerrar stdin")
+            }
+            if (databaseMonitor.exitCode !== 0) {
+              throw new Error("El monitor PostgreSQL terminó con error; revisar database-monitor.log")
+            }
+            return { stopped: true, exitCode: databaseMonitor.exitCode }
+          },
+        },
         {
           name: "storefront",
           run: () =>
@@ -443,6 +509,7 @@ async function main() {
         productHandle: marker?.product?.handle ?? null,
         error: errorMessage,
         testOutput,
+        databaseDiagnostics,
       },
       saveEvidence: async (report) => saveEvidence(metadata, report),
       updateEvidence: async (report) => {

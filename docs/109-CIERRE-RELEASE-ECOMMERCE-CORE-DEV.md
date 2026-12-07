@@ -2,6 +2,37 @@
 
 **Estado: EN IMPLEMENTACIÓN. Dictamen provisional: NO-GO.**
 
+## Verificación local del 2026-12-05
+
+Sobre `dev` en `86b403f2ab04b8eba42b59f6781b6a0fd69a1e90`, antes de
+incorporar el diagnóstico local del runner:
+
+- Dos campañas aisladas consecutivas terminaron **11 PASS, 1 FAIL, 2 sin
+  ejecutar**. La compra autenticada creó el pedido, pero las lecturas posteriores
+  de `/store/orders` quedaron abiertas en el backend y el BFF respondió 504.
+  La primera falló en el listado (`limit=6`); la segunda, sin pruebas concurrentes
+  de backend, falló ya en el resumen (`limit=1`). Recompra no se alcanzó.
+- Run IDs: `de7b9610-8346-460f-a73f-04d652a0b26a` y
+  `eaf11490-270a-4f60-9626-60ec5d8711d8`. Ambos runners detuvieron backend,
+  storefront y PostgreSQL; conservaron evidencia local de fallo.
+- La segunda corrida capturó diez sesiones PostgreSQL `idle/ClientRead`,
+  sin bloqueadores ni consultas activas al terminar Playwright. Esta captura
+  tardía **no descarta** bloqueos SQL durante la petición; tampoco demuestra
+  un deadlock. Falta observación durante el timeout y aislamiento del proceso.
+- `test:unit` backend: 552/552; `test:scripts` storefront: 16/16; lint
+  storefront: 0 errores y 36 advertencias. Auditoría `pnpm audit --prod
+  --audit-level high`: 5 moderadas, sin críticas ni altas. Gitleaks no está
+  disponible localmente. El run CI
+  [47547470384](https://github.com/opdatos-del/jovycandy-store/actions/runs/47547470384)
+  del SHA `86b403f` aprobó cinco jobs, incluidos Gitleaks, auditoría,
+  integración HTTP, módulos, build y unitarias. No incluye campaña E2E ni
+  valida staging; tampoco cierra por sí mismo el incidente histórico.
+
+Este corte registra el fallo previo a la corrección del runner. La causa
+identificada y las tres campañas locales posteriores de 14/14 están en el
+[expediente de continuidad](CONTINUIDAD-CONSOLIDACION-JOVYCANDY-3.0.md).
+Ese resultado de laboratorio no acepta la release ni valida staging/producción.
+
 **Pre-release / Development Baseline — Not Production Ready.** El alcance propuesto
 no autoriza ventas públicas, pagos reales, despliegue ni certificación de seguridad.
 La inclusión de Stripe Sandbox continúa siendo obligatoria; su exclusión requiere
