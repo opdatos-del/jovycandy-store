@@ -13,6 +13,11 @@ import {
   maxPurchasableQuantity,
 } from "../src/lib/commerce/purchase-availability"
 import {
+  createOrderAccessToken,
+  orderAccessPath,
+  verifyOrderAccessToken,
+} from "../src/lib/commerce/order-access"
+import {
   catalogHref,
   catalogParams,
   defaultCatalogFilters,
@@ -125,6 +130,34 @@ test.describe("datos de catálogo", () => {
     expect(maxPurchasableQuantity({ ...managed, inventoryQuantity: 0 })).toBe(0)
     expect(maxPurchasableQuantity({ ...managed, inventoryQuantity: -5 })).toBe(0)
     expect(maxPurchasableQuantity({ ...managed, inventoryQuantity: 500 })).toBe(99)
+  })
+
+  test("el enlace de pedido invitado es opaco, caduca y no sirve para otro pedido", () => {
+    const secret = "test-commerce-secret-32-characters!!"
+    const now = 1_800_000_000_000
+    const orderId = "order_01TESTGUESTACCESS"
+    const token = createOrderAccessToken(orderId, secret, { now })
+
+    expect(verifyOrderAccessToken(token, secret, now)).toBe(orderId)
+    expect(verifyOrderAccessToken(token, secret, now + 1)).toBe(orderId)
+    // Otro pedido no queda autorizado por el mismo token.
+    expect(verifyOrderAccessToken(token, secret, now)).not.toBe("order_01OTHER")
+    // Secreto distinto, firma manipulada, payload alterado y caducidad.
+    expect(verifyOrderAccessToken(token, `${secret}x`, now)).toBeNull()
+    expect(verifyOrderAccessToken(`${token}x`, secret, now)).toBeNull()
+    const [payload, signature] = token.split(".")
+    const forged = Buffer.from(JSON.stringify({ o: "order_01OTHER", e: now + 1000 })).toString("base64url")
+    expect(verifyOrderAccessToken(`${forged}.${signature}`, secret, now)).toBeNull()
+    expect(verifyOrderAccessToken(token, secret, now + 31 * 24 * 60 * 60 * 1000)).toBeNull()
+    expect(verifyOrderAccessToken(null, secret, now)).toBeNull()
+    expect(verifyOrderAccessToken("sin-formato", secret, now)).toBeNull()
+
+    // El token no transporta correo, importes ni dirección.
+    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"))
+    expect(Object.keys(decoded).sort()).toEqual(["e", "o"])
+    expect(orderAccessPath("es", orderId, token)).toBe(
+      `/es/pedido/${orderId}?token=${encodeURIComponent(token)}`,
+    )
   })
 
   test("categorías editoriales conservan productos cuando falla la consulta comercial", () => {

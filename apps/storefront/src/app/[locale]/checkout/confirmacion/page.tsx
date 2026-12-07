@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { connection } from "next/server"
 
 import { Card, StatusBadge, buttonClass } from "@/components/ui/primitives"
+import { orderAccessPath } from "@/lib/commerce/order-access"
 import { formatMoney } from "@/lib/commerce/format"
 import { orderDate, orderNumber, orderStatus } from "@/lib/commerce/order-status"
 import { getDictionary, isLocale } from "@/lib/i18n"
@@ -16,12 +18,15 @@ export const metadata: Metadata = {
 }
 
 export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
+  // La cookie incluye caducidad: se evalúa en cada solicitud, no al prerender.
+  await connection()
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   const dictionary = getDictionary(locale)
   const copy = dictionary.commerce
   const spanish = locale === "es"
-  const order = await readCompletedOrderCookie()
+  const completed = await readCompletedOrderCookie()
+  const order = completed?.order
 
   if (!order) {
     return (
@@ -134,7 +139,15 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={`/${locale}/cuenta/pedidos`} className={buttonClass("primary", "md")}>
+            {completed?.accessToken ? (
+              <Link
+                href={orderAccessPath(locale, order.id, completed.accessToken)}
+                className={buttonClass("primary", "md")}
+              >
+                {spanish ? "Ver estado actualizado" : "View live status"}
+              </Link>
+            ) : null}
+            <Link href={`/${locale}/cuenta/pedidos`} className={buttonClass(completed?.accessToken ? "secondary" : "primary", "md")}>
               {spanish ? "Ver mis pedidos" : "View my orders"}
             </Link>
             <Link href={`/${locale}/catalogo`} className={buttonClass("secondary", "md")}>

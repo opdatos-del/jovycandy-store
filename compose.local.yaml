@@ -1,0 +1,52 @@
+# Override exclusivo para el laboratorio Docker LOCAL de JovyCandy 3.0.
+#
+# Reutiliza `compose.yaml` (presentación local) sin tocar la topología de
+# staging. Todos los servicios de aplicación comparten la red de `postgres`
+# para que sus guardas de seguridad sigan viendo loopback:
+#   - Stripe sandbox exige DATABASE_URL en 127.0.0.1 y puerto no protegido;
+#   - el checkout Stripe del storefront exige MEDUSA_BACKEND_URL loopback.
+# No se debilita ninguna validación: solo se comparte el espacio de red del
+# contenedor PostgreSQL y se publican los puertos en él.
+#
+# Los secretos nunca se escriben aquí: se interpolan del entorno del shell:
+#   STRIPE_API_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PUBLISHABLE_KEY
+#
+# Uso (desde la raíz del repositorio):
+#   docker compose -p jovycandy-local -f compose.yaml -f compose.local.yaml up -d --build
+
+services:
+  postgres:
+    ports:
+      - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${MEDUSA_PORT:-9000}:9000"
+      - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${STOREFRONT_PORT:-3000}:3000"
+
+  seed:
+    network_mode: "service:postgres"
+    environment:
+      DEPLOYMENT_ENV: development
+      DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:-jovy_demo_local_password}@127.0.0.1:5432/${POSTGRES_DB:-jovycandy_demo}
+      JOVY_STRIPE_SANDBOX_ENABLED: "true"
+      JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE: "true"
+      STRIPE_API_KEY: ${STRIPE_API_KEY:?Define STRIPE_API_KEY test en el entorno}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Define STRIPE_WEBHOOK_SECRET del listener en el entorno}
+
+  backend:
+    network_mode: "service:postgres"
+    ports: !reset []
+    environment:
+      DEPLOYMENT_ENV: development
+      DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:-jovy_demo_local_password}@127.0.0.1:5432/${POSTGRES_DB:-jovycandy_demo}
+      JOVY_STRIPE_SANDBOX_ENABLED: "true"
+      JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE: "true"
+      STRIPE_API_KEY: ${STRIPE_API_KEY:?Define STRIPE_API_KEY test en el entorno}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Define STRIPE_WEBHOOK_SECRET del listener en el entorno}
+      JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
+
+  storefront:
+    network_mode: "service:postgres"
+    ports: !reset []
+    environment:
+      DEPLOYMENT_ENV: development
+      MEDUSA_BACKEND_URL: http://127.0.0.1:9000
+      JOVY_STRIPE_SANDBOX_ENABLED: "true"
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:?Define STRIPE_PUBLISHABLE_KEY pk_test en el entorno}

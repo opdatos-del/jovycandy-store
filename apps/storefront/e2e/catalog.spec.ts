@@ -335,6 +335,21 @@ test.describe("catálogo Medusa", () => {
     ).toBeVisible()
     await expect(page.getByRole("main").getByText("250 g").first()).toBeVisible()
     await expect(page.getByRole("main").getByText("Cantidad: 1").first()).toBeVisible()
+
+    // Enlace seguro y opaco para reabrir el pedido como invitado.
+    const liveStatus = page.getByRole("link", { name: "Ver estado actualizado" })
+    await expect(liveStatus).toBeVisible()
+    const secureHref = await liveStatus.getAttribute("href")
+    expect(secureHref).toMatch(/^\/es\/pedido\/order_[A-Za-z0-9]+\?token=/)
+    await liveStatus.click()
+    await expect(page.getByRole("heading", { level: 1, name: /Pedido #\d+/ })).toBeVisible()
+    await expect(page.getByText("Ositos Surtidos 12 Sabores")).toBeVisible()
+    await expect(page.getByText("Pago autorizado")).toBeVisible()
+
+    // Token manipulado: mismo 404, sin revelar si el pedido existe.
+    const tampered = (secureHref as string).replace(/token=(.{6}).*/, "token=$1xxxx")
+    const denied = await page.goto(tampered)
+    expect(denied?.status()).toBe(404)
   })
 
   test("ficha muestra descripción, relacionados y disponibilidad de laboratorio", async ({ page }) => {

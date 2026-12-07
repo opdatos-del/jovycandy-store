@@ -309,7 +309,10 @@ export default defineMiddlewares({
     {
       matcher: "/store/orders/:id",
       methods: ["GET"],
-      middlewares: [authenticate("customer", ["session", "bearer"]), ensureOwnedStoreOrder],
+      middlewares: [
+        authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+        ensureOwnedStoreOrder,
+      ],
     },
     // La autenticación nativa de `/admin` ya se ejecutó; aquí solo se autoriza.
     // Reautenticar por duplicado rompía las lecturas del shell del Admin.

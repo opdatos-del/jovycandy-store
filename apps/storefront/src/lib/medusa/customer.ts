@@ -12,6 +12,7 @@ type RequestOptions = {
   method?: "GET" | "POST" | "DELETE"
   body?: unknown
   token?: string
+  headers?: Record<string, string>
 }
 
 const ACCOUNT_READ_TIMEOUT_MS = 6_000
@@ -30,6 +31,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
           ...(options.body ? { "content-type": "application/json" } : {}),
           ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
           ...(path.startsWith("/store/") ? { "x-publishable-api-key": PUBLISHABLE_KEY } : {}),
+          ...(options.headers ?? {}),
         },
         body: options.body ? JSON.stringify(options.body) : undefined,
         cache: "no-store",
@@ -230,6 +232,16 @@ const CUSTOMER_ORDER_FIELDS = [
   "+shipping_address.*",
 ].join(",")
 
+/**
+ * Campos mínimos para el detalle de un invitado: sin dirección, teléfono ni
+ * correo. La protección es el enlace firmado de la página, no el ID solo.
+ */
+const GUEST_ORDER_FIELDS = [
+  "+*items",
+  "+payment_status",
+  "+fulfillment_status",
+].join(",")
+
 function normalizeCustomerOrder(order: RawCustomerOrder): CustomerOrder {
   const items = (order.items ?? []).flatMap((item) => item.id ? [{
     id: item.id,
@@ -277,6 +289,16 @@ export async function listCustomerOrders(
     .filter((order): order is RawCustomerOrder & { id: string } => Boolean(order.id))
     .map(normalizeCustomerOrder)
   return { orders, count: payload.count ?? orders.length, offset, limit }
+}
+
+/** Detalle de invitado usando la ruta oficial no autenticada y el ID opaco. */
+export async function getGuestOrder(id: string, accessToken: string) {
+  if (!/^order_[A-Za-z0-9]+$/.test(id)) return null
+  const payload = await request<{ order?: RawCustomerOrder }>(
+    `/store/orders/${encodeURIComponent(id)}?fields=${encodeURIComponent(GUEST_ORDER_FIELDS)}`,
+    { headers: { "x-order-access-token": accessToken } },
+  )
+  return payload.order?.id ? normalizeCustomerOrder(payload.order) : null
 }
 
 export async function getCustomerOrder(token: string, id: string) {

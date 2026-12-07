@@ -844,12 +844,21 @@ Stripe y Medusa coinciden en importe (144.00 MXN) y estado final.
 - **Reembolso repetido:** segunda solicitud con el mismo `idempotency_key`
   devolvió **400** «no se puede reembolsar más que lo capturado»; no creó un
   segundo reembolso (`refunds=1`). No se obtuvo una respuesta idempotente
-  cacheada.
+  cacheada; la protección es la validación de Medusa antes del proveedor.
 - **Finalización con resultado incierto:** se abortó la respuesta de
   `/api/checkout/complete` después de que el servidor creara el pedido. La UI
   ofreció «Consultar estado del pedido», pero el reintento devolvió **404** «No
   hay un carrito activo». La simulación con `route.fetch` puede haber aplicado
-  el `Set-Cookie` de borrado; aun así, la recuperación **no queda validada**.
+  el `Set-Cookie` de borrado.
+- **Cierre posterior en laboratorio nuevo** (run
+  `7cfd3d7e-3c1b-4f07-b470-d2df82ce96d6`): se conservó la cookie previa al pago y
+  se reenvió `POST /api/checkout/complete` tras recibir la confirmación.
+  Resultado **200** con el **mismo** pedido
+  `order_01M98PFY0X7D4KH552MYVVJW73`; no se duplicó. El 404 anterior era
+  artefacto de la simulación, no un defecto del flujo.
+- **Evento retrasado:** sobre una sesión `authorized`, eventos sintéticos
+  firmados `payment_intent.created` y `payment_intent.requires_action`
+  (estados anteriores) no regresaron la sesión; permaneció `authorized`.
 - La simulación creó pedidos de servidor no confirmados en UI (display 5–7) en
   la base efímera; se eliminaron con el laboratorio.
 
@@ -873,11 +882,345 @@ Stripe y Medusa coinciden en importe (144.00 MXN) y estado final.
 
 ### Bloqueos y siguiente paso
 
-- La aceptación integral sigue **PARCIAL**: recuperación de operación con
-  resultado incierto no validada e idempotencia de reembolso no cacheada.
+- La aceptación conectada queda **PASS local** para compra, 3DS, firma de
+  webhook, captura, reembolso y reintento de finalización; la repetición de
+  reembolso no duplica pero tampoco devuelve una respuesta idempotente
+  cacheada.
 - No hay staging autorizado; toda la evidencia es local/efímera.
-- Siguiente paso independiente: definir recuperación por pedido/PaymentIntent
-  cuando se pierde la respuesta de finalización, y decidir si Medusa debe
-  devolver el mismo reembolso para un `idempotency_key` repetido. Después,
+- Siguiente paso independiente: decidir si se requiere una respuesta cacheada
+  para reembolsos repetidos (hoy Medusa rechaza la segunda solicitud). Después,
   repetir la matriz de webhooks y reintentos en staging autorizado.
 - **Cobro productivo: NO-GO.**
+
+## Sesión 2026-12-07 — contrato de reembolso, candidato y checklist de staging
+
+**Corte:** 2026-12-07. **Base:** `e512be1`, rama `dev`. Sin cambios de código;
+solo documentación. Sin commit, push ni despliegue.
+
+### Contrato de reintentos de reembolso
+
+Origen del HTTP 400: `refundPaymentWorkflow` (`@medusajs/core-flows`)
+ejecuta `validateRefundPaymentExceedsCapturedAmountStep` antes de detectar un
+replay por `idempotency_key`. La validación es intencional (evita
+sobrerreembolso); el orden produce 400 aunque la repetición sea idéntica.
+El módulo de pagos ya soporta replay: misma clave + mismo importe reutiliza el
+reembolso, clave distinta con importe incompatible falla, y una solicitud
+pendiente reciente responde conflicto.
+
+Matriz ejecutada en laboratorio Stripe (`pay_01M98QBN17DNGF67F4PM10A7F3`,
+captura y reembolso de 144 MXN):
+
+| Caso | Resultado |
+| --- | --- |
+| Primer reembolso con clave `K` e importe 144 | **200**, `ref_01M98QCBN7ZQNYG446CZ7CC3NX` |
+| Repetición `K` + importe 144 | **400** «not allowed to refund more than the captured amount»; sin reembolso nuevo |
+| Repetición `K` sin importe | **200** replay; sigue habiendo un solo reembolso |
+| `K` + importe distinto (1) | **400**; sin efecto |
+| Clave nueva sin importe | **400** del módulo; sin sobrerreembolso |
+| Dos solicitudes concurrentes con `K` | una **200** y otra **409**; un solo reembolso `succeeded` |
+
+Consulta sin repetir efectos (verificada): `GET /admin/payments/:id?fields=*refunds`
+devuelve `id`, `status` (`succeeded`), `idempotency_key` e importe. El cliente
+debe conciliar por clave y estado antes de reintentar. Un reembolso fallido no
+se pudo forzar de forma fiable en sandbox; queda **no ejercitado**.
+
+**Conclusión:** no hay falla en el código del proyecto; el 400 es una guarda
+intencional de Medusa. No se modifica el flujo financiero. El contrato de
+cliente queda: no reintentar a ciegas, consultar `refunds` por clave, y solo
+reintentar sin importe si el reembolso previo consta fallido.
+
+### Candidato técnico
+
+- **Código candidato:** `e512be1` (`feat(lab): connect Stripe sandbox listener
+  to the isolated lab`), HEAD de `dev`, CI de ese SHA: run **47864886001**,
+  conclusión **success**.
+- Cambios locales sin commit: este expediente y `docs/.obsidian/workspace.json`
+  (ajeno, preservado). No hay cambios de código pendientes.
+- El candidato de staging es el mismo SHA más la actualización documental; no
+  se le atribuye otro CI.
+
+### Seguridad de publicación
+
+- Repositorio **PUBLIC**; rama `dev` **sin protección** (HTTP 404 de la API).
+  No se aplicaron cambios organizacionales ni de protección.
+- Falta autorización explícita para: usar el servidor staging, configurar
+  endpoints HTTPS, registrar el webhook de prueba, cargar secretos del
+  ambiente y proteger ramas.
+
+### Checklist de staging
+
+| Requisito | Estado |
+| --- | --- |
+| Servidor Docker autorizado | **Pendiente**: se requiere acceso SSH del responsable; `deploy/staging` ya existe |
+| Dominio y TLS | **Pendiente**: staging actual usa IP con CA interna; Stripe exige HTTPS público válido |
+| PostgreSQL segregado | Preparado en `deploy/staging/compose.yaml` (PostgreSQL propio); no ejecutado |
+| Medusa y storefront | Imágenes GHCR por digest definidas; no desplegadas |
+| Publishable key | `bootstrap-key` de staging; debe verificarse su token contra el storefront |
+| Canal Jovy | `bootstrap-dev.ps1 -SeedCatalog` sobre base staging aislada, no la compartida |
+| Región México/MXN | Seed existente; verificar en staging |
+| Credenciales Stripe test | Presentes en local; cargar en staging sin versionar |
+| Webhook HTTPS de staging | **Pendiente**: registrar en Stripe y usar su propio `whsec`; no el listener CLI |
+| Eventos compatibles con Medusa | `payment_intent.*` documentados en el laboratorio |
+| Persistencia de medios | Volumen en compose; S3 diferido |
+| Backup y restauración real | `backup.sh` existe; restauración **no probada** |
+| Logs y alertas | Pendiente de definir en staging |
+| Rollback | `deploy/staging/rollback.sh` por digests; no ejecutado |
+
+### Dependencias externas
+
+1. Acceso al servidor staging y autorización de despliegue.
+2. DNS del dominio y certificado TLS público (o túnel HTTPS) aceptado por Stripe.
+3. Acceso al Dashboard de Stripe sandbox para registrar el endpoint y obtener
+   el `whsec` de staging.
+4. Autorización para cargar secretos y proteger la rama `dev`/`main`.
+
+### Procedimiento de aceptación en staging
+
+1. Autorizar y verificar servidor, dominio, TLS y branch protection.
+2. Desplegar el SHA candidato con `deploy.sh` (migraciones y bootstrap).
+3. Verificar `smoke.sh`, key publicable, canal Jovy, región MXN y proveedor
+   `pp_stripe_stripe`.
+4. Registrar el webhook HTTPS en Stripe con los eventos `payment_intent.*`;
+   cargar su `whsec` solo como secreto del ambiente.
+5. Ejecutar compra, 3DS, rechazo, firma inválida, reentrega, evento retrasado,
+   captura, reembolso y reintento/consulta.
+6. Conservar evidencia y confirmar que no hay pedidos, capturas ni reembolsos
+   duplicados.
+7. Ante fallo, ejecutar `rollback.sh` y detener la aceptación.
+
+**GO comercial:** no declarado. Requiere validación operativa en staging y
+autorización de negocio.
+
+## Sesión 2026-12-07 — Docker local completo, pago Stripe y recuperación
+
+**Corte:** 2026-12-07. **Base:** `e512be1`, rama `dev`. **Resultado:** plataforma
+completa en Docker Desktop local, compra Stripe sandbox conectada, persistencia
+y restauración verificadas. Sin commit ni push.
+
+### Topología ejecutada
+
+- Docker Desktop `4.101.0`, Engine `29.10.1`, contexto `desktop-linux` (named
+  pipe local; no SSH ni servidor compartido).
+- Proyecto Compose `jovycandy-local`, archivos `compose.yaml` +
+  `compose.local.yaml` (nuevo override local).
+- Servicios: `postgres` (único que publica puertos), `backend`, `storefront`,
+  one-shots `migrate`, `bootstrap-key`, `seed` y `superadmin` opcional.
+- Puertos publicados: `5433` PostgreSQL, `9000` Medusa/Admin, `3000`
+  storefront. Sin contenedores ajenos detenidos ni modificados.
+- Volúmenes: `jovycandy-local_postgres-data`, `_media-data`, `_demo-data`.
+  Los volúmenes previos `jovycandy-demo_*` y los de otros proyectos no se
+  tocaron.
+- Los servicios de aplicación comparten la red de `postgres` para conservar
+  las guardas loopback de Stripe y del checkout; no se relajó ninguna
+  validación de seguridad.
+
+### Bootstrap y estado comercial
+
+Ejecutado por los one-shots del Compose existente (`migrate`,
+`bootstrap-key`, `seed` con `JOVY_IDENTITY_INIT_AUTHORIZED=1`):
+
+- 25 productos publicados y 4 demos en `draft`.
+- Región México `mxn` con `pp_system_default` y `pp_stripe_stripe`.
+- Store con `jovy_sales_channel_id = sc_01M98RMFDNEPWBC8YNHNQ7920G`.
+- Dos publishable keys activas; el storefront recibe la suya por archivo de
+  volumen en runtime, sin sobrescribir `.env.local`.
+- Admin disponible en `http://localhost:9000/app`.
+
+### Pago Stripe conectado en Docker
+
+Listener `stripe listen` en el anfitrión → `127.0.0.1:9000/hooks/payment/stripe_stripe`.
+El `whsec` se obtuvo con `stripe listen --print-secret` y se pasó solo al
+entorno del contenedor; no quedó en archivos ni logs.
+
+Compra representativa con tarjeta de prueba y pedido **#1**:
+
+| Objeto | Identificador / estado |
+| --- | --- |
+| Order | `order_01M98RV30T8PA56Y0EJANG59TZ`, `pending` |
+| Payment collection | `pay_col_01M98RTVBXHN03YZ7255AX6RM1`, `authorized`; `amount=144`, `authorized=144`, `captured=0` |
+| Payment | `pay_01M98RV3CZ7HAY900EVM8RGJ34`, `pp_stripe_stripe` |
+| Payment session | `payses_01M98RTVF6Y24WWDCF9E1WTTDG`, `authorized` |
+| PaymentIntent | `pi_3Uk5iOGkFPmltmtc0bK15vZn`, `requires_capture`, `livemode=false` |
+| Vínculo pedido-pago | `order_01M98RV...` ↔ `pay_col_01M98RTV...` |
+
+El webhook del listener llegó al backend Docker desde `172.25.0.1`, respondió
+**200** y fue procesado (`payment.webhook_received`). La confirmación HTTP no
+se tomó como prueba por sí sola: se contrastaron los estados anteriores en
+PostgreSQL.
+
+### Persistencia
+
+Comparado antes y después de cada reinicio; se conservaron el pedido
+`order_01M98RV30T8PA56Y0EJANG59TZ`, 25 productos publicados, la colección
+`authorized|144|144|0`, las dos keys activas, el manifiesto SHA-256 de medios
+`5a26503bda5326da2c8cbb0b6a94ed8eb301db4061cce6ab894651d19e3961de` y el hash
+de la publishable key `b64e63c439a91985088f0c8ba92231412652ae145890697fa5ce7b99900c9690`.
+
+| Operación | Resultado |
+| --- | --- |
+| `restart backend` | Datos y medios intactos; backend y storefront 200 |
+| `restart storefront` | Datos intactos; catálogo y ficha 200 |
+| `restart postgres` | Datos y medios intactos; errores transitorios de conexión en backend y recuperación posterior a `healthy` |
+| `up -d --force-recreate` | Datos, medios y key intactos; seed idempotente |
+
+### Backup y restauración
+
+`scripts/docker-local-backup.ps1` descubre volúmenes por etiqueta Compose (no
+por nombre fijo), detiene el backend para congelar escrituras, ejecuta
+`pg_dump`, y archiva medios y publishable key. El respaldo quedó en
+`%LOCALAPPDATA%\JovyCandy\docker-local-backups\20261207T115945Z`
+(`postgres.sql.gz`, `media.tgz`, `demo-data.tgz`, `manifest.json`).
+
+Restauración en recursos nuevos `jovycandy-restore_postgres-data` y
+`jovycandy-restore_media-data` (contenedor temporal en `55433`):
+
+- Conteos restaurados idénticos: 29 productos, 1 pedido, 2 api keys, 1 pago.
+- SHA-256 de medios restaurado idéntico al original.
+- Prueba de escritura en el volumen restaurado: correcta.
+- Volumen original no se restauró ni se sobrescribió.
+- Los volúmenes desechables de restauración se eliminaron tras la comparación;
+  el respaldo válido se conserva.
+
+Negativos: un proyecto inexistente falla con «No existe el volumen
+postgres-data»; un dump truncado falla en `gzip -t` (exit 1).
+
+### Errores encontrados y correcciones locales
+
+1. El seed falló porque `DATABASE_URL` con `?sslmode=disable` es rechazada por
+   la guarda de Stripe («sin parámetros»). Se eliminó solo el parámetro en los
+   servicios con Stripe habilitado; el resto conserva su URL.
+2. `CmdletBinding` consumía `-d` de `docker compose up -d`. El helper usa
+   `$args` para preservar los argumentos.
+3. La comparación de restauración rompía por comillas anidadas; ahora usa un
+   archivo SQL copiado a ambos contenedores.
+4. Un respaldo fallido dejaba un directorio vacío; la creación se movió después
+   de descubrir los volúmenes.
+
+### Calidad y pendientes
+
+- Imágenes backend y storefront construidas correctamente; servicios
+  `healthy`.
+- No se repitieron 3DS, captura y reembolso dentro de Docker porque no cambió
+  código financiero y ya están validados en el laboratorio efímero; sí se
+  validó el pago conectado representativo y el webhook.
+- Listener Stripe y contenedores se detienen al cerrar la sesión; los volúmenes
+  persistentes se conservan.
+- Staging remoto sigue bloqueado por autorización, dominio/TLS y webhook
+  registrado. Repositorio PUBLIC y rama `dev` sin protección.
+- **Cobro productivo: NO-GO.**
+
+## Sesión 2026-12-07 — operación postcompra en Docker local
+
+**Corte:** 2026-12-07. **Base:** `e512be1`, rama `dev`. Sin cambios de código;
+solo documentación. Sin commit ni push. El stack `jovycandy-local` y sus
+volúmenes se conservaron; el pedido histórico #1 no se modificó.
+
+### Ciclo operativo existente (Medusa Admin)
+
+- Pedido **#2** `order_01M98V8A4PKJ01N15HEBHQ1E4J` (cuenta sintética
+  `operator+…@jovy.test`): Admin mostró producto, cantidad, total `$144.00`,
+  cliente, dirección y estado financiero **`authorized`** (autorizado, no
+  capturado).
+- Fulfillment con proveedor manual `manual_manual` desde
+  `POST /admin/orders/:id/fulfillments` (ubicación `Jovy México Laboratorio`).
+- Envío simulado con `POST /admin/orders/:id/fulfillments/:fid/shipments` y
+  etiqueta `JOVY-TEST-…` (`tracking_url` de ejemplo). Estado resultante:
+  `fulfillment_status = shipped`; no se generó guía real.
+- Transiciones inválidas rechazadas: segundo envío **400** «Shipment has
+  already been created»; cancelar un pedido enviado **400** «All fulfillments
+  must be canceled before canceling an order».
+
+### Estado para el comprador
+
+Con la cuenta autenticada, `/es/cuenta/pedidos` y el detalle muestran
+`Pendiente de preparación`, `Pago autorizado` y `Enviado`, con el aviso
+correcto de que el importe se cargará al preparar el pedido. El estado usa los
+campos oficiales `payment_status` y `fulfillment_status` de Medusa; no se creó
+una máquina de estados paralela.
+
+Brecha documentada: la Store API no expone las etiquetas de fulfillment, por
+lo que el número de guía no se muestra al comprador. Resolverlo requiere una
+decisión logística (transportista/guía) y habilitar campos anidados; no se
+implementó.
+
+### Cancelación y casos negativos
+
+Pedido independiente **#3** `order_01M98VFGTJSHFWZZRKH8VV6TY2`, cancelado
+desde Admin: pedido `canceled`, `payment_status = canceled`, payment collection
+`canceled`. No se ejecutó reembolso porque no había captura. Intentar enviarlo
+después: **400** «Order … has been canceled».
+
+### Persistencia
+
+Tras reiniciar solo el backend: pedidos #1/#2/#3, estados de colección,
+fulfillment y etiqueta se conservaron; backend y storefront respondieron 200.
+
+### Cambios locales pendientes para revisión
+
+- `compose.local.yaml` (nuevo), `scripts/docker-local.ps1` (nuevo),
+  `scripts/docker-local-backup.ps1` (nuevo).
+- `docs/02-CONFIGURACION-LOCAL.md` y este expediente.
+- `docs/.obsidian/workspace.json`: cambio ajeno, preservado.
+- No hay cambios pendientes en backend, storefront ni módulos comerciales.
+
+### Pendiente
+
+- Consulta de pedidos para invitados: la interfaz existente es solo para
+  cuentas autenticadas.
+- Mostrar guía/seguimiento al comprador cuando exista integración logística.
+- Captura manual sigue siendo decisión operativa (`capture:false`); el
+  fulfillment de laboratorio funcionó con el pago autorizado.
+- Staging remoto y cobro productivo siguen bloqueados; **NO-GO**.
+
+## Sesión 2026-12-07 — postcompra invitado: implementación y bloqueo Docker
+
+**Corte:** 2026-12-07. **Base:** `e512be1`, rama `dev`. Sin commit ni push.
+El núcleo Docker validado se conserva; no se borraron volúmenes ni pedidos.
+
+### Implementado
+
+- Enlace firmado de pedido invitado (`/[locale]/pedido/:id?token=…`):
+  - token opaco `{ pedido, expiración }` + HMAC-SHA256, 30 días;
+  - no contiene correo, importes ni dirección;
+  - tras el checkout, la confirmación ofrece «Ver estado actualizado».
+- Detalle invitado: productos, cantidades, totales, pago y fulfillment; sin
+  correo, teléfono ni dirección. Cancelación explicada sin inventar estados.
+- Acceso backend: `/store/orders/:id` acepta sesión de cliente titular o
+  `x-order-access-token` firmado; sin token válido responde el mismo **404**.
+  Allowlist de campos para no filtrar PII ni datos del proveedor.
+- Pruebas: `order-access.test.ts` backend **2/2**, `catalog-data.spec.ts` **12/12**
+  (token ausente, manipulado, vencido, otro pedido y otro secreto).
+- Typecheck backend y storefront: **PASS**.
+- E2E `catalog.spec.ts` ampliado para abrir el enlace y comprobar el 404 con
+  token manipulado.
+
+### Estado Docker
+
+La validación Docker de la entrega anterior sigue aprobada (pedidos #1–#3,
+fulfillment, persistencia, backup/restore). Sin embargo, el **rebuild final de
+backend/storefront no pudo completarse**: Docker Desktop dejó de responder a
+`docker ps`/`docker version` y los comandos quedaron bloqueados. Se cancelaron
+solo los procesos propios; no se detuvo Docker Desktop ni contenedores ajenos.
+
+Por tanto, el código de postcompra invitado **no está validado aún dentro del
+contenedor**: los contenedores pueden seguir ejecutando la imagen anterior. No
+se declara PASS de la visita invitada en Docker.
+
+### Pendiente inmediato
+
+1. Reiniciar Docker Desktop de forma controlada en la máquina local.
+2. `powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 up -d --build backend storefront`.
+3. Repetir el recorrido: compra → confirmación → «Ver estado actualizado» →
+   abrir en ventana privada → token manipulado 404 → cambio de estado en Admin
+   visible al recargar.
+4. Revisar que no haya PII en el detalle invitado.
+
+### Decisiones de negocio pendientes (sin implementar)
+
+- Envío con pago autorizado sin captura; momento y responsable de la captura.
+- Transportistas, generación de guías y datos de seguimiento al comprador.
+- Política de cancelación, devolución y reembolso.
+- Proveedor de correo real para notificaciones; el módulo de avisos existente
+  solo registra avisos de cuenta y no envía correo.
+
+**GO comercial: NO.**

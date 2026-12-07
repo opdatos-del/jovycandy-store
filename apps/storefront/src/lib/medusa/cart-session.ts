@@ -3,6 +3,8 @@ import "server-only"
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
 
+import { createOrderAccessToken } from "@/lib/commerce/order-access"
+
 import {
   createStoreCart,
   getMexicoRegion,
@@ -12,8 +14,7 @@ import {
 } from "./store"
 import { getCustomerToken } from "./customer-session"
 import { getCustomer, transferCartToCustomer } from "./customer"
-import { secureCommerceCookie } from "./cookie-security"
-import { hasCommerceSigningSecret } from "./checkout-payment-contract"
+import { commerceSigningSecret, secureCommerceCookie } from "./cookie-security"
 
 export const CART_COOKIE = "jovy_cart_id"
 export const ORDER_COOKIE = "jovy_last_order"
@@ -21,20 +22,8 @@ export const ORDER_COOKIE = "jovy_last_order"
 const CART_MAX_AGE = 60 * 60 * 24 * 30
 const ORDER_MAX_AGE = 60 * 10
 
-function cookieSecret() {
-  if (process.env.JOVY_STRIPE_SANDBOX_ENABLED === "true" && !hasCommerceSigningSecret(process.env)) {
-    throw new Error("Stripe sandbox exige un JOVY_COMMERCE_SECRET único.")
-  }
-  const secret = process.env.JOVY_COMMERCE_SECRET
-  if (secret) return secret
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("JOVY_COMMERCE_SECRET es obligatorio en producción.")
-  }
-  return "jovy-local-commerce-dev-secret"
-}
-
 function sign(value: string) {
-  return createHmac("sha256", cookieSecret()).update(value).digest("base64url")
+  return createHmac("sha256", commerceSigningSecret()).update(value).digest("base64url")
 }
 
 function safeEqual(left: string, right: string) {
@@ -117,6 +106,7 @@ export async function setCompletedOrderCookie(order: CompletedOrder) {
       status: order.status,
       createdAt: order.createdAt,
       items: order.items,
+      access: createOrderAccessToken(order.id, commerceSigningSecret()),
       exp: Date.now() + ORDER_MAX_AGE * 1000,
     }),
   ).toString("base64url")
@@ -130,7 +120,9 @@ export async function setCompletedOrderCookie(order: CompletedOrder) {
   })
 }
 
-export async function readCompletedOrderCookie(): Promise<CompletedOrder | null> {
+export async function readCompletedOrderCookie(): Promise<
+  { order: CompletedOrder; accessToken: string | null } | null
+> {
   const token = (await cookies()).get(ORDER_COOKIE)?.value
   if (!token) return null
   const [payload, signature] = token.split(".")
@@ -149,21 +141,25 @@ export async function readCompletedOrderCookie(): Promise<CompletedOrder | null>
       status?: string
       createdAt?: string | null
       items?: CompletedOrder["items"]
+      access?: string
       exp?: number
     }
     if (!parsed.id || !parsed.exp || parsed.exp < Date.now()) return null
     return {
-      id: parsed.id,
-      displayId: parsed.displayId ?? null,
-      email: parsed.email ?? null,
-      currencyCode: parsed.currencyCode ?? "mxn",
-      subtotal: parsed.subtotal ?? 0,
-      shippingTotal: parsed.shippingTotal ?? 0,
-      discountTotal: parsed.discountTotal ?? 0,
-      total: parsed.total ?? 0,
-      status: parsed.status ?? "pending",
-      createdAt: parsed.createdAt ?? null,
-      items: parsed.items ?? [],
+      order: {
+        id: parsed.id,
+        displayId: parsed.displayId ?? null,
+        email: parsed.email ?? null,
+        currencyCode: parsed.currencyCode ?? "mxn",
+        subtotal: parsed.subtotal ?? 0,
+        shippingTotal: parsed.shippingTotal ?? 0,
+        discountTotal: parsed.discountTotal ?? 0,
+        total: parsed.total ?? 0,
+        status: parsed.status ?? "pending",
+        createdAt: parsed.createdAt ?? null,
+        items: parsed.items ?? [],
+      },
+      accessToken: parsed.access ?? null,
     }
   } catch {
     return null

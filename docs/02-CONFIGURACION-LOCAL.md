@@ -164,6 +164,38 @@ node scripts/ux-lab.mjs start
 
 El listener reenvía únicamente eventos `payment_intent.*` a `/hooks/payment/stripe_stripe`. El `whsec` se obtiene con `stripe listen --print-secret` y se inyecta solo en el entorno del backend; no se escribe en `.env.local`, estado ni logs. `stop` termina el listener. La publishable de Stripe se toma de `STRIPE_PUBLISHABLE_KEY` del entorno o de `apps/storefront/.env.local` (solo lectura; nunca se sobrescribe). Sin listener, la compra manual sigue funcionando pero los flujos que dependen de webhooks no se consideran validados.
 
+## Docker local completo
+
+La plataforma también corre en Docker Desktop local reutilizando `compose.yaml` más el override `compose.local.yaml` (proyecto `jovycandy-local`). El helper lee las credenciales de prueba de los archivos locales ignorados y del listener, sin imprimirlas:
+
+```powershell
+# Arranque (backend, storefront, PostgreSQL, seeds y Admin opcional)
+powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 up -d --build
+powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 --profile admin up -d superadmin
+
+# Estado, logs y parada
+powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 ps
+powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 logs backend
+powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 down
+
+# Respaldo y restauración verificable en volúmenes aislados
+powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action backup
+powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action restore -BackupDirectory <ruta>
+```
+
+Puertos publicados desde el contenedor `postgres`: `5433` (PostgreSQL), `9000` (Medusa/Admin) y `3000` (storefront). Los servicios de aplicación comparten su espacio de red para que las guardas de Stripe y del storefront sigan exigiendo loopback; no se relajan esas validaciones. Los volúmenes reales son `jovycandy-local_postgres-data`, `jovycandy-local_media-data` y `jovycandy-local_demo-data`. Detalle y evidencias en `docs/CONTINUIDAD-CONSOLIDACION-JOVYCANDY-3.0.md`.
+
+### Pedido invitado
+
+Tras el checkout, la confirmación muestra «Ver estado actualizado» con un enlace
+`/[locale]/pedido/[id]?token=...`. El token es opaco, firmado con
+`JOVY_COMMERCE_SECRET` y caduca a los 30 días; no contiene correo, importes ni
+dirección. La ruta muestra productos, totales, pago y fulfillment, sin PII. Un
+token ausente, vencido, manipulado o de otro pedido responde el mismo 404. El
+backend acepta el encabezado `x-order-access-token` solo para esa lectura y
+limita los campos a un allowlist; las cuentas autenticadas siguen usando su
+sesión y comprobación de titularidad.
+
 ## Nota sobre pnpm
 
 pnpm 11 bloquea scripts de instalación no aprobados. El workspace usa el campo actual `allowBuilds`, no la opción retirada `onlyBuiltDependencies`. No cambie esta política a una aprobación global ni use `--force` para ocultar incompatibilidades.
