@@ -25,7 +25,7 @@ export default async function CheckoutRoute({ params }: CheckoutRouteProps) {
     cartId ? getCheckoutDraft(cartId).catch(() => null) : null,
   ])
   return (
-    <main className="bg-[#fffaf0] pb-20 pt-28 sm:pt-32">
+    <main id="contenido" tabIndex={-1} className="bg-[#fffaf0] pb-20 pt-28 sm:pt-32">
       <CheckoutPage locale={locale} dictionary={getDictionary(locale)}
         customer={customer} draft={draft} paymentMode={checkoutPaymentMode(process.env)} />
     </main>

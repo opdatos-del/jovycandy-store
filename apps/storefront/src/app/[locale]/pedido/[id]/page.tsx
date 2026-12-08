@@ -28,7 +28,7 @@ export default async function GuestOrderRoute({ params, searchParams }: Props) {
   if (!order) notFound()
 
   return (
-    <main className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
+    <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
       <div className="px-4 sm:px-6">
         <GuestOrderDetail locale={locale as Locale} order={order} />
       </div>

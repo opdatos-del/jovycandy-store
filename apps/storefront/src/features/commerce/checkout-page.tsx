@@ -387,7 +387,12 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-jovy-ink">
               <span>{copy.orderSummary}</span>
               <span className="flex items-center gap-2">
-                <strong className="text-base">{formatMoney(cart.total, cart.currencyCode, locale)}</strong>
+                {!cart.shippingMethodId ? (
+                  <span className="text-[11px] font-medium text-jovy-ink-soft">
+                    {spanish ? "Parcial" : "Partial"}
+                  </span>
+                ) : null}
+                <strong className="text-base tabular-nums">{formatMoney(cart.total, cart.currencyCode, locale)}</strong>
                 <span aria-hidden="true" className="text-jovy-ink-soft transition group-open:rotate-180">⌄</span>
               </span>
             </summary>

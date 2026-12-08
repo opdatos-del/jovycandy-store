@@ -49,16 +49,16 @@ export function SiteFooter({ locale, dictionary }: SiteFooterProps) {
         </div>
         )}
 
-        <nav className="app-footer-nav flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label={dictionary.nav.home}>
+        <nav className="app-footer-nav flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label={locale === "en" ? "Footer" : "Pie de página"}>
           {links.map((link) => (
-            <a key={link.key} href={link.href} className="app-footer-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-sm font-medium transition-colors hover:text-white/75 sm:text-base">
+            <a key={link.key} href={link.href} className="app-footer-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-sm font-medium underline-offset-4 transition-colors hover:underline sm:text-base">
               {label(link.key)}
             </a>
           ))}
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("jovy:contact:open"))}
-            className="app-footer-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-sm font-medium transition-colors hover:text-white/75 sm:text-base"
+            className="app-footer-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-sm font-medium underline-offset-4 transition-colors hover:underline sm:text-base"
           >
             {dictionary.nav.contact}
           </button>
@@ -125,8 +125,8 @@ export function SiteFooter({ locale, dictionary }: SiteFooterProps) {
         </section>
         )}
 
-        <div className="app-footer-bottom mt-8 flex flex-col items-center justify-between gap-4 border-t border-white/20 pt-6 text-xs text-white/70 sm:flex-row">
-          <p className="app-footer-copy uppercase">{dictionary.footer.rights}</p>
+        <div className="app-footer-bottom mt-8 flex flex-col items-center justify-between gap-4 border-t border-white/20 pt-6 text-xs text-white sm:flex-row">
+          <p className="app-footer-copy uppercase !text-white">{dictionary.footer.rights}</p>
           <div className="flex flex-wrap justify-center gap-4">
             <a href="/assets/docs/aviso-privacidad-jovy.pdf" target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center underline-offset-2 hover:underline">{dictionary.nav.policyInocuity}</a>
             <a href="/assets/docs/uso-cookies-jovy.pdf" target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center underline-offset-2 hover:underline">{dictionary.nav.policyEnvironmental}</a>

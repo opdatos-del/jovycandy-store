@@ -6,6 +6,7 @@ import type { Dictionary, Locale } from "@/lib/i18n"
 import type { StoreCart } from "@/lib/medusa/store"
 
 import { CartTotals } from "./cart-totals"
+import { CouponForm } from "./coupon-form"
 
 /**
  * Resumen del pedido del checkout. Solo pinta lo que Medusa devolvió: no
@@ -41,34 +42,54 @@ export function CheckoutSummary({
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold leading-5 text-jovy-ink">
+              <span className="line-clamp-2 block text-sm font-semibold leading-5 text-jovy-ink">
                 {item.productTitle}
               </span>
               {visibleVariantTitle(item.variantTitle) ? (
-                <span className="block text-xs text-jovy-ink-soft">{visibleVariantTitle(item.variantTitle)}</span>
+                <span className="mt-0.5 block text-xs text-jovy-ink-soft">{visibleVariantTitle(item.variantTitle)}</span>
               ) : null}
-              <span className="mt-0.5 block text-xs text-jovy-ink-soft">
-                {item.quantity} × {formatMoney(item.unitPrice, cart.currencyCode, locale)}
+              <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-jovy-ink-soft">
+                <span className="inline-flex items-center rounded-full bg-jovy-cream px-2 py-0.5 font-semibold text-jovy-ink">
+                  {item.quantity}×
+                </span>
+                <span>{formatMoney(item.unitPrice, cart.currencyCode, locale)} c/u</span>
               </span>
             </span>
-            <span className="shrink-0 text-sm font-semibold text-jovy-ink">
+            <span className="shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-jovy-ink">
               {formatMoney(item.total, cart.currencyCode, locale)}
             </span>
           </li>
         ))}
       </ul>
 
-      <div className="border-t border-jovy-ink-line pt-4">
-        <CartTotals cart={cart} dictionary={dictionary} locale={locale} disabled={disabled} syncing={syncing} />
+      <div className="rounded-xl bg-jovy-cream px-4 py-4">
+        <CartTotals
+          cart={cart}
+          dictionary={dictionary}
+          locale={locale}
+          disabled={disabled}
+          syncing={syncing}
+          showCoupon={false}
+          variant="checkout"
+        />
       </div>
 
-      {!cart.shippingMethodId ? (
-        <p className="text-xs leading-5 text-jovy-ink-soft">
-          {spanish
-            ? "El envío se confirma en el siguiente paso antes de pagar."
-            : "Shipping is confirmed in the next step before payment."}
-        </p>
-      ) : null}
+      <details
+        open={cart.promotions.length > 0}
+        className="group min-w-0 rounded-xl border border-jovy-ink-line bg-white"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-jovy-ink">
+          <span>{spanish ? "¿Tienes un cupón?" : "Have a coupon?"}</span>
+          <span aria-hidden="true" className="text-jovy-ink-soft transition-transform group-open:rotate-180">
+            ⌄
+          </span>
+        </summary>
+        <div className="min-w-0 border-t border-jovy-ink-line px-4 py-3">
+          <fieldset disabled={disabled} className="min-w-0">
+            <CouponForm dictionary={dictionary} compact />
+          </fieldset>
+        </div>
+      </details>
     </div>
   )
 }

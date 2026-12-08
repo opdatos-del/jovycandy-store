@@ -44,7 +44,7 @@
   }
 
   .app-footer-nav-link {
-    color: rgba(255, 255, 255, 0.9);
+    color: #ffffff;
     font-weight: 500;
     text-decoration: none;
   }
@@ -59,7 +59,7 @@
   }
 
   .app-footer-info-item {
-    color: rgba(255, 255, 255, 0.85);
+    color: #ffffff;
     line-height: 1.5;
   }
 
@@ -70,7 +70,7 @@
 
   .app-footer-copy {
     letter-spacing: 0.2em;
-    color: rgba(255, 255, 255, 0.7);
+    color: #ffffff;
   }
 }
 

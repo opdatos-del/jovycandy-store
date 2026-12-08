@@ -16,7 +16,7 @@ export default async function RecoverOrderRoute({ params }: Props) {
   if (!isLocale(locale)) notFound()
 
   return (
-    <main className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
+    <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
       <div className="mx-auto max-w-xl px-4 sm:px-6">
         <OrderRecoveryForm locale={locale as Locale} />
       </div>

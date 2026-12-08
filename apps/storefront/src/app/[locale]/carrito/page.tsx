@@ -15,7 +15,7 @@ export default async function CartRoute({ params }: CartRouteProps) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   return (
-    <main className="bg-[#fffaf0] pb-20 pt-28 sm:pt-32">
+    <main id="contenido" tabIndex={-1} className="bg-[#fffaf0] pb-20 pt-28 sm:pt-32">
       <CartPage locale={locale} dictionary={getDictionary(locale)} />
     </main>
   )

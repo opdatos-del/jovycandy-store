@@ -56,18 +56,18 @@ export function CouponForm({ dictionary, compact = false }: CouponFormProps) {
   }
 
   return (
-    <div className={compact ? "grid gap-2" : "grid gap-3"}>
-      <form onSubmit={submit} className="grid gap-2">
-        <label className="grid gap-1.5 text-sm font-semibold text-jovy-ink">
-          {copy.coupon}
-          <span className="flex gap-2">
+    <div className={compact ? "grid min-w-0 gap-2" : "grid min-w-0 gap-3"}>
+      <form onSubmit={submit} className="grid min-w-0 gap-2">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-jovy-ink">
+          <span className={compact ? "sr-only" : undefined}>{copy.coupon}</span>
+          <span className="flex min-w-0 gap-2">
             <input
               value={code}
               onChange={(event) => setCode(event.target.value)}
               placeholder={copy.couponPlaceholder}
               autoComplete="off"
               maxLength={64}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-jovy-ink-line bg-white px-3 text-base outline-none focus:border-jovy-teal-deep focus:ring-2 focus:ring-jovy-teal-deep/25"
+              className="min-h-11 w-full min-w-0 flex-1 rounded-xl border border-jovy-ink-line bg-white px-3 text-base outline-none focus:border-jovy-teal-deep focus:ring-2 focus:ring-jovy-teal-deep/25"
             />
             <button
               type="submit"

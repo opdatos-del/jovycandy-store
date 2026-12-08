@@ -6,7 +6,7 @@ import { EventsSection } from "@/components/home/events-section"
 import { HeroPromo } from "@/components/home/hero-promo"
 import { ScrollLogo } from "@/components/home/scroll-logo"
 import { getHomeContentFresh } from "@/lib/cms/client"
-import { getDictionary, isLocale } from "@/lib/i18n"
+import { getDictionary, isLocale, type Locale } from "@/lib/i18n"
 import { notFound } from "next/navigation"
 
 type HomePageProps = {
@@ -25,9 +25,9 @@ export default async function HomePage({ params }: HomePageProps) {
   const fallbackProducts: typeof products = []
 
   return (
-    <main id="contenido" className="relative bg-[#fff5d4] selection:bg-[#0d3b6e] selection:text-white">
+    <main id="contenido" tabIndex={-1} className="relative bg-[#fff5d4] selection:bg-[#0d3b6e] selection:text-white">
       <link rel="preload" as="image" href="/assets/marketing/frames/logo/frame-01.webp" fetchPriority="high" />
-      <ScrollLogo banner={content.hint[0] ?? null} />
+      <ScrollLogo banner={content.hint[0] ?? null} locale={locale as Locale} />
       <HeroPromo locale={locale} dictionary={dictionary} content={homeContent} />
       <EventsSection content={content} dictionary={dictionary} />
       <Certifications dictionary={dictionary} />

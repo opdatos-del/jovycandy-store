@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 
 import type { CmsBanner } from "@/lib/cms/client"
+import type { Locale } from "@/lib/i18n"
 
 const TOTAL_FRAMES = 60
 const FRAMES = Array.from({ length: TOTAL_FRAMES }, (_, index) => {
@@ -22,7 +23,7 @@ function getReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches
 }
 
-export function ScrollLogo({ banner }: { banner: CmsBanner | null }) {
+export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; locale: Locale }) {
   const sectionRef = useRef<HTMLElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -157,9 +158,9 @@ export function ScrollLogo({ banner }: { banner: CmsBanner | null }) {
   }, [animate, ready, reducedMotion])
 
   return (
-    <section ref={sectionRef} className="relative h-[150svh] bg-[#edf5ff]" aria-label="Animación del logo Jovy">
-      <div className="sticky top-0 flex h-[100svh] flex-col items-center justify-center overflow-hidden pt-20">
-        <div ref={stageRef} className="relative flex h-[64svh] w-[min(92vw,52rem)] items-center justify-center">
+    <section ref={sectionRef} className="relative h-[130svh] bg-[#edf5ff]" aria-label={locale === "en" ? "Jovy logo animation" : "Animación del logo Jovy"}>
+      <div className="sticky top-0 flex h-[100svh] flex-col items-center justify-center overflow-hidden px-4 pt-20 pb-6">
+        <div ref={stageRef} className="relative flex h-[52svh] w-[min(92vw,52rem)] items-center justify-center sm:h-[56svh]">
           <img
             src="/assets/marketing/frames/logo/frame-01.webp"
             alt=""

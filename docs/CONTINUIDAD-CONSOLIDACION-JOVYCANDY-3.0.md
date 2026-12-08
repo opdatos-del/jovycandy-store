@@ -1446,6 +1446,21 @@ checkout invitado y se agrega recuperación del enlace por correo.
   abre el detalle invitado con pago autorizado.
 - Backend unit: 564/564 en 63 suites.
 
+### P0 de diseño aplicado (2026-12-08)
+
+- 404 con marca dentro del locale (`[locale]/not-found.tsx`) y catch-all
+  `[locale]/[...rest]` para rutas inexistentes. Los enlaces de pedido
+  inválidos se reescriben a `[locale]/pedido/no-disponible` con estado **404**.
+- Pie con fondo `#007f7b` y texto blanco sólido: contraste 4.86:1 (antes 2.72).
+- Home con pre-roll del logo reducido de 150 a 130svh. El titular y CTA del
+  primer viewport los enviará el CMS de Medusa; no se hardcodean en el
+  componente.
+- Confirmación de invitado muestra “Recuperar mi pedido” en vez de “Ver mis
+  pedidos” cuando no hay sesión.
+- `id="contenido"` + `tabIndex={-1}` en carrito, checkout, cuenta,
+  confirmación, pedido y recuperación; el enlace “Saltar al contenido” mueve el
+  foco correctamente.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`

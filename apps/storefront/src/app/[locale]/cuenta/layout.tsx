@@ -13,7 +13,7 @@ export default async function AccountLayout({
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   return (
-    <main className="min-h-[calc(100svh-6rem)] bg-jovy-cream pb-16 pt-24 sm:pt-28">
+    <main id="contenido" tabIndex={-1} className="min-h-[calc(100svh-6rem)] bg-jovy-cream pb-16 pt-24 sm:pt-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <AccountShell locale={locale} dictionary={getDictionary(locale)}>
           {children}

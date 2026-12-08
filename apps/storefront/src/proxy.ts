@@ -13,7 +13,7 @@ const PUBLIC_FILE = /\.[^/]+$/
  */
 const GUEST_ORDER_PATH = /^\/(es|en)\/pedido\/([^/]+)\/?$/
 // Segmentos estáticos dentro de /pedido que no son pedidos.
-const RESERVED_ORDER_SEGMENTS = new Set(["recuperar"])
+const RESERVED_ORDER_SEGMENTS = new Set(["recuperar", "no-disponible"])
 const ORDER_ID = /^order_[A-Za-z0-9]+$/
 const LOOKUP_TIMEOUT_MS = 4_000
 
@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
 
   const guestOrder = GUEST_ORDER_PATH.exec(pathname)
   if (guestOrder && !RESERVED_ORDER_SEGMENTS.has(guestOrder[2])) {
-    return validateGuestOrder(request, guestOrder[2])
+    return validateGuestOrder(request, guestOrder[1], guestOrder[2])
   }
 
   const firstSegment = pathname.split("/")[1]
@@ -54,10 +54,10 @@ export async function proxy(request: NextRequest) {
   return NextResponse.redirect(url)
 }
 
-async function validateGuestOrder(request: NextRequest, id: string) {
+async function validateGuestOrder(request: NextRequest, locale: string, id: string) {
   const token = request.nextUrl.searchParams.get("token")
   if (!token || !ORDER_ID.test(id)) {
-    return guestNotFound(request)
+    return guestNotFound(request, locale)
   }
 
   try {
@@ -74,7 +74,7 @@ async function validateGuestOrder(request: NextRequest, id: string) {
       },
     )
     if (!response.ok) {
-      return guestNotFound(request)
+      return guestNotFound(request, locale)
     }
   } catch {
     // Si el backend no responde, la página conserva su propio manejo del error.
@@ -83,8 +83,8 @@ async function validateGuestOrder(request: NextRequest, id: string) {
   return NextResponse.next()
 }
 
-function guestNotFound(request: NextRequest) {
-  return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 })
+function guestNotFound(request: NextRequest, locale: string) {
+  return NextResponse.rewrite(new URL(`/${locale}/pedido/no-disponible`, request.url), { status: 404 })
 }
 
 export const config = {

@@ -14,7 +14,7 @@ export default function ProductNotFound() {
   const dictionary = getDictionary(locale)
 
   return (
-    <main className="catalog jovy-catalog jovy-notfound pt-28 pb-20 sm:pt-32">
+    <main id="contenido" tabIndex={-1} className="catalog jovy-catalog jovy-notfound pt-28 pb-20 sm:pt-32">
       <section className="catalog-notfound" aria-labelledby="not-found-title">
         <nav aria-label="Breadcrumb" className="catalog-breadcrumb">
           <Link href={`/${locale}`}>{dictionary.nav.home}</Link>

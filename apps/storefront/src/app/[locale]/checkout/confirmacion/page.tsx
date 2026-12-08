@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/commerce/format"
 import { orderDate, orderNumber, orderStatus } from "@/lib/commerce/order-status"
 import { getDictionary, isLocale } from "@/lib/i18n"
 import { readCompletedOrderCookie } from "@/lib/medusa/cart-session"
+import { getCustomerToken } from "@/lib/medusa/customer-session"
 
 type ConfirmRouteProps = { params: Promise<{ locale: string }> }
 
@@ -27,10 +28,11 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
   const spanish = locale === "es"
   const completed = await readCompletedOrderCookie()
   const order = completed?.order
+  const hasSession = Boolean(await getCustomerToken())
 
   if (!order) {
     return (
-      <main className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
+      <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
         <div className="mx-auto grid max-w-xl place-items-center gap-5 px-4 py-24 text-center">
           <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink">
             {spanish ? "No hay un pedido confirmado" : "No confirmed order"}
@@ -50,7 +52,7 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
   const date = orderDate(order.createdAt, locale)
 
   return (
-    <main className="bg-jovy-cream pb-20 pt-24 sm:pt-28">
+    <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-24 sm:pt-28">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Card className="jovy-animate-in p-6 sm:p-8">
           <div className="flex flex-wrap items-start gap-4">
@@ -147,9 +149,15 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
                 {spanish ? "Ver estado actualizado" : "View live status"}
               </Link>
             ) : null}
-            <Link href={`/${locale}/cuenta/pedidos`} className={buttonClass(completed?.accessToken ? "secondary" : "primary", "md")}>
-              {spanish ? "Ver mis pedidos" : "View my orders"}
-            </Link>
+            {hasSession ? (
+              <Link href={`/${locale}/cuenta/pedidos`} className={buttonClass(completed?.accessToken ? "secondary" : "primary", "md")}>
+                {spanish ? "Ver mis pedidos" : "View my orders"}
+              </Link>
+            ) : (
+              <Link href={`/${locale}/pedido/recuperar`} className={buttonClass(completed?.accessToken ? "secondary" : "primary", "md")}>
+                {spanish ? "Recuperar mi pedido" : "Recover my order"}
+              </Link>
+            )}
             <Link href={`/${locale}/catalogo`} className={buttonClass("secondary", "md")}>
               {copy.backToCatalog}
             </Link>

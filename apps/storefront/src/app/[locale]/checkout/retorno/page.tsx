@@ -22,7 +22,7 @@ export default async function CheckoutReturn({
   // se renderiza: la comprobación usa el carrito de la cookie HttpOnly.
   if (Object.keys(await searchParams).length) redirect(`/${locale}/checkout/retorno`)
 
-  return <main className="mx-auto max-w-xl px-4 pb-20 pt-32">
+  return <main id="contenido" tabIndex={-1} className="mx-auto max-w-xl px-4 pb-20 pt-32">
     <VerifyCheckoutOrder locale={locale} />
   </main>
 }
