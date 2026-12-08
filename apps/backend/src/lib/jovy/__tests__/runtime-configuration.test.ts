@@ -20,6 +20,30 @@ describe("configuración de runtime", () => {
     ).toThrow("ADMIN_ALLOW_HTTP=true no está permitido en producción")
   })
 
+  it("permite cookie de sesión no segura solo en laboratorio development", () => {
+    expect(
+      resolveRuntimeConfiguration({
+        ...baseEnvironment,
+        NODE_ENV: "production",
+        DEPLOYMENT_ENV: "development",
+      }),
+    ).toMatchObject({
+      deploymentEnvironment: "development",
+      secureSessionCookie: false,
+    })
+
+    expect(
+      resolveRuntimeConfiguration({
+        ...baseEnvironment,
+        NODE_ENV: "production",
+        DEPLOYMENT_ENV: "staging",
+      }),
+    ).toMatchObject({
+      deploymentEnvironment: "staging",
+      secureSessionCookie: true,
+    })
+  })
+
   it("exige URLs separadas al activar infraestructura Redis", () => {
     expect(() =>
       resolveRuntimeConfiguration({

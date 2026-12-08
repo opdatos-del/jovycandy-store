@@ -166,7 +166,7 @@ El listener reenvía únicamente eventos `payment_intent.*` a `/hooks/payment/st
 
 ## Docker local completo
 
-La plataforma también corre en Docker Desktop local reutilizando `compose.yaml` más el override `compose.local.yaml` (proyecto `jovycandy-local`). El helper lee las credenciales de prueba de los archivos locales ignorados y del listener, sin imprimirlas:
+La plataforma corre con Docker Engine dentro de WSL2 Debian (sin Docker Desktop) reutilizando `compose.yaml` más el override `compose.local.yaml`. El helper lee las credenciales de prueba de los archivos locales ignorados y del listener, sin imprimirlas:
 
 ```powershell
 # Arranque (backend, storefront, PostgreSQL, seeds y Admin opcional)
@@ -177,13 +177,9 @@ powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 --profile admi
 powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 ps
 powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 logs backend
 powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 down
-
-# Respaldo y restauración verificable en volúmenes aislados
-powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action backup
-powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action restore -BackupDirectory <ruta>
 ```
 
-Puertos publicados desde el contenedor `postgres`: `5433` (PostgreSQL), `9000` (Medusa/Admin) y `3000` (storefront). Los servicios de aplicación comparten su espacio de red para que las guardas de Stripe y del storefront sigan exigiendo loopback; no se relajan esas validaciones. Los volúmenes reales son `jovycandy-local_postgres-data`, `jovycandy-local_media-data` y `jovycandy-local_demo-data`. Detalle y evidencias en `docs/CONTINUIDAD-CONSOLIDACION-JOVYCANDY-3.0.md`.
+El helper usa el Docker Engine de la distro WSL2 `Debian`, no un motor Windows. Mantén la distro activa (`wsl -d Debian -- sleep infinity`) para que WSL no detenga Docker por inactividad. Puertos publicados desde el contenedor `postgres`: `5434` PostgreSQL, `9100` Medusa/Admin y `3100` storefront. Los servicios de aplicación comparten su espacio de red para que las guardas de Stripe y del storefront sigan exigiendo loopback. Los volúmenes reales son `jovycandy-local_postgres-data`, `jovycandy-local_media-data` y `jovycandy-local_demo-data`.
 
 ### Pedido invitado
 

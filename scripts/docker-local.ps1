@@ -7,7 +7,8 @@
   Lee las credenciales Stripe de prueba de los archivos locales ya ignorados por
   Git (`apps/backend/.env`, `apps/storefront/.env.local`) y el `whsec` vigente
   del listener de Stripe CLI. Solo las coloca en el entorno del proceso y
-  delega en `docker compose`; nunca las imprime ni las escribe en archivos.
+  delega en Docker Engine dentro de WSL2 Debian; nunca las imprime ni las
+  escribe en archivos.
 
   Uso:
     powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 ps
@@ -49,10 +50,23 @@ foreach ($required in @("STRIPE_API_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBH
   }
 }
 
-Push-Location $root
-try {
-  & docker compose -p jovycandy-local -f compose.yaml -f compose.local.yaml @ComposeArgs
-  exit $LASTEXITCODE
-} finally {
-  Pop-Location
-}
+$wslDistro = "Debian"
+$wslRoot = "/mnt/" + $root.Substring(0, 1).ToLowerInvariant() + ($root.Substring(2) -replace '\\', '/')
+$quotedArgs = ($ComposeArgs | ForEach-Object { "'" + ($_ -replace "'", "'\''") + "'" }) -join " "
+$envParts = @(
+  "STRIPE_API_KEY='$($env:STRIPE_API_KEY)'",
+  "STRIPE_PUBLISHABLE_KEY='$($env:STRIPE_PUBLISHABLE_KEY)'",
+  "STRIPE_WEBHOOK_SECRET='$($env:STRIPE_WEBHOOK_SECRET)'",
+  "MEDUSA_PORT=9100",
+  "STOREFRONT_PORT=3100",
+  "POSTGRES_PORT=5434",
+  "PUBLIC_MEDUSA_URL=http://localhost:9100",
+  "PUBLIC_STOREFRONT_URL=http://localhost:3100",
+  "DEMO_ADMIN_EMAIL=admin@jovy.mx",
+  "DEMO_ADMIN_PASSWORD=jovy-demo-admin-2026",
+  "DOCKER_HOST=unix:///var/run/docker.sock"
+) -join " "
+
+$command = "cd '$wslRoot' && $envParts /usr/bin/docker compose -p jovycandy-local -f compose.yaml -f compose.local.yaml $quotedArgs"
+& wsl -d $wslDistro -- bash -lc $command
+exit $LASTEXITCODE

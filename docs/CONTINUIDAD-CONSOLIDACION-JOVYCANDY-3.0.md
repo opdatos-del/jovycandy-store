@@ -1224,3 +1224,161 @@ se declara PASS de la visita invitada en Docker.
   solo registra avisos de cuenta y no envía correo.
 
 **GO comercial: NO.**
+
+## Sesión 2026-12-07 — recuperación Docker y Browse: bloqueo
+
+**Estado:** BLOQUEADO. Sin cambios de código en esta sesión.
+
+- Docker Desktop muestra procesos activos y los puertos `3000`, `9000` y `5433`
+  aparecen en escucha, pero `docker version`, `docker ps` y las peticiones HTTP a
+  `http://127.0.0.1:9000/health` y `http://localhost:3000/es` agotan el tiempo.
+- OpenCode Browse está conectado (Brave, relay `0.3.1`), pero la navegación real
+  a `http://localhost:3000/es` quedó en `about:blank` tras 30 s.
+- Se cancelaron solo procesos propios; no se reinició Docker Desktop ni se
+  detuvieron contenedores ajenos. No se borraron volúmenes.
+- No se declara validada la imagen `1ec9ebd` ni el recorrido invitado en Docker.
+
+**Desbloqueo necesario:** reiniciar Docker Desktop manualmente, esperar a que
+`docker version` responda y ejecutar
+`powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 up -d --build backend storefront`.
+Después repetir la navegación real y el recorrido postcompra.
+
+**Reintento 2026-12-08:** tras el reinicio manual de Docker Desktop, el contexto
+sigue en `desktop-linux`, pero `docker ps` continúa bloqueado y Browse no pudo
+cargar `http://localhost:3000/es` (30 s, `about:blank`). Los puertos siguen en
+escucha por el proxy de Docker. Se detuvieron solo procesos propios y la pestaña
+de Browse. Sigue **BLOQUEADO**; no se ejecutó rebuild ni se modificó código.
+
+## Sesión 2026-12-08 — Docker recuperado y validación con Browse
+
+**Corte:** 2026-12-08. **Base:** `1ec9ebd`, rama `dev`. Sin commit ni push.
+Docker quedó operativo; backend, storefront y PostgreSQL `healthy`.
+
+### Corrección aplicada
+
+La ruta invitada usaba `connection()` para evaluar la caducidad, pero Next 16
+respondía 200 y `export const dynamic` rompía el build por incompatibilidad con
+`cacheComponents`. Se eliminó la verificación duplicada en la página y se dejó
+la autorización/caducidad en el middleware del backend; la página solo renderiza
+si la lectura oficial devuelve el pedido. `pnpm --filter storefront typecheck`
+y el rebuild de la imagen storefront pasaron.
+
+### Evidencia Browse (Brave real)
+
+- Inicio `/es`: PASS, menú y enlaces visibles.
+- Catálogo `/es/catalogo`: PASS, 25 productos, 12 por página.
+- Categoría Chamoy: PASS, URL `?categoria=chamoy`, 1 producto.
+- Búsqueda `Aros`: PASS, URL `?categoria=chamoy&q=Aros`.
+- Ficha `jovy-ositos-surtidos`: PASS; variantes 170/250/500 g, precio y botón.
+- Carrito: PASS; `POST /api/cart/items` 200, 2 unidades, drawer coherente.
+- Checkout: PASS; datos, envío estándar y pago Stripe test visibles.
+- Pago: PASS; confirmación con pedido **#7**
+  `order_01M9AVMJH4T6G7MKFYQD2B61QT`, total `$189.00`.
+- «Ver estado actualizado»: PASS; abre
+  `/es/pedido/:id?token=…`, muestra Pedido #7, productos, pago autorizado y
+  total; recarga y pestaña nueva conservan el acceso.
+- Seguridad: token válido PASS; ausente, manipulado, de otro pedido y vencido
+  muestran la pantalla 404. **Pendiente:** Next responde HTTP 200 con shell 404
+  (no expone datos); requiere middleware o ajuste de Next para el código HTTP.
+- Cuenta: login, historial, detalle, logout y nuevo login: PASS.
+- Admin: login UI **FAIL**. El botón no emite `/auth/user/emailpass`, no hay
+  error de consola; API login con `admin@jovy.local` sí funciona y devuelve
+  pedido #7 `pending/authorized/not_fulfilled`, total 189 MXN. La UI del Admin
+  no se declara validada.
+
+Capturas en `%TEMP%\jovy-validation\`: `catalog.png`, `catalog-mobile.png`,
+`guest-order.png`, `checkout-payment.png`, `account.png`, `admin-login.png`.
+
+### Pendientes concretos
+
+1. Admin UI: diagnosticar por qué el formulario no hidrata el submit; API y
+   datos son correctos.
+2. Código HTTP 404 en la ruta invitada: la pantalla es 404, el status no.
+3. Filtro de gramaje en móvil no se repitió tras la navegación de categoría.
+4. Staging y cobro productivo siguen fuera de alcance. **NO-GO.**
+
+## Sesión 2026-12-08 — acceso al Admin: causa y corrección pendiente de despliegue
+
+**Causa 1 — correo inválido para el formulario:** el Admin usa
+`z.string().email()`; `admin@jovy.local` y `admin@jovy.test` no pasan esa
+validación, por lo que el submit no emite petición. Se cambió el default de
+`compose.yaml` a `admin@jovy.mx` y se creó el superadmin
+`admin@jovy.mx` en la base local. La API `/auth/user/emailpass` responde 200.
+
+**Causa 2 — cookie de sesión:** con `NODE_ENV=production` y
+`DEPLOYMENT_ENV=development`, `secureSessionCookie` era `true`; `/auth/session`
+respondía 200 sin `Set-Cookie` y `/admin/modules`/`/admin/users/me` devolvían
+401. Se corrigió `runtime-configuration.ts` para usar cookie segura solo fuera
+de `development`:
+
+```ts
+secureSessionCookie: isProduction && deploymentEnvironment !== "development"
+```
+
+Se añadió regresión en `runtime-configuration.test.ts` (14/14 PASS) y
+typecheck backend PASS.
+
+**Bloqueo de despliegue:** el rebuild de backend falló con
+`ERR_SQLITE_ERROR: disk I/O error`; C: quedó con **0 bytes libres**. Se
+liberaron artefactos generados (`.next` ~1.1 GB, `.medusa`, `.test-results`);
+quedaron ~1.8 GB libres, pero Docker Desktop respondió
+`Docker Desktop is unable to start`. No se borraron volúmenes ni contenedores
+ajenos. La corrección de Admin **no está desplegada** todavía.
+
+**Acción necesaria:** liberar espacio en C: (mínimo varios GB), reiniciar
+Docker Desktop y ejecutar:
+`powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 up -d --build backend`.
+Después repetir login Admin y verificar que `/auth/session` emite cookie y
+`/admin/users/me` responde 200.
+
+## Sesión 2026-12-08 — migración a Docker Engine en WSL y Admin operativo
+
+**Corte:** 2026-12-08. Sin commit ni push. Docker Desktop fue retirado; el
+proyecto corre en **Docker Engine 26.1.5 dentro de WSL2 Debian**.
+
+### Migración
+
+- Se montó el VHDX de Docker Desktop en solo lectura y se copiaron **todos los
+  volúmenes** (23 reales; los otros dos eran metadatos) al Docker de WSL:
+  JovyCandy, `jovyweb*`, `otel*`, `phishing*`, etc.
+- La base migrada se arrancó en un contenedor temporal y se verificaron los
+  **7 pedidos** (`#1`–`#7`), incluido el cancelado.
+- Respaldo adicional:
+  `C:\Users\opdatos\AppData\Local\JovyCandy\migration-backup-20261208.tar.gz`.
+- Solo existían contenedores de `jovycandy-local`; sus imágenes se
+  reconstruyeron. Docker Desktop se desinstaló y se liberaron ~63 GB (C: pasó
+  de 0 a ~60 GB libres).
+
+### Operación
+
+- Proyecto `jovycandy-local` sobre volúmenes migrados.
+- Puertos: storefront `3100`, Medusa/Admin `9100`, PostgreSQL `5434`.
+- Backend, storefront y PostgreSQL `healthy`.
+- `scripts/docker-local.ps1` ahora ejecuta Compose en WSL Debian.
+- WSL detiene Docker si la distro queda inactiva; se mantiene viva con
+  `wsl -d Debian -- sleep infinity`. Hace falta un keepalive permanente para
+  uso diario.
+
+### Admin
+
+Causa raíz doble:
+
+1. El formulario usa `z.string().email()`; `admin@jovy.local` y
+   `admin@jovy.test` son rechazados sin emitir petición. Se cambió el default a
+   `admin@jovy.mx` y se creó el superadmin.
+2. `secureSessionCookie` era `true` con `NODE_ENV=production` aunque
+   `DEPLOYMENT_ENV=development`; `/auth/session` no emitía cookie y
+   `/admin/users/me` devolvía 401. Se corrigió a
+   `isProduction && deploymentEnvironment !== "development"` con regresión
+   14/14.
+
+**Validación Browse:** login Admin `admin@jovy.mx` **PASS**, lista con **7
+pedidos**, detalle `#7` con pago **Autorizado**, fulfillment **No cumplido** y
+total 189 MXN. Storefront `3100` carga catálogo y 25 productos.
+
+### Pendientes
+
+- Keepalive permanente de WSL.
+- Adaptar `docker-local-backup.ps1` a WSL (aún usa el CLI Windows).
+- HTTP 404 de la ruta invitada sigue devolviendo 200 con shell 404.
+- Staging y cobro productivo **NO-GO**.

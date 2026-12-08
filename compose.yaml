@@ -109,7 +109,7 @@ services:
       <<: *demo-backend-env
       NODE_ENV: development
       DEPLOYMENT_ENV: development
-      JOVY_SUPERADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@jovy.local}
+      JOVY_SUPERADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@jovy.mx}
       JOVY_SUPERADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-jovy-demo-admin-2026}
       JOVY_SUPERADMIN_CONFIRM: local-lab
     command:

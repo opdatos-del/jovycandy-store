@@ -231,7 +231,7 @@ export function resolveRuntimeConfiguration(
   return {
     workerMode: workerMode as WorkerMode,
     deploymentEnvironment,
-    secureSessionCookie: isProduction,
+    secureSessionCookie: isProduction && deploymentEnvironment !== "development",
     allowLocalStorageInStaging,
     sessionRedisUrl,
     redis,
