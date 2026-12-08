@@ -220,6 +220,18 @@ Requisitos locales (archivos ignorados por Git):
 - `localhost:3000` y `127.0.0.1:3000` comparten HMR gracias a
   `allowedDevOrigins` en `next.config.ts`.
 
+Correo local sin enviar nada real:
+
+```powershell
+pnpm dev:mail       # Mailpit: SMTP 127.0.0.1:1025 y bandeja http://localhost:8025
+pnpm dev:mail:stop
+```
+
+`apps/backend/.env` necesita `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025` y
+`JOVY_MAIL_FROM`. Para Mailtrap o un proveedor real, usa el host, puerto y
+credenciales del sandbox en `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASS`.
+Sin SMTP ni `RESEND_API_KEY` no se envía correo.
+
 En modo nativo los medios se sirven desde `apps/backend/static`; si faltan
 imágenes subidas, usa el stack Docker para validaciones visuales completas.
 

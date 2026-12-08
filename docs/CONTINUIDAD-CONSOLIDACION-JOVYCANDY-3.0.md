@@ -1429,6 +1429,23 @@ checkout invitado y se agrega recuperación del enlace por correo.
   `SyntaxError` transitorio de compilación; las siguientes solicitudes
   responden 200.
 
+### Correos transaccionales (2026-12-08)
+
+- Nuevo subscriber `order.placed` (`jovy-guest-order-confirmation`) envía la
+  confirmación del pedido con el enlace firmado de seguimiento. Marca
+  `metadata.jovy_confirmation_email_at` antes de enviar para no duplicar
+  correos en reintentos del evento.
+- `mailer.ts` usa SMTP si existe `SMTP_HOST` y cae a Resend con
+  `RESEND_API_KEY`. Sin ambos devuelve `delivered: false`; la recuperación en
+  desarrollo expone `previewUrl` solo en ese caso.
+- Mailpit local (`pnpm dev:mail`): SMTP `127.0.0.1:1025`, bandeja
+  `http://localhost:8025`; no requiere cuenta ni envía correo real.
+  Mailtrap y proveedores reales usan las mismas variables SMTP.
+- E2E verificado: recuperación del pedido #8 y confirmación del pedido #10
+  llegaron a Mailpit con remitente `pedidos@jovycandy.mx`; el enlace del correo
+  abre el detalle invitado con pago autorizado.
+- Backend unit: 564/564 en 63 suites.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`
