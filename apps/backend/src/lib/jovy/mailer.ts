@@ -130,12 +130,12 @@ export async function sendOrderRecoveryEmail(
     "Abre este enlace para ver el estado de tu compra:",
     link,
     "",
-    "El enlace caduca en 30 días. Si no solicitaste este correo, ignóralo.",
+    "El enlace caduca en 90 días. Si no solicitaste este correo, ignóralo.",
   ].join("\n")
   const html = [
     `<p>Pedido <strong>${orderLabel}</strong></p>`,
     `<p><a href="${link}">Ver el estado de tu compra</a></p>`,
-    "<p>El enlace caduca en 30 días. Si no solicitaste este correo, ignóralo.</p>",
+    "<p>El enlace caduca en 90 días. Si no solicitaste este correo, ignóralo.</p>",
   ].join("")
   return sendMail({ to, subject, text, html })
 }
@@ -150,12 +150,12 @@ export async function sendOrderConfirmationEmail(
     "Sigue el estado de tu pedido aquí:",
     link,
     "",
-    "Guarda este enlace: es tu acceso al seguimiento. Caduca en 30 días.",
+    "Guarda este enlace: es tu acceso al seguimiento. Caduca en 90 días.",
   ].join("\n")
   const html = [
     `<p>Gracias por tu compra. Pedido <strong>${orderLabel}</strong> por <strong>${total}</strong>.</p>`,
     `<p><a href="${link}">Seguir el estado de tu pedido</a></p>`,
-    "<p>Guarda este enlace: es tu acceso al seguimiento. Caduca en 30 días.</p>",
+    "<p>Guarda este enlace: es tu acceso al seguimiento. Caduca en 90 días.</p>",
   ].join("")
   return sendMail({ to, subject, text, html })
 }

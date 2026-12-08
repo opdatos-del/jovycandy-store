@@ -239,7 +239,7 @@ imágenes subidas, usa el stack Docker para validaciones visuales completas.
 
 Tras el checkout, la confirmación muestra «Ver estado actualizado» con un enlace
 `/[locale]/pedido/[id]?token=...`. El token es opaco, firmado con
-`JOVY_COMMERCE_SECRET` y caduca a los 30 días; no contiene correo, importes ni
+`JOVY_COMMERCE_SECRET` y caduca a los 90 días; no contiene correo, importes ni
 dirección. La ruta muestra productos, totales, pago y fulfillment, sin PII. Un
 token ausente, vencido, manipulado o de otro pedido responde el mismo 404. El
 backend acepta el encabezado `x-order-access-token` solo para esa lectura y

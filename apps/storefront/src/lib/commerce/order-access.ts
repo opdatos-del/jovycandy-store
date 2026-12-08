@@ -9,7 +9,7 @@ import { createHmac, timingSafeEqual } from "node:crypto"
  * caducidad. No contiene correo, importes ni datos personales.
  */
 
-export const ORDER_ACCESS_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30
+export const ORDER_ACCESS_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 90
 
 type Payload = { o: string; e: number }
 

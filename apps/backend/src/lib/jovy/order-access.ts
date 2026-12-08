@@ -9,7 +9,7 @@ import { createHmac, timingSafeEqual } from "node:crypto"
  * enlace, con caducidad, para la ruta oficial `/store/orders/:id`.
  */
 
-export const GUEST_ORDER_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30
+export const GUEST_ORDER_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 90
 
 function sign(payload: string, secret: string) {
   return createHmac("sha256", secret).update(payload).digest("base64url")

@@ -1180,7 +1180,7 @@ El núcleo Docker validado se conserva; no se borraron volúmenes ni pedidos.
 ### Implementado
 
 - Enlace firmado de pedido invitado (`/[locale]/pedido/:id?token=…`):
-  - token opaco `{ pedido, expiración }` + HMAC-SHA256, 30 días;
+  - token opaco `{ pedido, expiración }` + HMAC-SHA256, 90 días;
   - no contiene correo, importes ni dirección;
   - tras el checkout, la confirmación ofrece «Ver estado actualizado».
 - Detalle invitado: productos, cantidades, totales, pago y fulfillment; sin
