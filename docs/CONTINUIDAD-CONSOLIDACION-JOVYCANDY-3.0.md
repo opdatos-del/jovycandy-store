@@ -1461,6 +1461,28 @@ checkout invitado y se agrega recuperación del enlace por correo.
   confirmación, pedido y recuperación; el enlace “Saltar al contenido” mueve el
   foco correctamente.
 
+### Migración de PostgreSQL local a Docker (2026-12-08)
+
+La base con el trabajo histórico estaba en el PostgreSQL nativo de Windows
+(18.6, `jovycandy_prototipo_medusa`) y el stack usaba el dataset demo migrado
+desde Docker Desktop (29 productos, 11 pedidos).
+
+- Destino: PostgreSQL 16.10 del contenedor WSL. La base anterior se renombró a
+  `jovycandy_demo_previous` y se creó `jovycandy_demo` para la restauración.
+- `pg_dump` 18 + restauración en 16 eliminando `\restrict`, `\unrestrict` y
+  `SET transaction_timeout` (no soportados en 16).
+- Conteos verificados: **147 productos, 38 pedidos, 38 clientes,
+  344 categorías, 7 opciones de envío**, 206 migraciones (misma última).
+- Medios: `apps/backend/static` (2,566 archivos, 247 MB) copiado al volumen
+  `jovycandy-local_media-data`; el contenido anterior quedó respaldado.
+- Publishable key histórica restaurada (`pk_3a1d7b…`) en el storefront y en
+  `demo-data/publishable-key.txt`.
+- Superadmin recreado: `admin@jovy.mx` (contraseña fuera de logs).
+- El catálogo público muestra **49 productos**: solo 64 de los 132 publicados
+  están vinculados al canal de ventas. No se alteró esa visibilidad.
+- Respaldos: `%LOCALAPPDATA%\JovyCandy\migration-20261208-local-to-docker`
+  (dump limpio, dump de la base demo anterior y medios previos).
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`
