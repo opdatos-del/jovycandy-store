@@ -190,6 +190,39 @@ powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action
 powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action restore -BackupDirectory <ruta>
 ```
 
+## Desarrollo nativo (recomendado para iterar)
+
+Reconstruir imágenes en cada cambio es lento. Para desarrollo diario deja solo
+PostgreSQL en Docker y corre backend y storefront con hot reload:
+
+```powershell
+# 1. Detén backend y storefront del stack (los volúmenes se conservan)
+powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 down
+
+# 2. Solo PostgreSQL, en el puerto 5433
+pnpm dev:db
+
+# 3. Backend (9000) y storefront (3000) nativos
+pnpm dev
+
+# 4. Al terminar
+pnpm dev:db:stop
+```
+
+Requisitos locales (archivos ignorados por Git):
+
+- `apps/backend/.env`: `DATABASE_URL=postgres://jovy:<password>@127.0.0.1:5433/jovycandy_demo`.
+- `apps/storefront/.env.local`: la publishable key activa del backend. Se lee de
+  `docker exec jovycandy-local-backend-1 cat /app/data/publishable-key.txt`
+  antes de apagar el stack.
+- `JOVY_COMMERCE_SECRET` idéntico en backend y storefront; si no, los enlaces
+  invitados fallan la firma.
+- `localhost:3000` y `127.0.0.1:3000` comparten HMR gracias a
+  `allowedDevOrigins` en `next.config.ts`.
+
+En modo nativo los medios se sirven desde `apps/backend/static`; si faltan
+imágenes subidas, usa el stack Docker para validaciones visuales completas.
+
 ### Pedido invitado
 
 Tras el checkout, la confirmación muestra «Ver estado actualizado» con un enlace

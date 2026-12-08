@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   ...(distDir ? { distDir } : {}),
   devIndicators: false,
+  // Desarrollo local por HTTP en Windows: el navegador puede abrir el sitio
+  // como localhost o 127.0.0.1 y ambos hosts deben compartir HMR.
+  allowedDevOrigins: ["localhost", "127.0.0.1"],
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,

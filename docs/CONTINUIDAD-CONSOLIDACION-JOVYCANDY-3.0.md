@@ -1410,6 +1410,25 @@ checkout invitado y se agrega recuperación del enlace por correo.
   confirmación y desde el detalle invitado. El Proxy excluye el segmento
   `recuperar` de la validación de pedidos.
 
+### Desarrollo nativo con PostgreSQL en Docker (2026-12-08)
+
+- Reconstruir imágenes por cada cambio era el cuello de botella. El flujo diario
+  queda: `pnpm dev:db` (solo PostgreSQL en 5433) + `pnpm dev` (Medusa y Next.js
+  nativos con hot reload). `pnpm dev:db:stop` apaga la base.
+- `apps/backend/.env` local apunta a `127.0.0.1:5433/jovycandy_demo`; la
+  publishable key del storefront debe ser la activa del backend y
+  `JOVY_COMMERCE_SECRET` debe coincidir en ambos.
+- `allowedDevOrigins` incluye `localhost` y `127.0.0.1` para que HMR y las
+  peticiones RSC no se bloqueen al abrir el sitio desde cualquiera de los dos.
+- Los `ERR_EMPTY_RESPONSE` y el 503 de `/api/cart` ocurrían cuando el navegador
+  pedía datos mientras los contenedores se reiniciaban o recompilaban. Con los
+  procesos nativos estables, `/en`, `/en/cuenta`, `/es/cuenta`, `/api/cart` y
+  `/api/account` responden 200; login y registro EN/ES renderizan sin errores
+  de consola.
+- El primer hit de `/en/cuenta` tras un arranque en frío puede registrar un
+  `SyntaxError` transitorio de compilación; las siguientes solicitudes
+  responden 200.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`

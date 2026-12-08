@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm -r --parallel dev",
+    "dev:db": "powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1",
+    "dev:db:stop": "powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 -Stop",
     "dev:storefront": "pnpm --dir apps/storefront dev",
     "dev:backend": "pnpm --dir apps/backend dev",
     "build": "pnpm -r --if-present build",
