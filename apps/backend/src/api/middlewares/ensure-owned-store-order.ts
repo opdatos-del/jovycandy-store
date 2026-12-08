@@ -17,6 +17,8 @@ const GUEST_SAFE_ROOTS = new Set([
   "summary",
   "payment_status",
   "fulfillment_status",
+  "shipping_total",
+  "discount_total",
   "items",
 ])
 

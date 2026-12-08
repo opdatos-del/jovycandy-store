@@ -1379,10 +1379,25 @@ Causa raíz doble:
 pedidos**, detalle `#7` con pago **Autorizado**, fulfillment **No cumplido** y
 total 189 MXN. Storefront `3000` carga catálogo con 25 productos.
 
+### Ruta invitada y checkout (2026-12-08)
+
+- `apps/storefront/src/proxy.ts` valida el enlace invitado **antes** del
+  streaming: sin token, ID malformado o token rechazado por Medusa responde
+  **404 real**; un token válido responde 200. Con `cacheComponents` el
+  `notFound()` de la página ya no puede cambiar el estado.
+- Checkout E2E validado con Stripe test: pedido **#8** por $144.00
+  ($45 producto + $99 envío). Webhooks `payment_intent.*` y `charge.succeeded`
+  reenviados con 200 por `stripe listen --all-snapshot`.
+- Admin muestra el pedido #8 **Autorizado**, **No cumplido**, capturado
+  $0.00 y pendiente $144.00 (capture desactivado).
+- Bug corregido: el detalle invitado omitía `shipping_total`, mostraba
+  "Envío Gratis" y total $144. Se agregó `shipping_total` y `discount_total`
+  al allowlist del backend y a `GUEST_ORDER_FIELDS`.
+
 ### Pendientes
 
-- HTTP 404 de la ruta invitada sigue devolviendo 200 con shell 404.
-- Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`.
+- Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`
+  con `--all-snapshot` (la CLI 1.55 exige `--events` o `--all-*`).
 - Staging y cobro productivo **NO-GO**.
 
 ### Resueltos después del corte

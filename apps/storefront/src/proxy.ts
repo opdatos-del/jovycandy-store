@@ -4,7 +4,26 @@ import { defaultLocale, locales } from "@/lib/i18n"
 
 const PUBLIC_FILE = /\.[^/]+$/
 
-export function proxy(request: NextRequest) {
+/**
+ * Con `cacheComponents` la página envía primero su shell con estado 200 y el
+ * `notFound()` posterior solo cambia el HTML. Para que un enlace invitado
+ * inválido responda 404 real, la comprobación se hace aquí, antes de que
+ * empiece el streaming. Ver `loading.js#status-codes` en la documentación de
+ * Next.js.
+ */
+const GUEST_ORDER_PATH = /^\/(es|en)\/pedido\/([^/]+)\/?$/
+const ORDER_ID = /^order_[A-Za-z0-9]+$/
+const LOOKUP_TIMEOUT_MS = 4_000
+
+const BACKEND_URL = (
+  process.env.MEDUSA_BACKEND_URL ??
+  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ??
+  "http://127.0.0.1:9000"
+).replace(/\/$/, "")
+
+const PUBLISHABLE_KEY = process.env.MEDUSA_PUBLISHABLE_API_KEY ?? ""
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (
@@ -18,6 +37,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
+  const guestOrder = GUEST_ORDER_PATH.exec(pathname)
+  if (guestOrder) {
+    return validateGuestOrder(request, guestOrder[2])
+  }
+
   const firstSegment = pathname.split("/")[1]
   if (locales.includes(firstSegment as (typeof locales)[number])) {
     return NextResponse.next()
@@ -26,6 +50,39 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone()
   url.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`
   return NextResponse.redirect(url)
+}
+
+async function validateGuestOrder(request: NextRequest, id: string) {
+  const token = request.nextUrl.searchParams.get("token")
+  if (!token || !ORDER_ID.test(id)) {
+    return guestNotFound(request)
+  }
+
+  try {
+    const response = await fetch(
+      `${BACKEND_URL}/store/orders/${encodeURIComponent(id)}?fields=id`,
+      {
+        headers: {
+          accept: "application/json",
+          "x-publishable-api-key": PUBLISHABLE_KEY,
+          "x-order-access-token": token,
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+      },
+    )
+    if (!response.ok) {
+      return guestNotFound(request)
+    }
+  } catch {
+    // Si el backend no responde, la página conserva su propio manejo del error.
+  }
+
+  return NextResponse.next()
+}
+
+function guestNotFound(request: NextRequest) {
+  return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 })
 }
 
 export const config = {

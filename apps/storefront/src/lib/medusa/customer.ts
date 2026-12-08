@@ -240,6 +240,8 @@ const GUEST_ORDER_FIELDS = [
   "+*items",
   "+payment_status",
   "+fulfillment_status",
+  "+shipping_total",
+  "+discount_total",
 ].join(",")
 
 function normalizeCustomerOrder(order: RawCustomerOrder): CustomerOrder {
