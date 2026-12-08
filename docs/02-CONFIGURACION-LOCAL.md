@@ -179,7 +179,16 @@ powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 logs backend
 powershell -ExecutionPolicy Bypass -File scripts/docker-local.ps1 down
 ```
 
-El helper usa el Docker Engine de la distro WSL2 `Debian`, no un motor Windows. Mantén la distro activa (`wsl -d Debian -- sleep infinity`) para que WSL no detenga Docker por inactividad. Puertos publicados desde el contenedor `postgres`: `5434` PostgreSQL, `9100` Medusa/Admin y `3100` storefront. Los servicios de aplicación comparten su espacio de red para que las guardas de Stripe y del storefront sigan exigiendo loopback. Los volúmenes reales son `jovycandy-local_postgres-data`, `jovycandy-local_media-data` y `jovycandy-local_demo-data`.
+El helper usa el Docker Engine de la distro WSL2 `Debian`, no un motor Windows. Mantén la distro activa: el servicio systemd `jovy-keepalive.service` lo hace. Puertos publicados desde el contenedor `postgres`: `5433` PostgreSQL, `9000` Medusa/Admin y `3000` storefront. El helper publica en `DEMO_BIND_ADDRESS` (`0.0.0.0` por defecto) para que respondan también la IP de WSL y la LAN; las guardas de Stripe y del checkout siguen validando las URLs internas `127.0.0.1`, no la interfaz de publicación. Los servicios de aplicación comparten el espacio de red de `postgres` para que esas guardas sigan viendo loopback. Los volúmenes reales son `jovycandy-local_postgres-data`, `jovycandy-local_media-data` y `jovycandy-local_demo-data`.
+
+La URL canónica es `http://localhost:3000` y `http://localhost:9000/app`. La IP de WSL (`wsl -d Debian -- hostname -I`) cambia cuando la distro se reinicia, así que no la uses en marcadores. Si hace falta restringir el laboratorio a loopback, define `DEMO_BIND_ADDRESS=127.0.0.1` antes de invocar el helper.
+
+Respaldo y restauración verificable en recursos aislados:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action backup
+powershell -ExecutionPolicy Bypass -File scripts/docker-local-backup.ps1 -Action restore -BackupDirectory <ruta>
+```
 
 ### Pedido invitado
 

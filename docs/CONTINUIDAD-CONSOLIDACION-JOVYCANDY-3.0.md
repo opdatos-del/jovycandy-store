@@ -1352,12 +1352,15 @@ proyecto corre en **Docker Engine 26.1.5 dentro de WSL2 Debian**.
 ### Operación
 
 - Proyecto `jovycandy-local` sobre volúmenes migrados.
-- Puertos: storefront `3100`, Medusa/Admin `9100`, PostgreSQL `5434`.
+- Puertos originales restaurados: storefront `3000`, Medusa/Admin `9000`,
+  PostgreSQL `5433`. Se publican en `0.0.0.0` para que respondan también la
+  IP de WSL y la LAN; la URL canónica sigue siendo `localhost`.
 - Backend, storefront y PostgreSQL `healthy`.
 - `scripts/docker-local.ps1` ahora ejecuta Compose en WSL Debian.
-- WSL detiene Docker si la distro queda inactiva; se mantiene viva con
-  `wsl -d Debian -- sleep infinity`. Hace falta un keepalive permanente para
-  uso diario.
+- Keepalive con `jovy-keepalive.service` (systemd en Debian).
+- `~/.docker/config.json` de Debian apuntaba a `desktop.exe` como credential
+  store (residuo de Docker Desktop) y rompía `docker build`; se reemplazó por
+  `{}` con respaldo en `config.json.desktop-backup`.
 
 ### Admin
 
@@ -1374,7 +1377,7 @@ Causa raíz doble:
 
 **Validación Browse:** login Admin `admin@jovy.mx` **PASS**, lista con **7
 pedidos**, detalle `#7` con pago **Autorizado**, fulfillment **No cumplido** y
-total 189 MXN. Storefront `3100` carga catálogo y 25 productos.
+total 189 MXN. Storefront `3000` carga catálogo con 25 productos.
 
 ### Pendientes
 

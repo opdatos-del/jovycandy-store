@@ -23,8 +23,7 @@ param(
   [string]$Action = "backup",
   [string]$BackupDirectory,
   [string]$Project = "jovycandy-local",
-  [string]$RestoreProject = "jovycandy-restore",
-  [int]$RestorePort = 55433
+  [string]$RestoreProject = "jovycandy-restore"
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,14 +32,28 @@ $postgresContainer = "$Project-postgres-1"
 $backendContainer = "$Project-backend-1"
 $postgresImage = "postgres:16.10-alpine"
 $backupRoot = Join-Path $env:LOCALAPPDATA "JovyCandy\docker-local-backups"
+$wslDistro = "Debian"
 
 function Invoke-Docker {
   param([string[]]$Arguments, [switch]$AllowFailure)
-  $output = & docker @Arguments 2>&1
+  $previousErrorAction = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    $output = & wsl -d $wslDistro -- env "DOCKER_HOST=unix:///var/run/docker.sock" /usr/bin/docker @Arguments 2>&1
+  } finally {
+    $ErrorActionPreference = $previousErrorAction
+  }
   if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) {
     throw "docker $($Arguments -join ' ') falló: $output"
   }
   return $output
+}
+
+function ConvertTo-WslPath {
+  param([string]$Path)
+  $resolved = (Resolve-Path -LiteralPath $Path).Path
+  $drive = $resolved.Substring(0, 1).ToLowerInvariant()
+  return "/mnt/$drive" + ($resolved.Substring(2) -replace '\\', '/')
 }
 
 function Get-ProjectVolume {
@@ -51,6 +64,13 @@ function Get-ProjectVolume {
     $label = ($inspect | ConvertFrom-Json).Labels.'com.docker.compose.volume'
     if ($label -eq $ShortName) { return $volume.Trim() }
   }
+  # Los volúmenes migrados desde Docker Desktop no conservan etiquetas Compose;
+  # el nombre determinista del proyecto sigue siendo válido.
+  $expected = "${Project}_${ShortName}"
+  try {
+    Invoke-Docker @("volume", "inspect", $expected) | Out-Null
+    return $expected
+  } catch {}
   throw "No existe el volumen $ShortName en el proyecto $Project."
 }
 
@@ -70,7 +90,8 @@ function Assert-BackupFiles {
     }
   }
   $mounted = (Resolve-Path -LiteralPath $Directory).Path
-  Invoke-Docker @("run", "--rm", "-v", "${mounted}:/backup:ro", $postgresImage,
+  $mountedWsl = ConvertTo-WslPath $mounted
+  Invoke-Docker @("run", "--rm", "-v", "${mountedWsl}:/backup:ro", $postgresImage,
     "sh", "-c", "gzip -t /backup/postgres.sql.gz && tar -tzf /backup/media.tgz > /dev/null") | Out-Null
 }
 
@@ -84,22 +105,24 @@ function Backup {
   $database = Get-PostgresEnvironment
   New-Item -ItemType Directory -Path $BackupDirectory -Force | Out-Null
   $mounted = (Resolve-Path -LiteralPath $BackupDirectory).Path
+  $mountedWsl = ConvertTo-WslPath $mounted
 
   Write-Host "[backup] deteniendo backend para congelar escrituras…"
   Invoke-Docker @("stop", $backendContainer) | Out-Null
   try {
     Write-Host "[backup] PostgreSQL $postgresVolume"
-    Invoke-Docker @("exec", $postgresContainer, "sh", "-c",
-      'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" | gzip > /tmp/jovy-backup.sql.gz') | Out-Null
-    Invoke-Docker @("cp", "${postgresContainer}:/tmp/jovy-backup.sql.gz", (Join-Path $mounted "postgres.sql.gz")) | Out-Null
-    Invoke-Docker @("exec", $postgresContainer, "rm", "-f", "/tmp/jovy-backup.sql.gz") | Out-Null
+    $dumpCommand = "docker exec $postgresContainer pg_dump -U $($database.POSTGRES_USER) $($database.POSTGRES_DB) | gzip > '$mountedWsl/postgres.sql.gz'"
+    $dumpOutput = & wsl -d $wslDistro -- env "DOCKER_HOST=unix:///var/run/docker.sock" bash -lc $dumpCommand 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      throw "pg_dump falló: $dumpOutput"
+    }
 
     Write-Host "[backup] medios $mediaVolume"
-    Invoke-Docker @("run", "--rm", "-v", "${mediaVolume}:/data:ro", "-v", "${mounted}:/backup",
+    Invoke-Docker @("run", "--rm", "-v", "${mediaVolume}:/data:ro", "-v", "${mountedWsl}:/backup",
       $postgresImage, "tar", "-czf", "/backup/media.tgz", "-C", "/data", ".") | Out-Null
 
     Write-Host "[backup] publishable key $demoVolume"
-    Invoke-Docker @("run", "--rm", "-v", "${demoVolume}:/data:ro", "-v", "${mounted}:/backup",
+    Invoke-Docker @("run", "--rm", "-v", "${demoVolume}:/data:ro", "-v", "${mountedWsl}:/backup",
       $postgresImage, "tar", "-czf", "/backup/demo-data.tgz", "-C", "/data", ".") | Out-Null
 
     $mediaHash = (Invoke-Docker @("run", "--rm", "-v", "${mediaVolume}:/data:ro", $postgresImage,
@@ -136,8 +159,9 @@ function Compare-Databases {
     'select count(*) from payment;'
   ) | Set-Content -LiteralPath $sqlFile -Encoding ascii
   try {
+    $sqlFileWsl = ConvertTo-WslPath $sqlFile
     foreach ($container in @($postgresContainer, $RestoreContainer)) {
-      Invoke-Docker @("cp", $sqlFile, "${container}:/tmp/verify.sql") | Out-Null
+      Invoke-Docker @("cp", $sqlFileWsl, "${container}:/tmp/verify.sql") | Out-Null
     }
     $original = (Invoke-Docker @("exec", $postgresContainer, "psql", "-U", $database.POSTGRES_USER,
       "-d", $database.POSTGRES_DB, "-At", "-f", "/tmp/verify.sql")) -join "`n"
@@ -155,6 +179,7 @@ function Compare-Databases {
 function Restore {
   if (-not $BackupDirectory) { throw "Indica -BackupDirectory con el respaldo a restaurar." }
   $mounted = (Resolve-Path -LiteralPath $BackupDirectory).Path
+  $mountedWsl = ConvertTo-WslPath $mounted
   Assert-BackupFiles -Directory $mounted
   $manifest = Get-Content -LiteralPath (Join-Path $mounted "manifest.json") -Raw | ConvertFrom-Json
 
@@ -162,8 +187,6 @@ function Restore {
   $mediaVolume = "${RestoreProject}_media-data"
   $container = "$RestoreProject-postgres"
   $database = Get-PostgresEnvironment
-  $portBusy = (Get-NetTCPConnection -LocalPort $RestorePort -State Listen -ErrorAction SilentlyContinue)
-  if ($portBusy) { throw "El puerto $RestorePort está ocupado." }
 
   Invoke-Docker @("rm", "-f", $container) -AllowFailure | Out-Null
   # Los volúmenes de restauración son desechables y llevan el prefijo explícito
@@ -176,25 +199,24 @@ function Restore {
     "-e", "POSTGRES_USER=$($database.POSTGRES_USER)",
     "-e", "POSTGRES_PASSWORD=restore-only-password",
     "-e", "POSTGRES_DB=$($database.POSTGRES_DB)",
-    "-p", "127.0.0.1:${RestorePort}:5432",
     "-v", "${postgresVolume}:/var/lib/postgresql/data",
     $postgresImage) | Out-Null
 
   try {
     $ready = $false
     for ($attempt = 0; $attempt -lt 40; $attempt++) {
-      $probe = & docker exec $container pg_isready -U $database.POSTGRES_USER 2>&1
+      $probe = & wsl -d $wslDistro -- env "DOCKER_HOST=unix:///var/run/docker.sock" /usr/bin/docker exec $container pg_isready -U $database.POSTGRES_USER 2>&1
       if ($LASTEXITCODE -eq 0) { $ready = $true; break }
       Start-Sleep -Seconds 2
     }
     if (-not $ready) { throw "PostgreSQL de restauración no quedó listo." }
 
-    Invoke-Docker @("cp", (Join-Path $mounted "postgres.sql.gz"), "${container}:/tmp/postgres.sql.gz") | Out-Null
+    Invoke-Docker @("cp", "$mountedWsl/postgres.sql.gz", "${container}:/tmp/postgres.sql.gz") | Out-Null
     Invoke-Docker @("exec", $container, "sh", "-c",
-      'gunzip -c /tmp/postgres.sql.gz | psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"') | Out-Null
+      "gunzip -c /tmp/postgres.sql.gz | psql -v ON_ERROR_STOP=1 -U $($database.POSTGRES_USER) -d $($database.POSTGRES_DB)") | Out-Null
     Invoke-Docker @("exec", $container, "rm", "-f", "/tmp/postgres.sql.gz") | Out-Null
 
-    Invoke-Docker @("run", "--rm", "-v", "${mediaVolume}:/data", "-v", "${mounted}:/backup:ro",
+    Invoke-Docker @("run", "--rm", "-v", "${mediaVolume}:/data", "-v", "${mountedWsl}:/backup:ro",
       $postgresImage, "sh", "-c", "tar -xzf /backup/media.tgz -C /data && touch /data/.write-probe && rm /data/.write-probe") | Out-Null
 
     $restoredMediaHash = (Invoke-Docker @("run", "--rm", "-v", "${mediaVolume}:/data:ro", $postgresImage,
