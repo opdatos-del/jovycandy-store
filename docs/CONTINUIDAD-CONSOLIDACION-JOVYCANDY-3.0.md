@@ -1483,6 +1483,19 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - Respaldos: `%LOCALAPPDATA%\JovyCandy\migration-20261208-local-to-docker`
   (dump limpio, dump de la base demo anterior y medios previos).
 
+### Identidad del login del Admin (2026-12-08)
+
+- Widgets oficiales `login.before` y `login.after` añaden logo, claim y cierre
+  de marca; el formulario, la sesión, MFA y SSO siguen siendo de Medusa.
+- `login-brand.css` se aplica solo con `body:has(.jovy-login-brand)` y define
+  fondo, tarjeta, campos y botón en modo claro y oscuro.
+- El avatar y el titular nativos se ocultan por CSS para evitar dos encabezados;
+  es la parte más sensible a upgrades de `@medusajs/dashboard`.
+- Logo en `src/admin/assets/jovy-logo.png` (PNG transparente).
+- Verificado en 1440 y 390 px, modo claro/oscuro, login correcto y error de
+  credenciales. Contraste: botón 4.86:1, acento 4.96:1, texto 12.39:1.
+- La pantalla de restablecer contraseña conserva el diseño nativo.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`

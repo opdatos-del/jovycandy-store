@@ -1,0 +1,169 @@
+/**
+ * Identidad visual del login del Admin. Todo queda bajo
+ * `body:has(.jovy-login-brand)` para no tocar el resto del dashboard, y no
+ * altera el DOM ni la lógica de Medusa: solo colores, tipografía y superficies.
+ */
+
+body:has(.jovy-login-brand) {
+  --jovy-login-bg: #071f3a;
+  --jovy-login-bg-glow: rgb(0 175 170 / 0.16);
+  --jovy-login-bg-warm: rgb(180 35 74 / 0.14);
+  --jovy-login-card: #0d2f55;
+  --jovy-login-border: rgb(255 255 255 / 0.14);
+  --jovy-login-text: #fff5d4;
+  --jovy-login-muted: #c6d5e4;
+  --jovy-login-accent: #00afaa;
+  --jovy-login-accent-strong: #007f7b;
+  --jovy-login-field: rgb(255 255 255 / 0.06);
+}
+
+html:not(.dark) body:has(.jovy-login-brand) {
+  --jovy-login-bg: #fff5d4;
+  --jovy-login-bg-glow: rgb(0 175 170 / 0.12);
+  --jovy-login-bg-warm: rgb(180 35 74 / 0.08);
+  --jovy-login-card: #fffdf7;
+  --jovy-login-border: #dbe3ec;
+  --jovy-login-text: #0d3b6e;
+  --jovy-login-muted: #5b6f82;
+  --jovy-login-accent: #007f7b;
+  --jovy-login-accent-strong: #0d3b6e;
+  --jovy-login-field: #ffffff;
+}
+
+/* Fondo de marca solo en el login. */
+body:has(.jovy-login-brand) div.min-h-dvh.w-dvw {
+  background:
+    radial-gradient(900px 520px at 12% 0%, var(--jovy-login-bg-glow), transparent 62%),
+    radial-gradient(820px 480px at 88% 100%, var(--jovy-login-bg-warm), transparent 58%),
+    var(--jovy-login-bg) !important;
+  padding: 24px;
+}
+
+/* La columna de Medusa se convierte en tarjeta de marca. */
+body:has(.jovy-login-brand) div.max-w-\[280px\] {
+  max-width: 380px !important;
+  padding: 32px 28px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--jovy-login-border);
+  background: var(--jovy-login-card);
+  box-shadow: 0 30px 70px -35px rgb(0 0 0 / 0.65);
+  color: var(--jovy-login-text);
+}
+
+/* Se ocultan el avatar de Medusa y su titular para dejar el encabezado de
+   marca del widget. El formulario y los enlaces de auth no se tocan. */
+body:has(.jovy-login-brand) div.max-w-\[280px\] > div:first-child,
+body:has(.jovy-login-brand) div.max-w-\[280px\] > div.mb-4.flex.flex-col {
+  display: none !important;
+}
+
+/* Encabezado de marca */
+.jovy-login-brand {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.jovy-login-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.jovy-login-logo img {
+  width: 132px;
+  height: auto;
+  border-radius: 12px;
+}
+
+.jovy-login-eyebrow {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--jovy-login-accent);
+}
+
+.jovy-login-title {
+  margin: 10px 0 0;
+  font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--jovy-login-text);
+}
+
+.jovy-login-lead {
+  max-width: 260px;
+  margin: 10px 0 4px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--jovy-login-muted);
+}
+
+/* Formulario: misma estructura y campos de Medusa, solo superficie y foco. */
+body:has(.jovy-login-brand) form label {
+  color: var(--jovy-login-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+body:has(.jovy-login-brand) input {
+  min-height: 42px;
+  border-radius: 10px !important;
+  border-color: var(--jovy-login-border) !important;
+  background: var(--jovy-login-field) !important;
+  color: var(--jovy-login-text) !important;
+}
+
+body:has(.jovy-login-brand) input::placeholder {
+  color: var(--jovy-login-muted);
+}
+
+body:has(.jovy-login-brand) input:focus-visible {
+  border-color: var(--jovy-login-accent) !important;
+  box-shadow: 0 0 0 3px rgb(0 175 170 / 0.22) !important;
+}
+
+body:has(.jovy-login-brand) button[type="submit"] {
+  min-height: 42px;
+  border-radius: 10px !important;
+  background: var(--jovy-login-accent-strong) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+body:has(.jovy-login-brand) button[type="submit"]:hover {
+  filter: brightness(1.08);
+}
+
+body:has(.jovy-login-brand) a {
+  color: var(--jovy-login-accent);
+}
+
+/* Cierre */
+.jovy-login-meta {
+  width: 100%;
+  text-align: center;
+}
+
+.jovy-login-rule {
+  display: block;
+  width: 56px;
+  height: 1px;
+  margin: 6px auto 10px;
+  background: var(--jovy-login-border);
+}
+
+.jovy-login-meta p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--jovy-login-muted);
+}
