@@ -1381,7 +1381,14 @@ total 189 MXN. Storefront `3000` carga catálogo con 25 productos.
 
 ### Pendientes
 
-- Keepalive permanente de WSL.
-- Adaptar `docker-local-backup.ps1` a WSL (aún usa el CLI Windows).
 - HTTP 404 de la ruta invitada sigue devolviendo 200 con shell 404.
+- Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`.
 - Staging y cobro productivo **NO-GO**.
+
+### Resueltos después del corte
+
+- Keepalive permanente con `jovy-keepalive.service` en Debian.
+- `docker-local-backup.ps1` adaptado a WSL; backup y restore verificados con
+  conteos y SHA-256 coincidentes.
+- Puertos originales restaurados (`3000/9000/5433`) publicados en `0.0.0.0`.
+- Credential store `desktop.exe` eliminado de `~/.docker/config.json`.
