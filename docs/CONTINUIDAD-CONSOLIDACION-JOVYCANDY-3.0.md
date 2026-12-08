@@ -1394,6 +1394,22 @@ total 189 MXN. Storefront `3000` carga catálogo con 25 productos.
   "Envío Gratis" y total $144. Se agregó `shipping_total` y `discount_total`
   al allowlist del backend y a `GUEST_ORDER_FIELDS`.
 
+### Recuperación de pedidos invitados (2026-12-08)
+
+Decisión de producto: **no** se exige cuenta para comprar. Se conserva el
+checkout invitado y se agrega recuperación del enlace por correo.
+
+- `POST /store/jovy/orders/recover` acepta folio (`#8`, `8`) o ID opaco más el
+  correo de la compra. Responde **202 genérico** exista o no el pedido, para no
+  filtrar datos; en `DEPLOYMENT_ENV=development` sin proveedor de correo
+  devuelve `previewUrl` para probar.
+- Envío con Resend si existen `RESEND_API_KEY` y `JOVY_MAIL_FROM`. Límite en
+  memoria: 3 solicitudes por IP cada 15 min y 60 s por pedido (pendiente un
+  almacén compartido antes de producción).
+- Storefront: `/es/pedido/recuperar` y `/api/orders/recover`; enlaces desde la
+  confirmación y desde el detalle invitado. El Proxy excluye el segmento
+  `recuperar` de la validación de pedidos.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`

@@ -125,6 +125,9 @@ export function GuestOrderDetail({
         <Link href={`/${locale}/catalogo`} className={buttonClass("primary", "md")}>
           {spanish ? "Volver al catálogo" : "Back to catalog"}
         </Link>
+        <Link href={`/${locale}/pedido/recuperar`} className={buttonClass("secondary", "md")}>
+          {spanish ? "Recuperar otro pedido" : "Recover another order"}
+        </Link>
       </div>
     </div>
   )

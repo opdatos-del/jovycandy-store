@@ -20,6 +20,10 @@ x-demo-backend-env: &demo-backend-env
   STORE_CORS: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
   ADMIN_CORS: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}
   AUTH_CORS: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
+  # Enlace de recuperación de pedidos invitados.
+  PUBLIC_STOREFRONT_URL: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  JOVY_MAIL_FROM: ${JOVY_MAIL_FROM:-}
   WORKER_MODE: shared
   FILE_STORAGE_PROVIDER: local
   FILE_BACKEND_URL: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}/static

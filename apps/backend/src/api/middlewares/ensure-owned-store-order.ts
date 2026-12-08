@@ -1,7 +1,7 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 
-import { verifyGuestOrderToken } from "@jovy/lib/jovy/order-access"
+import { verifyGuestOrderToken, resolveGuestOrderSecret } from "@jovy/lib/jovy/order-access"
 
 /**
  * Campos mínimos para el enlace invitado: estado, importes y líneas. Sin
@@ -28,10 +28,7 @@ function isGuestSafeField(field: string) {
 }
 
 function guestSecret() {
-  const secret = process.env.JOVY_COMMERCE_SECRET?.trim()
-  if (secret) return secret
-  if (process.env.NODE_ENV === "production") return null
-  return "jovy-local-commerce-dev-secret"
+  return resolveGuestOrderSecret()
 }
 
 /**

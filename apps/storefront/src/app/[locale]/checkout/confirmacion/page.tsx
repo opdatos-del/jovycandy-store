@@ -134,8 +134,8 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
 
           <p className="mt-4 text-xs leading-5 text-jovy-ink-soft">
             {spanish
-              ? "Si el pago aparece como autorizado, todavía falta la captura. Puedes seguir el estado real en tu cuenta."
-              : "If the payment is shown as authorized, capture is still pending. You can follow the real status in your account."}
+              ? "Si el pago aparece como autorizado, todavía falta la captura. Guarda este enlace o recupéralo con tu folio y correo."
+              : "If the payment is shown as authorized, capture is still pending. Save this link or recover it with your order number and email."}
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
@@ -154,6 +154,13 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
               {copy.backToCatalog}
             </Link>
           </div>
+
+          <Link
+            href={`/${locale}/pedido/recuperar`}
+            className="mt-4 inline-block text-sm font-medium text-jovy-ink underline underline-offset-4"
+          >
+            {spanish ? "¿Perdiste tu enlace? Recupéralo por correo" : "Lost your link? Recover it by email"}
+          </Link>
         </Card>
       </div>
     </main>

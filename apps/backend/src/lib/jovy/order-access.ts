@@ -8,6 +8,31 @@ import { createHmac, timingSafeEqual } from "node:crypto"
  * No sustituye la autenticación de cliente: es una prueba de posesión del
  * enlace, con caducidad, para la ruta oficial `/store/orders/:id`.
  */
+
+export const GUEST_ORDER_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30
+
+function sign(payload: string, secret: string) {
+  return createHmac("sha256", secret).update(payload).digest("base64url")
+}
+
+/**
+ * Emite el mismo token que el storefront usa al confirmar el pedido. Se usa
+ * para recuperar el enlace cuando el comprador lo perdió o cambió de equipo.
+ */
+export function createGuestOrderToken(
+  orderId: string,
+  secret: string,
+  { now = Date.now(), maxAgeMs = GUEST_ORDER_MAX_AGE_MS } = {},
+): string {
+  if (!orderId.startsWith("order_")) {
+    throw new Error("Pedido inválido para el enlace de acceso.")
+  }
+  const payload = Buffer.from(
+    JSON.stringify({ o: orderId, e: now + maxAgeMs }),
+  ).toString("base64url")
+  return `${payload}.${sign(payload, secret)}`
+}
+
 export function verifyGuestOrderToken(
   token: string | null | undefined,
   orderId: string,
@@ -17,7 +42,7 @@ export function verifyGuestOrderToken(
   if (!token || !secret) return false
   const [payload, signature, extra] = token.split(".")
   if (!payload || !signature || extra) return false
-  const expected = createHmac("sha256", secret).update(payload).digest("base64url")
+  const expected = sign(payload, secret)
   const left = Buffer.from(expected)
   const right = Buffer.from(signature)
   if (left.length !== right.length || !timingSafeEqual(left, right)) return false
@@ -35,4 +60,17 @@ export function verifyGuestOrderToken(
   } catch {
     return false
   }
+}
+
+/**
+ * Secreto compartido con el storefront. En desarrollo hay un respaldo local;
+ * en producción la ausencia de `JOVY_COMMERCE_SECRET` desactiva los enlaces.
+ */
+export function resolveGuestOrderSecret(
+  environment: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const secret = environment.JOVY_COMMERCE_SECRET?.trim()
+  if (secret) return secret
+  if (environment.NODE_ENV === "production") return null
+  return "jovy-local-commerce-dev-secret"
 }

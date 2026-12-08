@@ -12,6 +12,8 @@ const PUBLIC_FILE = /\.[^/]+$/
  * Next.js.
  */
 const GUEST_ORDER_PATH = /^\/(es|en)\/pedido\/([^/]+)\/?$/
+// Segmentos estáticos dentro de /pedido que no son pedidos.
+const RESERVED_ORDER_SEGMENTS = new Set(["recuperar"])
 const ORDER_ID = /^order_[A-Za-z0-9]+$/
 const LOOKUP_TIMEOUT_MS = 4_000
 
@@ -38,7 +40,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const guestOrder = GUEST_ORDER_PATH.exec(pathname)
-  if (guestOrder) {
+  if (guestOrder && !RESERVED_ORDER_SEGMENTS.has(guestOrder[2])) {
     return validateGuestOrder(request, guestOrder[2])
   }
 
