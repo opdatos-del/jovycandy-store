@@ -1618,6 +1618,10 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - E2E con un usuario sin roles: el login responde 200, pero
   `/admin/users/me` responde 403 (“Tu usuario no tiene permisos asignados”) y
   la lectura pública de feature flags sigue en 200. El dashboard no entra.
+- MFA TOTP se probó con `admin@jovy.mx` y se desactivó a pedido: no hay
+  factores activos y el login vuelve a ser solo correo y contraseña.
+  `AUTH_MFA_ENCRYPTION_KEY` queda documentado en `.env.example` para cuando se
+  decida activarlo.
 - E2E de roles del sistema: la edición directa responde 403, la matriz queda
   deshabilitada, “Restaurar plantilla” solo se habilita con deriva y la
   restauración queda en la auditoría.
