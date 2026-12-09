@@ -1482,6 +1482,14 @@ desde Docker Desktop (29 productos, 11 pedidos).
   están vinculados al canal de ventas. No se alteró esa visibilidad.
 - Respaldos: `%LOCALAPPDATA%\JovyCandy\migration-20261208-local-to-docker`
   (dump limpio, dump de la base demo anterior y medios previos).
+- Tras restaurar, la metadata de la tienda venía vacía y los endpoints Store
+  devolvían 500 (“Identidad comercial Jovy inválida”). Se ejecutó
+  `bootstrap:identity:init` con la publishable key histórica
+  (`apk_01M75V7V…`) y el canal `sc_01M75V7V…`; quedó
+  `jovy_sales_channel_id` persistido y la key vinculada al canal.
+- WSL volvió a detenerse por inactividad cuando terminó el keepalive externo.
+  Mientras no exista una tarea programada de Windows, mantener
+  `wsl -d Debian -- sleep infinity` activo o relanzar Docker y `pnpm dev`.
 
 ### Identidad del login del Admin (2026-12-08)
 
@@ -1494,7 +1502,10 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - Logo en `src/admin/assets/jovy-logo.png` (PNG transparente).
 - Verificado en 1440 y 390 px, modo claro/oscuro, login correcto y error de
   credenciales. Contraste: botón 4.86:1, acento 4.96:1, texto 12.39:1.
-- La pantalla de restablecer contraseña conserva el diseño nativo.
+- `/reset-password` no expone widgets; se adaptó con el mismo CSS global,
+  detectando la pantalla por su enlace a `/login`: cubre solicitud de
+  instrucciones, enlace inválido y captura de nueva contraseña. El logo se
+  inyecta como data URI para no depender de un asset con hash.
 
 ### Pendientes
 
