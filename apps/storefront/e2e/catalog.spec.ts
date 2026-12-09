@@ -263,6 +263,7 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("hover aplica el zoom por defecto y lo revierte al salir", async ({ page }) => {
+    await preventAutoPromo(page)
     await page.goto("/es/catalogo")
     await expect(page.locator(".catalog-card")).toHaveCount(12)
     const card = page.locator('.catalog-card[data-card-visual="zoom"]').first()
@@ -296,6 +297,7 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("hover respeta movimiento reducido", async ({ page }) => {
+    await preventAutoPromo(page)
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/es/catalogo")
     await expect(page.locator(".catalog-card")).toHaveCount(12)
@@ -338,6 +340,7 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("compra invitado completa un pedido de laboratorio en Medusa", async ({ page }) => {
+    await preventAutoPromo(page)
     await page.goto("/es/productos/jovy-ositos-surtidos")
     await expect(
       page.getByRole("heading", { level: 1, name: "Ositos Surtidos 12 Sabores" }),
@@ -444,6 +447,7 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("carrito persiste tras recargar, permite editar y eliminar", async ({ page }) => {
+    await preventAutoPromo(page)
     await page.goto("/es/productos/jovy-ositos-surtidos")
     await page.getByRole("button", { name: "Añadir al carrito" }).click()
     await expect(page.getByRole("status").filter({ hasText: "Agregado al carrito" })).toBeVisible()
@@ -581,6 +585,7 @@ test.describe("catálogo Medusa", () => {
   })
 
   test("compra móvil abre drawer y checkout sin overflow", async ({ page }) => {
+    await preventAutoPromo(page)
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto("/es/productos/jovy-ositos-surtidos")
     await page.getByRole("button", { name: "Añadir al carrito" }).click()
@@ -605,5 +610,34 @@ test.describe("catálogo Medusa", () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.reload()
     await expectNoHorizontalOverflow(page)
+  })
+
+  test("el carrusel del catálogo no expone scroll y avanza con las flechas", async ({ page }) => {
+    await preventAutoPromo(page)
+    await page.goto("/es")
+    await page
+      .locator(".category-grid-row:visible")
+      .getByRole("button", { name: /Grenetina Chamoy/ })
+      .click()
+
+    const scroller = page.locator(".catalog-carousel-scroller:visible").first()
+    await expect(scroller).toBeVisible()
+
+    const metrics = await scroller.evaluate((element) => ({
+      overflowX: getComputedStyle(element).overflowX,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      scrollLeft: element.scrollLeft,
+    }))
+    expect(metrics.overflowX).toBe("hidden")
+    expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth)
+    expect(metrics.scrollLeft).toBe(0)
+
+    await page
+      .locator(".catalog-carousel-shell:visible")
+      .first()
+      .getByRole("button", { name: "Producto siguiente" })
+      .click()
+    await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
   })
 })

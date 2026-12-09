@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Archivo_Narrow, Playfair_Display } from "next/font/google"
 import { notFound } from "next/navigation"
 
 import { ContactDialog } from "@/components/dialogs/contact-dialog"
@@ -21,6 +22,19 @@ type LocaleLayoutProps = {
   params: Promise<{ locale: string }>
 }
 
+const jovySans = Archivo_Narrow({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jovy-sans",
+  display: "swap",
+})
+
+const jovySerif = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-jovy-serif",
+  display: "swap",
+})
+
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
 }
@@ -28,16 +42,22 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params
   return {
-    title: "Jovy Candy | Dulces mexicanos",
-    description: "Descubre el catálogo de dulces, gomitas, chamoy y productos Jovy Candy.",
+    title: locale === "en" ? "Jovy Candy | Mexican candy" : "Jovy Candy | Dulces mexicanos",
+    description:
+      locale === "en"
+        ? "Discover Jovy Candy's catalog of Mexican sweets, gummies, chamoy and more."
+        : "Descubre el catálogo de dulces, gomitas, chamoy y productos Jovy Candy.",
     metadataBase: new URL(SITE_URL),
     alternates: {
       canonical: `/${locale}`,
       languages: { es: "/es", en: "/en" },
     },
     openGraph: {
-      title: "Jovy Candy | Dulces mexicanos",
-      description: "Descubre el catálogo de dulces, gomitas, chamoy y productos Jovy Candy.",
+      title: locale === "en" ? "Jovy Candy | Mexican candy" : "Jovy Candy | Dulces mexicanos",
+      description:
+        locale === "en"
+          ? "Discover Jovy Candy's catalog of Mexican sweets, gummies, chamoy and more."
+          : "Descubre el catálogo de dulces, gomitas, chamoy y productos Jovy Candy.",
       locale: locale === "en" ? "en_US" : "es_MX",
       type: "website",
     },
@@ -52,7 +72,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   const content = await getHomeContent(locale as Locale)
 
   return (
-    <html lang={locale} data-scroll-behavior="smooth">
+    <html lang={locale} className={`${jovySans.variable} ${jovySerif.variable}`} data-scroll-behavior="smooth">
       <body className="flex min-h-svh flex-col bg-[#fff5d4]">
         <a
           href="#contenido"
@@ -60,7 +80,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         >
           {locale === "es" ? "Saltar al contenido" : "Skip to content"}
         </a>
-        <ToastProvider>
+        <ToastProvider closeLabel={locale === "es" ? "Cerrar notificación" : "Close notification"}>
           <CommerceProvider>
             <SiteHeader locale={locale as Locale} dictionary={dictionary} />
             <UpcomingEventsDialog banners={content.promo} dictionary={dictionary} />

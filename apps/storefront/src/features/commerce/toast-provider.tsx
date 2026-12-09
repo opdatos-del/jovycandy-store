@@ -30,7 +30,13 @@ type ToastContextValue = {
 const ToastContext = createContext<ToastContextValue | null>(null)
 const DEFAULT_DURATION = 4200
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({
+  children,
+  closeLabel = "Cerrar notificación",
+}: {
+  children: ReactNode
+  closeLabel?: string
+}) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const nextId = useRef(0)
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
@@ -84,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(toast.id)}
               className="jovy-toast__close"
-              aria-label="Cerrar notificación"
+              aria-label={closeLabel}
             >
               ×
             </button>

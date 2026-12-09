@@ -356,15 +356,17 @@ export function CatalogPage({
         onChange={(event) => updateFilter(key, event.target.value)}
       >
         <option value="">{dictionary.catalog.all}</option>
-        {options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            disabled={option.count === 0 && filters[key] !== option.value}
-          >
-            {option.label} ({option.count})
-          </option>
-        ))}
+        {options
+          .filter((option) => option.count > 0 || filters[key] === option.value)
+          .map((option) => (
+            <option
+              key={option.value}
+              value={option.value}
+              disabled={option.count === 0 && filters[key] !== option.value}
+            >
+              {option.label} ({option.count})
+            </option>
+          ))}
       </select>
     </label>
   )
@@ -386,19 +388,25 @@ export function CatalogPage({
               <span>{totalProducts}</span>
             </Link>
           </li>
-          {categories.map((category) => (
-            <li key={category.key}>
-              <Link
-                href={categoryHref(category.key)}
-                aria-current={selectedCategoryKey === category.key ? "page" : undefined}
-                prefetch={false}
-                onClick={cancelSearch}
-              >
-                <span>{category.name}</span>
-                <span>{categoryCounts[category.key] ?? 0}</span>
-              </Link>
-            </li>
-          ))}
+          {categories
+            .filter(
+              (category) =>
+                (categoryCounts[category.key] ?? 0) > 0 ||
+                selectedCategoryKey === category.key,
+            )
+            .map((category) => (
+              <li key={category.key}>
+                <Link
+                  href={categoryHref(category.key)}
+                  aria-current={selectedCategoryKey === category.key ? "page" : undefined}
+                  prefetch={false}
+                  onClick={cancelSearch}
+                >
+                  <span>{category.name}</span>
+                  <span>{categoryCounts[category.key] ?? 0}</span>
+                </Link>
+              </li>
+            ))}
         </ul>
         <Link
           href={`/${locale}/colecciones`}
@@ -417,10 +425,14 @@ export function CatalogPage({
           onChange={(event) => updateFilter("mode", event.target.value as CatalogFilterState["mode"])}
         >
           <option value="ALL">{dictionary.catalog.all}</option>
-          <option value="SELLABLE">{dictionary.catalog.modeSellable} ({modeCounts.SELLABLE})</option>
-          <option value="CATALOG_ONLY">
-            {dictionary.catalog.modeCatalogOnly} ({modeCounts.CATALOG_ONLY})
-          </option>
+          {modeCounts.SELLABLE > 0 || filters.mode === "SELLABLE" ? (
+            <option value="SELLABLE">{dictionary.catalog.modeSellable} ({modeCounts.SELLABLE})</option>
+          ) : null}
+          {modeCounts.CATALOG_ONLY > 0 || filters.mode === "CATALOG_ONLY" ? (
+            <option value="CATALOG_ONLY">
+              {dictionary.catalog.modeCatalogOnly} ({modeCounts.CATALOG_ONLY})
+            </option>
+          ) : null}
         </select>
       </label>
       <label className="catalog-check">

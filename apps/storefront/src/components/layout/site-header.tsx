@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { usePathname, useRouter } from "next/navigation"
+import { useEffect, useRef, useState, type MouseEvent } from "react"
 
 import { CloseIcon, CartIcon, FacebookIcon, InstagramIcon, MenuIcon, UserIcon } from "@/components/icons"
 import { useCommerce } from "@/features/commerce/cart-provider"
@@ -20,6 +20,7 @@ function openDialog(name: "contact" | "location" | "events") {
 
 export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDialogElement>(null)
   const { itemCount, setOpen: setCartOpen } = useCommerce()
@@ -46,7 +47,17 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
   }, [open])
 
   const otherLocale = locale === "es" ? "en" : "es"
-  const otherPath = pathname.replace(/^\/(es|en)/, `/${otherLocale}`) || `/${otherLocale}`
+  const otherBase = pathname.replace(/^\/(es|en)/, `/${otherLocale}`) || `/${otherLocale}`
+
+  // Conserva búsqueda, filtros y hash al cambiar de idioma sin estado derivado
+  // del navegador durante el render.
+  const switchLocale = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const suffix = `${window.location.search}${window.location.hash}`
+    if (!suffix) return
+    event.preventDefault()
+    router.push(`${otherBase}${suffix}`)
+  }
   const cartLabel = itemCount
     ? `${dictionary.commerce.openCart}: ${itemCount} ${itemCount === 1 ? dictionary.commerce.item : dictionary.commerce.items}`
     : dictionary.commerce.openCart
@@ -148,8 +159,9 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
                 ) : null}
               </button>
               <Link
-                href={otherPath}
+                href={otherBase}
                 hrefLang={otherLocale}
+                onClick={switchLocale}
                 className="ml-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#0d3b6e] shadow-sm"
               >
                 <span className="h-3 w-3 rounded-full bg-[linear-gradient(90deg,#006847_33%,#ffffff_33%,#ffffff_66%,#ce1126_66%)]" aria-hidden="true" />
@@ -239,7 +251,7 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
             <a href="https://www.instagram.com/jovymx" target="_blank" rel="noreferrer" aria-label="Instagram de Jovy" className="text-[#0d3b6e]">
               <InstagramIcon className="h-6 w-6" />
             </a>
-            <Link href={otherPath} hrefLang={otherLocale} className="rounded-full border border-[#0d3b6e]/25 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#0d3b6e]">
+            <Link href={otherBase} hrefLang={otherLocale} onClick={switchLocale} className="rounded-full border border-[#0d3b6e]/25 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#0d3b6e]">
               {locale === "es" ? "English" : "Español"}
             </Link>
           </div>

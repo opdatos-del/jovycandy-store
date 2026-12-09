@@ -183,7 +183,7 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
               ref={canvasRef}
               className="relative h-full w-full mix-blend-multiply"
               role="img"
-              aria-label="Animación del logo Jovy con ositos de goma"
+              aria-label={locale === "en" ? "Jovy logo animation with gummy bears" : "Animación del logo Jovy con ositos de goma"}
             />
           ) : null}
         </div>

@@ -1,7 +1,7 @@
 ﻿"use client"
 
 import Link from "next/link"
-import { Fragment, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 
 import type { CmsCategory, CmsProduct } from "@/lib/cms/client"
 import { responsiveSrcSet } from "@/lib/images"
@@ -123,6 +123,7 @@ type ProductPanelProps = {
 
 function ProductPanel({ category, title, products, locale }: ProductPanelProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const animationRef = useRef<number | null>(null)
   const [gramaje, setGramaje] = useState<string | null>(null)
 
   const gramajes = useMemo(() => {
@@ -140,10 +141,43 @@ function ProductPanel({ category, title, products, locale }: ProductPanelProps) 
     [products, gramaje],
   )
 
+  useEffect(() => () => {
+    if (animationRef.current !== null) cancelAnimationFrame(animationRef.current)
+  }, [])
+
   const scrollByPage = (direction: number) => {
     const scroller = scrollerRef.current
     if (!scroller) return
-    scroller.scrollBy({ left: direction * scroller.clientWidth * 0.8, behavior: "smooth" })
+
+    // El carrusel no usa overflow-x-auto para no exponer una barra ni gestos de
+    // arrastre; el desplazamiento se anima aquí sobre scrollLeft.
+    const max = scroller.scrollWidth - scroller.clientWidth
+    const target = Math.max(0, Math.min(scroller.scrollLeft + direction * scroller.clientWidth * 0.8, max))
+
+    if (animationRef.current !== null) {
+      cancelAnimationFrame(animationRef.current)
+      animationRef.current = null
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      scroller.scrollLeft = target
+      return
+    }
+
+    const start = scroller.scrollLeft
+    const startedAt = performance.now()
+    const duration = 320
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      scroller.scrollLeft = start + (target - start) * eased
+      if (progress < 1) {
+        animationRef.current = requestAnimationFrame(step)
+      } else {
+        animationRef.current = null
+      }
+    }
+    animationRef.current = requestAnimationFrame(step)
   }
 
   return (
@@ -218,7 +252,7 @@ function ProductPanel({ category, title, products, locale }: ProductPanelProps) 
                 </svg>
               </button>
 
-              <div ref={scrollerRef} className="catalog-carousel-scroller flex cursor-grab overflow-x-auto overflow-y-visible pb-2 pt-6">
+              <div ref={scrollerRef} className="catalog-carousel-scroller flex select-none overflow-x-hidden overflow-y-visible pb-2 pt-6">
                 {filtered.length > 0 ? (
                   filtered.map((product) => {
                     const image = productImage(product.thumbnail)

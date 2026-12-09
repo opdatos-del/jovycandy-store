@@ -4,8 +4,8 @@
 @import "../styles/legacy/responsive/AppFooter.css";
 
 @theme {
-  --font-sans: "Arial Narrow", Arial, Helvetica, ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display", serif;
+  --font-sans: var(--font-jovy-sans), "Arial Narrow", Arial, Helvetica, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-jovy-serif), "Playfair Display", serif;
   --color-stone-300: #b9afa7;
   --color-stone-400: #8f847b;
   --color-stone-500: #6f655d;
@@ -43,6 +43,7 @@
   html {
     scroll-behavior: smooth;
     overflow-x: clip;
+    scrollbar-gutter: stable;
     background: var(--page-ivory);
   }
 
@@ -65,10 +66,6 @@
   #tienda,
   #nuestra-esencia {
     scroll-margin-top: calc(var(--site-nav-height) + clamp(0.75rem, 2vw, 1.5rem));
-  }
-
-  ::-webkit-scrollbar {
-    display: none;
   }
 }
 

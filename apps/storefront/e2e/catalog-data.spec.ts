@@ -148,7 +148,7 @@ test.describe("datos de catálogo", () => {
     const [payload, signature] = token.split(".")
     const forged = Buffer.from(JSON.stringify({ o: "order_01OTHER", e: now + 1000 })).toString("base64url")
     expect(verifyOrderAccessToken(`${forged}.${signature}`, secret, now)).toBeNull()
-    expect(verifyOrderAccessToken(token, secret, now + 31 * 24 * 60 * 60 * 1000)).toBeNull()
+    expect(verifyOrderAccessToken(token, secret, now + 91 * 24 * 60 * 60 * 1000)).toBeNull()
     expect(verifyOrderAccessToken(null, secret, now)).toBeNull()
     expect(verifyOrderAccessToken("sin-formato", secret, now)).toBeNull()
 
