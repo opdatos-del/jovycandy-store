@@ -177,7 +177,8 @@ body:has(.jovy-login-brand) a {
    Medusa no expone widgets en /reset-password. El CSS global del Admin ya se
    carga en todas las rutas, así que se reutiliza el lenguaje del login solo en
    las pantallas de restablecimiento (detectadas por su enlace a /login). */
-body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) {
+body:not(:has(.jovy-login-brand)):has(a[href$="/login"]),
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) {
   --jovy-login-bg: #071f3a;
   --jovy-login-bg-glow: rgb(0 175 170 / 0.16);
   --jovy-login-bg-warm: rgb(180 35 74 / 0.14);
@@ -190,7 +191,8 @@ body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) {
   --jovy-login-field: rgb(255 255 255 / 0.06);
 }
 
-html:not(.dark) body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) {
+html:not(.dark) body:not(:has(.jovy-login-brand)):has(a[href$="/login"]),
+html:not(.dark) body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) {
   --jovy-login-bg: #fff5d4;
   --jovy-login-bg-glow: rgb(0 175 170 / 0.12);
   --jovy-login-bg-warm: rgb(180 35 74 / 0.08);
@@ -203,7 +205,8 @@ html:not(.dark) body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) {
   --jovy-login-field: #ffffff;
 }
 
-body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) div.min-h-dvh.w-dvw {
+body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) div.min-h-dvh.w-dvw,
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.min-h-dvh.w-dvw {
   background:
     radial-gradient(900px 520px at 12% 0%, var(--jovy-login-bg-glow), transparent 62%),
     radial-gradient(820px 480px at 88% 100%, var(--jovy-login-bg-warm), transparent 58%),
@@ -319,10 +322,10 @@ body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) div.max-w-\[280px\]::af
   color: var(--jovy-login-muted);
 }
 
-/* Aceptaci�n de invitaci�n
-   La p�gina /invite tampoco expone widgets. Se detecta por el campo de nombre
-   (autocomplete=given-name), que no existe en login ni en reset. */
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\] {
+/* Aceptación de invitación
+   La página /invite tampoco expone widgets. Se detecta por su tarjeta dentro
+   del contenedor de pantalla completa, presente en todos sus estados. */
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\] {
   max-width: 380px !important;
   padding: 32px 28px 24px;
   border-radius: 20px;
@@ -332,19 +335,19 @@ body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\] {
   color: var(--jovy-login-text);
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\] > div:first-child {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\] > div:first-child {
   display: none !important;
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-h-\[557px\] {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-h-\[557px\] {
   max-height: none !important;
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-h-\[557px\] > div {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-h-\[557px\] > div {
   height: auto !important;
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\]::before {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\]::before {
   content: "";
   display: block;
   width: 132px;
@@ -353,26 +356,23 @@ body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\]::before
   background: var(--jovy-logo-mark) center / contain no-repeat;
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\] :is(h1, h2) {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\] :is(h1, h2) {
   width: 100%;
   text-align: center;
+  font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
   color: var(--jovy-login-text);
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\] p {
-  width: 100%;
-  text-align: center;
-  color: var(--jovy-login-muted);
-}
-
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\]:has(form) h1 {
-  font-size: 0 !important;
-}
-
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\]:has(form) h1::before {
-  content: "JOVYCANDY � ADMIN";
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\] h1::before {
+  content: "JOVYCANDY · ADMIN";
   display: block;
   margin-bottom: 10px;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.3em;
@@ -380,7 +380,17 @@ body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\]:has(for
   color: var(--jovy-login-accent);
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\]:has(form) h1::after {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\] p {
+  width: 100%;
+  text-align: center;
+  color: var(--jovy-login-muted);
+}
+
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\]:has(form) h1 {
+  font-size: 0 !important;
+}
+
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\]:has(form) h1::after {
   content: "Crea tu cuenta";
   display: block;
   font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
@@ -392,15 +402,16 @@ body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\]:has(for
   color: var(--jovy-login-text);
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) div.max-w-\[360px\] div.mb-4.flex.flex-col::before {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.max-w-\[360px\] div.mb-4.flex.flex-col::before {
   content: none !important;
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) form {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) form {
   gap: 18px;
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) button[type="submit"] {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) button[type="submit"],
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) button.w-full {
   min-height: 44px;
   border-radius: 10px !important;
   background: var(--jovy-login-accent-strong) !important;
@@ -408,6 +419,7 @@ body:has(a[href$="/login"]):has(div.max-w-\[360px\]) button[type="submit"] {
   font-weight: 600;
 }
 
-body:has(a[href$="/login"]):has(div.max-w-\[360px\]) button[type="submit"]:hover {
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) button[type="submit"]:hover,
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) button.w-full:hover {
   filter: brightness(1.08);
 }
