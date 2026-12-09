@@ -1507,6 +1507,22 @@ desde Docker Desktop (29 productos, 11 pedidos).
   instrucciones, enlace inválido y captura de nueva contraseña. El logo se
   inyecta como data URI para no depender de un asset con hash.
 
+### Correo de restablecimiento del Admin (2026-12-09)
+
+- Medusa **no envía** el correo por sí sola: `generateResetPasswordTokenWorkflow`
+  emite `auth.password_reset` con `entity_id`, `actor_type`, `token` y deja el
+  envío al proyecto. El Notification Module solo tenía el provider `local`
+  (canal feed), así que el reset respondía 201 sin correo.
+- Nuevo subscriber `jovy-password-reset`: para `actor_type=user` arma el enlace
+  `PUBLIC_MEDUSA_URL/app/reset-password?token=…`, lo envía con el mailer SMTP o
+  Resend y avisa si no se entregó. Los actores de tienda se omiten porque el
+  storefront aún no tiene ruta de restablecimiento.
+- Verificado con Mailpit: el correo llega a `admin@jovy.mx`, el enlace abre la
+  pantalla de nueva contraseña con token válido y caduca en 15 minutos.
+- Pendiente de producto: invitaciones de usuarios del Admin no tienen
+  subscriber propio; verificación de correo de clientes
+  (`authVerificationsPerActor`) tampoco está activada.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`
