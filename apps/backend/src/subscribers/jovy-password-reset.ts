@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { renderAdminEmail } from "@jovy/lib/jovy/admin-email"
 import { sendMail } from "@jovy/lib/jovy/mailer"
 
 type PasswordResetPayload = {
@@ -38,24 +39,21 @@ export default async function jovyPasswordReset({
 
   const base = (process.env.PUBLIC_MEDUSA_URL ?? "http://localhost:9000").replace(/\/+$/, "")
   const link = `${base}/app/reset-password?token=${encodeURIComponent(token)}`
-  const subject = "Restablece tu contraseña · JovyCandy Admin"
-  const text = [
-    "Recibimos una solicitud para restablecer la contraseña de tu cuenta de administración.",
-    "",
-    "Abre este enlace para elegir una nueva contraseña:",
-    link,
-    "",
-    `El enlace caduca en ${ADMIN_RESET_TTL_MINUTES} minutos y solo puede usarse una vez.`,
-    "Si no solicitaste este cambio, ignora este correo.",
-  ].join("\n")
-  const html = [
-    "<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta de administración.</p>",
-    `<p><a href="${link}">Elegir una nueva contraseña</a></p>`,
-    `<p>El enlace caduca en ${ADMIN_RESET_TTL_MINUTES} minutos y solo puede usarse una vez.</p>`,
-    "<p>Si no solicitaste este cambio, ignora este correo.</p>",
-  ].join("")
+  const message = renderAdminEmail({
+    eyebrow: "JovyCandy · Admin",
+    title: "Restablece tu contraseña",
+    lead: "Recibimos una solicitud para restablecer la contraseña de tu cuenta de administración.",
+    ctaLabel: "Elegir nueva contraseña",
+    ctaUrl: link,
+    note: `El enlace caduca en ${ADMIN_RESET_TTL_MINUTES} minutos y solo puede usarse una vez. Si no solicitaste este cambio, ignora este correo.`,
+  })
 
-  const result = await sendMail({ to: email, subject, text, html })
+  const result = await sendMail({
+    to: email,
+    subject: "Restablece tu contraseña · JovyCandy Admin",
+    text: message.text,
+    html: message.html,
+  })
   if (!result.delivered) {
     console.warn(`[password-reset] correo no entregado (${result.transport})`)
   }

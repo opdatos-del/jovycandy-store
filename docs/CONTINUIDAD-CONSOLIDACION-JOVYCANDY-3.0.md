@@ -1519,9 +1519,14 @@ desde Docker Desktop (29 productos, 11 pedidos).
   storefront aún no tiene ruta de restablecimiento.
 - Verificado con Mailpit: el correo llega a `admin@jovy.mx`, el enlace abre la
   pantalla de nueva contraseña con token válido y caduca en 15 minutos.
-- Pendiente de producto: invitaciones de usuarios del Admin no tienen
-  subscriber propio; verificación de correo de clientes
-  (`authVerificationsPerActor`) tampoco está activada.
+- Plantilla compartida `renderAdminEmail` (tablas e inline CSS, logo del
+  storefront, CTA teal y versión texto) reutilizada por reset e invitaciones.
+- Nuevo subscriber `jovy-invite-email` para `invite.created` e `invite.resent`:
+  consulta la invitación, arma `/app/invite?token=…` y envía el correo de
+  “Crear mi cuenta”. Probado creando y borrando una invitación real.
+- Pendiente de producto: verificación de correo de clientes
+  (`authVerificationsPerActor`) no está activada; los correos actuales son solo
+  para identidades del Admin.
 
 ### Pendientes
 
