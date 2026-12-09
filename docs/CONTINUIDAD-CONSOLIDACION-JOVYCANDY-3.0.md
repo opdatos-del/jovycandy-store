@@ -1535,23 +1535,29 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - El registro siempre devuelve un token sin actor; el storefront crea el
   cliente con él y luego inicia sesión, que es donde aparece el estado pendiente.
 - Nuevo subscriber `jovy-customer-verification`: escucha
-  `auth.verification_requested`, omite identidades del Admin y envía el código
+  `auth.verification_requested`, omite identidades del Admin y envía el correo
   con la plantilla de marca. El código del provider `token` es un valor
   aleatorio largo (base64url), no un OTP de 6 dígitos.
+- El correo prioriza un botón “Confirmar mi correo” hacia
+  `/es/verificar?token=…`; el enlace no se consume al abrirlo porque la página
+  exige un `POST` explícito (evita que un escáner de correo use el token).
 - Storefront:
   - `customer.ts` tipa la respuesta de autenticación y expone
     `requestCustomerVerification` / `confirmCustomerVerification`.
   - `customer-session.ts` guarda el token pendiente en una cookie HttpOnly de
     15 minutos (`jovy_verification`).
-  - Rutas nuevas `/api/account/verification/request` y
-    `/api/account/verification/confirm`, con límites de intentos.
-  - La pantalla de cuenta muestra el formulario de código, reenviar y cambiar
-    correo; si se recarga sin contraseña, tras verificar pide iniciar sesión.
+  - Rutas nuevas `/api/account/verification/request`,
+    `/api/account/verification/confirm` y
+    `/api/account/verification/confirm-link`, con límites de intentos.
+  - La pantalla de cuenta mantiene la opción de pegar el código, reenviar y
+    cambiar correo; si se recarga sin contraseña, tras verificar pide iniciar
+    sesión.
+  - La página `/verificar` confirma desde el botón y luego enlaza a la cuenta.
 - Relleno previo obligatorio: `migration-scripts/backfill-customer-email-verification.ts`
   marcó 34 identidades históricas como verificadas antes de activar la regla;
   sin él, esos clientes habrían quedado bloqueados en el siguiente login.
 - Verificado: flujo directo de login → código → confirmación → login con actor,
-  correo en Mailpit y E2E de registro, verificación, perfil y logout.
+  correo en Mailpit y E2E de registro con código pegado y con el botón del enlace.
 
 ### Pendientes
 

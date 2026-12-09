@@ -14,10 +14,11 @@ type MailpitMessage = {
 }
 
 /**
- * Lee el OTP del correo de verificación desde Mailpit. El registro exige
- * verificar el correo, así que el E2E necesita el buzón local (SMTP 1025).
+ * Lee el correo de verificación desde Mailpit. Devuelve el token y, cuando el
+ * cuerpo lo incluye, la URL del botón. El registro exige verificar el correo,
+ * así que el E2E necesita el buzón local (SMTP 1025).
  */
-async function verificationCodeFor(request: APIRequestContext, email: string) {
+async function verificationMailFor(request: APIRequestContext, email: string) {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const list = await request.get("http://localhost:8025/api/v1/messages?limit=50")
     if (!list.ok()) throw new Error("Mailpit no está disponible en http://localhost:8025")
@@ -27,12 +28,15 @@ async function verificationCodeFor(request: APIRequestContext, email: string) {
     if (message) {
       const detail = await request.get(`http://localhost:8025/api/v1/message/${message.ID}`)
       const content = (await detail.json()) as { Text?: string; HTML?: string }
-      const token = `${content.Text ?? ""}\n${content.HTML ?? ""}`.match(/\b([A-Za-z0-9_-]{40,})\b/)
-      if (token) return token[1]
+      const body = `${content.Text ?? ""}\n${content.HTML ?? ""}`.replace(/&amp;/g, "&")
+      const link = body.match(/https?:\/\/\S+\/verificar\?token=([A-Za-z0-9_-]{20,200})/)
+      if (link) return { token: link[1], url: link[0] }
+      const token = body.match(/\b([A-Za-z0-9_-]{40,})\b/)
+      if (token) return { token: token[1], url: null }
     }
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
-  throw new Error(`No llegó el código de verificación para ${email}`)
+  throw new Error(`No llegó el correo de verificación para ${email}`)
 }
 
 async function closePromoIfVisible(page: Page) {
@@ -475,14 +479,46 @@ test.describe("catálogo Medusa", () => {
 
     await expect(account.getByRole("heading", { level: 1, name: "Verifica tu correo" })).toBeVisible()
     await expect(account.getByText(email)).toBeVisible()
-    const code = await verificationCodeFor(request, email)
-    await account.getByLabel("Código de verificación").fill(code)
+    const { token } = await verificationMailFor(request, email)
+    await account.getByLabel("Código de verificación").fill(token)
     await account.getByRole("button", { name: "Verificar código" }).click()
 
     await expect(account.getByRole("heading", { level: 1, name: "Hola, Cliente" })).toBeVisible()
     await expect(account.getByText(email)).toBeVisible()
     await account.getByRole("button", { name: "Cerrar sesión" }).click()
     await expect(account.getByRole("heading", { name: "Bienvenido de nuevo" })).toBeVisible()
+  })
+
+  test("cuenta B2C confirma el correo desde el botón del enlace", async ({ page, request }) => {
+    const mailpit = await request.get("http://localhost:8025/api/v1/messages").catch(() => null)
+    test.skip(!mailpit?.ok(), "Mailpit no está disponible para leer el enlace de verificación")
+
+    const email = `e2e-link+${Date.now()}@jovy.test`
+    await preventAutoPromo(page)
+    await page.goto("/es/cuenta")
+    await page.getByRole("button", { name: /Crear cuenta/ }).click()
+    const account = page.locator("main")
+    await account.getByLabel("Nombre", { exact: true }).fill("Cliente")
+    await account.getByLabel("Apellidos").fill("Enlace")
+    await account.getByLabel("Correo electrónico").fill(email)
+    await account.getByLabel("Contraseña", { exact: true }).fill("JovyLab123!")
+    await account.locator("form").getByRole("button", { name: "Crear cuenta", exact: true }).click()
+    await expect(account.getByRole("heading", { level: 1, name: "Verifica tu correo" })).toBeVisible()
+
+    const { url } = await verificationMailFor(request, email)
+    expect(url).toBeTruthy()
+    await page.goto(url as string)
+    await expect(page.getByRole("heading", { level: 1, name: "Confirma tu correo" })).toBeVisible()
+    await page.getByRole("button", { name: "Confirmar mi correo" }).click()
+    await expect(page.getByText("Ya puedes iniciar sesión con tu contraseña.")).toBeVisible()
+
+    await page.goto("/es/cuenta")
+    const login = page.locator("main")
+    await login.getByLabel("Correo electrónico").fill(email)
+    await login.getByLabel("Contraseña", { exact: true }).fill("JovyLab123!")
+    await login.locator("form").getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+    await expect(login.getByRole("heading", { level: 1, name: "Hola, Cliente" })).toBeVisible()
+    await login.getByRole("button", { name: "Cerrar sesión" }).click()
   })
 
   test("el cupón inválido se rechaza sin alterar los totales", async ({ page }) => {

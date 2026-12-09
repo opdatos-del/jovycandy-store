@@ -3,13 +3,13 @@ type CustomerVerificationEmail = {
   expiresAt?: string | Date | null
 }
 
-const CODE_FONT =
-  "font-family:'Courier New',Courier,monospace;font-size:18px;letter-spacing:0.06em;font-weight:700;color:#0d2f55;word-break:break-all;"
-
 /**
- * Correo con el código OTP que Medusa genera para verificar el email de un
- * cliente de tienda. Usa tablas e inline styles por compatibilidad con los
- * clientes de correo.
+ * Correo con el enlace de verificación que Medusa genera para el email de un
+ * cliente de tienda. El token viaja en la URL, pero la verificación no se
+ * consume al abrirla: la página pide un botón para evitar que un escáner de
+ * correo use el enlace de un solo uso.
+ *
+ * Usa tablas e inline styles por compatibilidad con los clientes de correo.
  */
 export function renderCustomerVerificationEmail({
   code,
@@ -17,8 +17,9 @@ export function renderCustomerVerificationEmail({
 }: CustomerVerificationEmail) {
   const storefront = (process.env.PUBLIC_STOREFRONT_URL ?? "http://localhost:3000").replace(/\/+$/, "")
   const logo = `${storefront}/assets/brand/logo/jovy-logo.png`
+  const verifyUrl = `${storefront}/es/verificar?token=${encodeURIComponent(code)}`
   const minutes = expiryMinutes(expiresAt)
-  const expiryNote = `El código caduca en ${minutes} minutos y solo puede usarse una vez.`
+  const expiryNote = `El enlace caduca en ${minutes} minutos y solo puede usarse una vez.`
 
   const html = `<!doctype html>
 <html lang="es">
@@ -43,17 +44,21 @@ export function renderCustomerVerificationEmail({
               </td>
             </tr>
             <tr>
-              <td align="center" style="font-size:14px;line-height:1.65;color:#c6d5e4;padding-bottom:24px;">
-                Escribe este código en la tienda para activar tu cuenta.
+              <td align="center" style="font-size:14px;line-height:1.65;color:#c6d5e4;padding-bottom:26px;">
+                Confirma que este correo es tuyo para activar tu cuenta.
               </td>
             </tr>
             <tr>
-              <td align="center" style="padding-bottom:24px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" style="background:#fff5d4;border-radius:14px;max-width:100%;">
-                  <tr>
-                    <td style="padding:18px 24px;${CODE_FONT}">${code}</td>
-                  </tr>
-                </table>
+              <td align="center" style="padding-bottom:26px;">
+                <a href="${verifyUrl}" style="display:inline-block;padding:14px 28px;border-radius:10px;background:#007f7b;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;">
+                  Confirmar mi correo
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="font-size:11px;line-height:1.6;color:#9fb4c9;padding-bottom:18px;word-break:break-all;">
+                Si el botón no funciona, copia este enlace:<br />
+                <a href="${verifyUrl}" style="color:#9fb4c9;">${verifyUrl}</a>
               </td>
             </tr>
             <tr>
@@ -63,7 +68,7 @@ export function renderCustomerVerificationEmail({
             </tr>
             <tr>
               <td align="center" style="border-top:1px solid rgba(255,255,255,0.14);padding-top:16px;font-size:11px;line-height:1.6;color:#9fb4c9;">
-                Nunca compartas este código. El equipo de JovyCandy no te lo pedirá.
+                Nunca compartas este enlace. El equipo de JovyCandy no te lo pedirá.
               </td>
             </tr>
           </table>
@@ -76,13 +81,14 @@ export function renderCustomerVerificationEmail({
   const text = [
     "Verifica tu correo · JovyCandy",
     "",
-    `Tu código de verificación es: ${code}`,
+    "Confirma tu correo con este enlace:",
+    verifyUrl,
     "",
     `${expiryNote} Si no creaste una cuenta, ignora este correo.`,
-    "Nunca compartas este código.",
+    "Nunca compartas este enlace.",
   ].join("\n")
 
-  return { html, text }
+  return { html, text, verifyUrl }
 }
 
 function expiryMinutes(expiresAt: CustomerVerificationEmail["expiresAt"]) {

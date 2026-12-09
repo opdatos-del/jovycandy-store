@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     const limit = consume(`account:verification-confirm:${ip}:${pending.email}`, 10, ATTEMPT_WINDOW_MS)
     if (!limit.allowed) return tooManyAttempts(limit.retryAfter)
 
-    await confirmCustomerVerification(pending.token, code)
+    await confirmCustomerVerification(code, pending.token)
 
     // Sin la contraseña (por ejemplo tras recargar la página) no se puede
     // abrir sesión: el correo ya quedó verificado y se pide iniciar sesión.

@@ -232,11 +232,11 @@ export async function requestCustomerVerification(
   return payload.verification ?? null
 }
 
-export async function confirmCustomerVerification(token: string, code: string) {
+export async function confirmCustomerVerification(code: string, token?: string) {
   try {
     return await request<AuthVerification>("/auth/verification/confirm", {
       method: "POST",
-      token,
+      ...(token ? { token } : {}),
       body: { code, code_provider: "token" },
     })
   } catch (error) {
