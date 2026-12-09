@@ -1,5 +1,6 @@
 import {
   effectivePermissionKeys,
+  hasAdminPermissions,
   isGlobalAdmin,
   permissionAllows,
   permissionKey,
@@ -63,5 +64,16 @@ describe("resolución de permisos", () => {
     const allow = toPermissionSet([{ resource: "medusa_products", operation: "read" }])
     const deny = toPermissionSet([{ resource: "medusa_products", operation: "read" }])
     expect(permissionAllows(allow, deny, "medusa_products", "read")).toBe(false)
+  })
+
+  it("exige permisos para cargar el shell del Admin", () => {
+    const base = {
+      userId: "user_1",
+      roles: [] as string[],
+      can: () => false,
+    }
+    expect(hasAdminPermissions({ ...base, permissions: [], wildcard: false })).toBe(false)
+    expect(hasAdminPermissions({ ...base, permissions: [], wildcard: true })).toBe(true)
+    expect(hasAdminPermissions({ ...base, permissions: ["jovy_dashboard:read"], wildcard: false })).toBe(true)
   })
 })

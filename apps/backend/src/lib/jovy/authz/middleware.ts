@@ -5,6 +5,7 @@ import type JovyAuthzModuleService from "@jovy/modules/jovy-authz/service"
 import { readAuthzCache, writeAuthzCache } from "./cache"
 import {
   effectivePermissionKeys,
+  hasAdminPermissions,
   isGlobalAdmin,
   permissionAllows,
   type AuthzSnapshot,
@@ -126,8 +127,15 @@ export async function authorizeJovyAdmin(
   }
 
   // Lecturas mínimas necesarias para pintar el shell. Ya se validó identidad y
-  // existencia del usuario; no conceden acceso a datos de negocio.
-  if (isAuthenticatedShellRead(req.method, pathname)) return next()
+  // existencia del usuario; no conceden acceso a datos de negocio. Un usuario
+  // sin ningún permiso no debe entrar al Admin: se corta aquí en vez de dejar
+  // que la UI cargue un shell vacío.
+  if (isAuthenticatedShellRead(req.method, pathname)) {
+    if (!hasAdminPermissions(snapshot)) {
+      return deny(res, 403, "Tu usuario no tiene permisos asignados.")
+    }
+    return next()
+  }
 
   if (pathname.startsWith("/admin/jovy/")) {
     const rule = matchJovyRule(req.method, pathname)

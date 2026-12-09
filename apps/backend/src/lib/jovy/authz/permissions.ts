@@ -73,6 +73,15 @@ export function isGlobalAdmin(allow: ReadonlySet<string>, deny: ReadonlySet<stri
   return allow.has("*:*") && deny.size === 0
 }
 
+/**
+ * Un usuario puede siquiera cargar el shell del Admin solo si tiene algún
+ * permiso efectivo. Evita que una sesión autenticada pero sin roles vea el
+ * panel vacío o sondeé rutas del shell.
+ */
+export function hasAdminPermissions(authz: AuthzSnapshot) {
+  return authz.wildcard || authz.permissions.length > 0
+}
+
 export function contactResource(contactType: ContactType) {
   return CONTACT_TYPE_RESOURCE[contactType]
 }

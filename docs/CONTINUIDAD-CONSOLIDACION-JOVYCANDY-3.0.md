@@ -1582,6 +1582,20 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - El aviso de pago fallido depende de un webhook real de Stripe; quedó cubierto
   con pruebas unitarias de plantilla y typecheck, no con E2E.
 
+### Acceso al Admin (2026-12-09)
+
+- `authorizeJovyAdmin` ahora exige al menos un permiso efectivo incluso para
+  las lecturas mínimas del shell: una sesión autenticada sin roles recibe 403
+  en vez de cargar un panel vacío.
+- Auditoría local: 3 usuarios. `admin@jovy.mx` y un usuario histórico tienen
+  `superadmin`; `admin@local.test` no tiene ningún rol y queda bloqueado.
+- No se activó `authVerificationsPerActor.user`: el formulario email/password
+  del dashboard no maneja `verification_required` (solo los flujos SSO/cloud),
+  así que activarlo rompería el login del Admin.
+- La verificación de identidad del Admin se apoya en la invitación enviada al
+  correo (el alta exige el token) más la asignación explícita de rol. Un OTP
+  adicional después del login requeriría una página propia dentro del Admin.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`
