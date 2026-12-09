@@ -1524,9 +1524,34 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - Nuevo subscriber `jovy-invite-email` para `invite.created` e `invite.resent`:
   consulta la invitación, arma `/app/invite?token=…` y envía el correo de
   “Crear mi cuenta”. Probado creando y borrando una invitación real.
-- Pendiente de producto: verificación de correo de clientes
-  (`authVerificationsPerActor`) no está activada; los correos actuales son solo
-  para identidades del Admin.
+
+### Verificación de correo de clientes de tienda (2026-12-09)
+
+- `medusa-config.ts` activa `http.authVerificationsPerActor.customer` para
+  `emailpass` + `email`. El Admin (actor `user`) no cambia su acceso.
+- El login de un cliente sin verificar responde `verification_required: true`
+  con un token **sin actor**; ese token solo autoriza
+  `/auth/verification/request` y `/auth/verification/confirm`, nunca una sesión.
+- El registro siempre devuelve un token sin actor; el storefront crea el
+  cliente con él y luego inicia sesión, que es donde aparece el estado pendiente.
+- Nuevo subscriber `jovy-customer-verification`: escucha
+  `auth.verification_requested`, omite identidades del Admin y envía el código
+  con la plantilla de marca. El código del provider `token` es un valor
+  aleatorio largo (base64url), no un OTP de 6 dígitos.
+- Storefront:
+  - `customer.ts` tipa la respuesta de autenticación y expone
+    `requestCustomerVerification` / `confirmCustomerVerification`.
+  - `customer-session.ts` guarda el token pendiente en una cookie HttpOnly de
+    15 minutos (`jovy_verification`).
+  - Rutas nuevas `/api/account/verification/request` y
+    `/api/account/verification/confirm`, con límites de intentos.
+  - La pantalla de cuenta muestra el formulario de código, reenviar y cambiar
+    correo; si se recarga sin contraseña, tras verificar pide iniciar sesión.
+- Relleno previo obligatorio: `migration-scripts/backfill-customer-email-verification.ts`
+  marcó 34 identidades históricas como verificadas antes de activar la regla;
+  sin él, esos clientes habrían quedado bloqueados en el siguiente login.
+- Verificado: flujo directo de login → código → confirmación → login con actor,
+  correo en Mailpit y E2E de registro, verificación, perfil y logout.
 
 ### Pendientes
 

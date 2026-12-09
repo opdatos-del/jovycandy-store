@@ -45,11 +45,21 @@ export function AccountShell({ locale, dictionary, children }: Props) {
   const [auth, setAuth] = useState({ email: "", password: "", first_name: "", last_name: "" })
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof typeof auth, string>>>({})
   const [error, setError] = useState("")
+  const [notice, setNotice] = useState("")
+  const [verification, setVerification] = useState<{ email: string } | null>(null)
+  const [code, setCode] = useState("")
 
   useEffect(() => {
     let cancelled = false
-    void jsonRequest<{ customer: Customer | null }>("/api/account")
-      .then(({ customer }) => { if (!cancelled) setCustomer(customer) })
+    void jsonRequest<{
+      customer: Customer | null
+      verificationPending?: { email: string } | null
+    }>("/api/account")
+      .then(({ customer, verificationPending }) => {
+        if (cancelled) return
+        setCustomer(customer)
+        if (verificationPending) setVerification({ email: verificationPending.email })
+      })
       .catch(() => { if (!cancelled) setCustomer(null) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -67,6 +77,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
   function changeMode(next: "login" | "register") {
     setMode(next)
     setError("")
+    setNotice("")
     setFieldErrors({})
     // No conservar la contraseña al cambiar de formulario.
     setAuth((current) => ({ ...current, password: "" }))
@@ -98,11 +109,16 @@ export function AccountShell({ locale, dictionary, children }: Props) {
   async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError("")
+    setNotice("")
     if (!validateAuth()) return
     setBusy(true)
     try {
       const path = mode === "login" ? "/api/account" : "/api/account/register"
-      const result = await jsonRequest<{ customer: Customer | null }>(path, {
+      const result = await jsonRequest<{
+        customer?: Customer | null
+        verificationRequired?: boolean
+        email?: string
+      }>(path, {
         method: "POST",
         body: JSON.stringify({
           ...auth,
@@ -111,7 +127,14 @@ export function AccountShell({ locale, dictionary, children }: Props) {
           last_name: auth.last_name.trim(),
         }),
       })
-      setCustomer(result.customer)
+      if (result.verificationRequired) {
+        // La contraseña se conserva solo en memoria para completar el OTP.
+        setVerification({ email: result.email ?? auth.email.trim().toLowerCase() })
+        setCode("")
+        setNotice("")
+        return
+      }
+      setCustomer(result.customer ?? null)
       setAuth({ email: "", password: "", first_name: "", last_name: "" })
       setFieldErrors({})
       notify({ title: dictionary.commerce.sessionStarted })
@@ -134,6 +157,71 @@ export function AccountShell({ locale, dictionary, children }: Props) {
     }
   }
 
+  async function submitVerification(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError("")
+    setNotice("")
+    const normalized = code.trim()
+    if (!/^[A-Za-z0-9_-]{20,200}$/.test(normalized)) {
+      setError(spanish ? "Escribe el código que recibiste por correo." : "Enter the code you received by email.")
+      return
+    }
+    const pendingEmail = verification?.email ?? auth.email
+    setBusy(true)
+    try {
+      const result = await jsonRequest<{
+        customer?: Customer | null
+        loginRequired?: boolean
+        email?: string
+      }>("/api/account/verification/confirm", {
+        method: "POST",
+        body: JSON.stringify({ code: normalized, password: auth.password }),
+      })
+      setVerification(null)
+      setCode("")
+      if (result.customer) {
+        setCustomer(result.customer)
+        setAuth({ email: "", password: "", first_name: "", last_name: "" })
+        notify({ title: dictionary.commerce.sessionStarted })
+        await refreshCart()
+      } else {
+        setMode("login")
+        setAuth((current) => ({
+          ...current,
+          email: result.email ?? pendingEmail,
+          password: "",
+        }))
+        setNotice(dictionary.account.verifiedLogin)
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : dictionary.commerce.error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resendCode() {
+    setError("")
+    setNotice("")
+    setBusy(true)
+    try {
+      await jsonRequest("/api/account/verification/request", { method: "POST" })
+      setNotice(dictionary.account.codeSent)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : dictionary.commerce.error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function changeEmail() {
+    setVerification(null)
+    setCode("")
+    setError("")
+    setNotice("")
+    setAuth((current) => ({ ...current, password: "" }))
+  }
+
   const refreshCustomer = async () => {
     const result = await jsonRequest<{ customer: Customer | null }>("/api/account")
     setCustomer(result.customer)
@@ -150,6 +238,9 @@ export function AccountShell({ locale, dictionary, children }: Props) {
       setAuth({ email: "", password: "", first_name: "", last_name: "" })
       setFieldErrors({})
       setError("")
+      setNotice("")
+      setVerification(null)
+      setCode("")
       notify({ title: dictionary.commerce.sessionClosed, tone: "info" })
       await refreshCart()
       router.replace(`/${locale}/cuenta`)
@@ -233,85 +324,140 @@ export function AccountShell({ locale, dictionary, children }: Props) {
             </aside>
 
             <div className="p-5 sm:p-8">
-              <div
-                role="group"
-                aria-label={spanish ? "Entrar o crear cuenta" : "Sign in or create account"}
-                className="flex rounded-full border border-jovy-ink-line bg-jovy-sand p-1"
-              >
-                {([
-                  ["login", dictionary.account.login],
-                  ["register", dictionary.account.register],
-                ] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={mode === value}
-                    onClick={() => changeMode(value)}
-                    className={`min-h-10 flex-1 rounded-full px-3 text-sm font-semibold transition ${
-                      mode === value
-                        ? "bg-jovy-ink text-white shadow-sm"
-                        : "text-jovy-ink-soft hover:text-jovy-ink"
-                    }`}
+              {verification ? (
+                <>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-jovy-berry">
+                    {spanish ? "JovyCandy · Cuenta" : "JovyCandy · Account"}
+                  </p>
+                  <h1 className="mt-2 text-3xl font-semibold tracking-tight text-jovy-ink">
+                    {dictionary.account.verifyTitle}
+                  </h1>
+                  <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
+                    {dictionary.account.verifyLead}{" "}
+                    <strong className="break-all font-semibold text-jovy-ink">{verification.email}</strong>.
+                  </p>
+
+                  <form onSubmit={submitVerification} noValidate aria-busy={busy} className="mt-6 grid gap-4">
+                    <TextField
+                      label={dictionary.account.verificationCode}
+                      name="code"
+                      autoComplete="one-time-code"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      autoFocus
+                      maxLength={200}
+                      value={code}
+                      onChange={(event) => setCode(event.target.value.trim())}
+                    />
+                    {notice ? <Alert tone="info">{notice}</Alert> : null}
+                    {error ? <Alert tone="error">{error}</Alert> : null}
+                    <Button type="submit" size="lg" disabled={busy} className="w-full">
+                      {busy ? dictionary.commerce.processing : dictionary.account.verify}
+                    </Button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void resendCode()}
+                        disabled={busy}
+                        className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4 disabled:opacity-50"
+                      >
+                        {dictionary.account.resendCode}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={changeEmail}
+                        disabled={busy}
+                        className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4 disabled:opacity-50"
+                      >
+                        {dictionary.account.changeEmail}
+                      </button>
+                    </div>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <div
+                    role="group"
+                    aria-label={spanish ? "Entrar o crear cuenta" : "Sign in or create account"}
+                    className="flex rounded-full border border-jovy-ink-line bg-jovy-sand p-1"
                   >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-jovy-berry">
-                {spanish ? "JovyCandy · Cuenta" : "JovyCandy · Account"}
-              </p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight text-jovy-ink">
-                {mode === "login" ? dictionary.account.loginTitle : dictionary.account.registerTitle}
-              </h1>
-              <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
-                {mode === "login" ? dictionary.account.loginLead : dictionary.account.registerLead}
-              </p>
-
-              <form onSubmit={submitAuth} noValidate aria-busy={busy} className="mt-6 grid gap-4">
-                {mode === "register" ? (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <TextField label={dictionary.account.firstName} name="first_name" autoComplete="given-name"
-                      maxLength={80} value={auth.first_name} error={fieldErrors.first_name}
-                      onChange={(event) => updateAuth("first_name", event.target.value)} />
-                    <TextField label={dictionary.account.lastName} name="last_name" autoComplete="family-name"
-                      maxLength={120} value={auth.last_name} error={fieldErrors.last_name}
-                      onChange={(event) => updateAuth("last_name", event.target.value)} />
+                    {([
+                      ["login", dictionary.account.login],
+                      ["register", dictionary.account.register],
+                    ] as const).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={mode === value}
+                        onClick={() => changeMode(value)}
+                        className={`min-h-10 flex-1 rounded-full px-3 text-sm font-semibold transition ${
+                          mode === value
+                            ? "bg-jovy-ink text-white shadow-sm"
+                            : "text-jovy-ink-soft hover:text-jovy-ink"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
-                ) : null}
-                <TextField
-                  label={dictionary.account.email}
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  maxLength={254}
-                  value={auth.email}
-                  error={fieldErrors.email}
-                  onChange={(event) => updateAuth("email", event.target.value)}
-                />
-                <PasswordField
-                  label={dictionary.account.password}
-                  name="password"
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  value={auth.password}
-                  error={fieldErrors.password}
-                  hint={mode === "register" ? (spanish ? "Usa al menos 8 caracteres." : "Use at least 8 characters.") : undefined}
-                  minLength={8}
-                  spanish={spanish}
-                  onChange={(value) => updateAuth("password", value)}
-                />
-                {error ? <Alert tone="error">{error}</Alert> : null}
-                <Button type="submit" size="lg" disabled={busy} className="w-full">
-                  {busy
-                    ? dictionary.commerce.processing
-                    : mode === "login"
-                      ? dictionary.account.login
-                      : dictionary.account.register}
-                </Button>
-              </form>
+
+                  <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-jovy-berry">
+                    {spanish ? "JovyCandy · Cuenta" : "JovyCandy · Account"}
+                  </p>
+                  <h1 className="mt-2 text-3xl font-semibold tracking-tight text-jovy-ink">
+                    {mode === "login" ? dictionary.account.loginTitle : dictionary.account.registerTitle}
+                  </h1>
+                  <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
+                    {mode === "login" ? dictionary.account.loginLead : dictionary.account.registerLead}
+                  </p>
+
+                  <form onSubmit={submitAuth} noValidate aria-busy={busy} className="mt-6 grid gap-4">
+                    {mode === "register" ? (
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <TextField label={dictionary.account.firstName} name="first_name" autoComplete="given-name"
+                          maxLength={80} value={auth.first_name} error={fieldErrors.first_name}
+                          onChange={(event) => updateAuth("first_name", event.target.value)} />
+                        <TextField label={dictionary.account.lastName} name="last_name" autoComplete="family-name"
+                          maxLength={120} value={auth.last_name} error={fieldErrors.last_name}
+                          onChange={(event) => updateAuth("last_name", event.target.value)} />
+                      </div>
+                    ) : null}
+                    <TextField
+                      label={dictionary.account.email}
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      maxLength={254}
+                      value={auth.email}
+                      error={fieldErrors.email}
+                      onChange={(event) => updateAuth("email", event.target.value)}
+                    />
+                    <PasswordField
+                      label={dictionary.account.password}
+                      name="password"
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      value={auth.password}
+                      error={fieldErrors.password}
+                      hint={mode === "register" ? (spanish ? "Usa al menos 8 caracteres." : "Use at least 8 characters.") : undefined}
+                      minLength={8}
+                      spanish={spanish}
+                      onChange={(value) => updateAuth("password", value)}
+                    />
+                    {notice ? <Alert tone="success">{notice}</Alert> : null}
+                    {error ? <Alert tone="error">{error}</Alert> : null}
+                    <Button type="submit" size="lg" disabled={busy} className="w-full">
+                      {busy
+                        ? dictionary.commerce.processing
+                        : mode === "login"
+                          ? dictionary.account.login
+                          : dictionary.account.register}
+                    </Button>
+                  </form>
+                </>
+              )}
 
               <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-jovy-ink-soft">
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" className="mt-0.5 shrink-0">

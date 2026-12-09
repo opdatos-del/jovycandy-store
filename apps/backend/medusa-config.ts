@@ -32,6 +32,11 @@ module.exports = defineConfig({
       authCors: process.env.AUTH_CORS!,
       jwtSecret: process.env.JWT_SECRET,
       cookieSecret: process.env.COOKIE_SECRET,
+      // Los clientes de tienda confirman su correo con un código de un solo
+      // uso. El Admin (actor `user`) conserva su acceso sin este paso.
+      authVerificationsPerActor: {
+        customer: [{ entity_type: "email", auth_provider: "emailpass" }],
+      },
     },
     cookieOptions: { secure: runtime.secureSessionCookie },
   },

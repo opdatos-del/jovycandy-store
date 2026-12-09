@@ -5,10 +5,16 @@ import {
   clearCustomerToken,
   getCurrentCustomer,
   getCustomerToken,
+  getPendingVerification,
   invalidateCustomerCache,
   setCustomerToken,
+  setPendingVerification,
 } from "@/lib/medusa/customer-session"
-import { loginCustomer, updateCustomerProfile } from "@/lib/medusa/customer"
+import {
+  loginCustomer,
+  requestCustomerVerification,
+  updateCustomerProfile,
+} from "@/lib/medusa/customer"
 import { assertSameOrigin, errorResponse, optionalString, requiredString, ValidationError } from "@/lib/medusa/http"
 import { clientAddress, consume, resetLimit } from "@/lib/security/rate-limit"
 
@@ -41,10 +47,20 @@ export async function POST(request: Request) {
       return tooManyAttempts(Math.max(accountLimit.retryAfter, ipLimit.retryAfter))
     }
 
-    const token = await loginCustomer(email, password)
+    const result = await loginCustomer(email, password)
+    if (result.verificationRequired) {
+      await requestCustomerVerification(
+        result.token,
+        result.verification?.entity_id ?? email,
+        result.verification?.entity_type ?? "email",
+      )
+      await setPendingVerification({ token: result.token, email })
+      resetLimit(accountKey)
+      return NextResponse.json({ verificationRequired: true, email })
+    }
     resetLimit(accountKey)
-    await attachCartOnLogin(token)
-    await setCustomerToken(token)
+    await attachCartOnLogin(result.token)
+    await setCustomerToken(result.token)
     const customer = await getCurrentCustomer()
     return NextResponse.json({ customer })
   } catch (error) {
@@ -54,7 +70,11 @@ export async function POST(request: Request) {
 
 export async function GET() {
   const customer = await getCurrentCustomer()
-  return NextResponse.json({ customer })
+  const pending = customer ? null : await getPendingVerification()
+  return NextResponse.json({
+    customer,
+    verificationPending: pending ? { email: pending.email } : null,
+  })
 }
 
 export async function DELETE(request: Request) {

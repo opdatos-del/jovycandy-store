@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
 
 async function expectNoHorizontalOverflow(page: Page) {
   const dimensions = await page.evaluate(() => ({
@@ -6,6 +6,33 @@ async function expectNoHorizontalOverflow(page: Page) {
     scrollWidth: document.documentElement.scrollWidth,
   }))
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1)
+}
+
+type MailpitMessage = {
+  ID: string
+  To?: Array<{ Address?: string }>
+}
+
+/**
+ * Lee el OTP del correo de verificación desde Mailpit. El registro exige
+ * verificar el correo, así que el E2E necesita el buzón local (SMTP 1025).
+ */
+async function verificationCodeFor(request: APIRequestContext, email: string) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const list = await request.get("http://localhost:8025/api/v1/messages?limit=50")
+    if (!list.ok()) throw new Error("Mailpit no está disponible en http://localhost:8025")
+    const { messages } = (await list.json()) as { messages: MailpitMessage[] }
+    const message = messages.find((entry) =>
+      entry.To?.some((to) => to.Address?.toLowerCase() === email.toLowerCase()))
+    if (message) {
+      const detail = await request.get(`http://localhost:8025/api/v1/message/${message.ID}`)
+      const content = (await detail.json()) as { Text?: string; HTML?: string }
+      const token = `${content.Text ?? ""}\n${content.HTML ?? ""}`.match(/\b([A-Za-z0-9_-]{40,})\b/)
+      if (token) return token[1]
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  throw new Error(`No llegó el código de verificación para ${email}`)
 }
 
 async function closePromoIfVisible(page: Page) {
@@ -431,8 +458,12 @@ test.describe("catálogo Medusa", () => {
     await expect(page.getByRole("button", { name: "Contactar para comprar" })).toBeVisible()
   })
 
-  test("cuenta B2C permite registro, perfil y logout", async ({ page }) => {
+  test("cuenta B2C permite registro, verificación por correo, perfil y logout", async ({ page, request }) => {
+    const mailpit = await request.get("http://localhost:8025/api/v1/messages").catch(() => null)
+    test.skip(!mailpit?.ok(), "Mailpit no está disponible para leer el código de verificación")
+
     const email = `e2e+${Date.now()}@jovy.test`
+    await preventAutoPromo(page)
     await page.goto("/es/cuenta")
     await page.getByRole("button", { name: /Crear cuenta/ }).click()
     const account = page.locator("main")
@@ -441,6 +472,13 @@ test.describe("catálogo Medusa", () => {
     await account.getByLabel("Correo electrónico").fill(email)
     await account.getByLabel("Contraseña", { exact: true }).fill("JovyLab123!")
     await account.locator("form").getByRole("button", { name: "Crear cuenta", exact: true }).click()
+
+    await expect(account.getByRole("heading", { level: 1, name: "Verifica tu correo" })).toBeVisible()
+    await expect(account.getByText(email)).toBeVisible()
+    const code = await verificationCodeFor(request, email)
+    await account.getByLabel("Código de verificación").fill(code)
+    await account.getByRole("button", { name: "Verificar código" }).click()
+
     await expect(account.getByRole("heading", { level: 1, name: "Hola, Cliente" })).toBeVisible()
     await expect(account.getByText(email)).toBeVisible()
     await account.getByRole("button", { name: "Cerrar sesión" }).click()

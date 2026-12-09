@@ -147,40 +147,104 @@ function normalizeCustomer(raw: RawCustomer): Customer | null {
   }
 }
 
-export async function loginCustomer(email: string, password: string): Promise<string> {
-  const payload = await request<{ token?: string }>("/auth/customer/emailpass", {
-    method: "POST",
-    body: { email, password },
-  })
-  if (!payload.token) throw new StoreApiError("Correo o contraseña incorrectos.", 401)
-  return payload.token
+export type AuthVerification = {
+  id?: string
+  entity_id?: string
+  entity_type?: string
+  code_provider?: string
+  verified_at?: string | null
 }
 
-export async function registerCustomer(input: {
-  email: string
-  password: string
-  first_name: string
-  last_name: string
-}): Promise<string> {
-  let token: string
-  try {
-    const registration = await request<{ token?: string }>("/auth/customer/emailpass/register", {
-      method: "POST",
-      body: { email: input.email, password: input.password },
-    })
-    if (!registration.token) throw new StoreApiError("No se pudo crear la cuenta.", 400)
-    token = registration.token
-  } catch (error) {
-    if (!(error instanceof StoreApiError) || error.status !== 401) throw error
-    token = await loginCustomer(input.email, input.password)
-  }
+export type CustomerAuth = {
+  token: string
+  verificationRequired: boolean
+  verification: AuthVerification | null
+}
 
+type RawAuthResponse = {
+  token?: string
+  verification_required?: boolean
+  verification?: AuthVerification | null
+}
+
+async function authRequest(path: string, body: unknown): Promise<CustomerAuth> {
+  const payload = await request<RawAuthResponse>(path, { method: "POST", body })
+  if (!payload.token) throw new StoreApiError("Correo o contraseña incorrectos.", 401)
+  return {
+    token: payload.token,
+    verificationRequired: payload.verification_required === true,
+    verification: payload.verification ?? null,
+  }
+}
+
+export function loginCustomer(email: string, password: string): Promise<CustomerAuth> {
+  return authRequest("/auth/customer/emailpass", { email, password })
+}
+
+async function createCustomerAccount(
+  token: string,
+  input: { email: string; first_name: string; last_name: string },
+) {
   await request("/store/customers", {
     method: "POST",
     token,
     body: { email: input.email, first_name: input.first_name, last_name: input.last_name },
   })
+}
+
+/**
+ * Registra o recupera la identidad del cliente. Si Medusa exige verificar el
+ * correo, devuelve `verificationRequired` con el token sin actor: ese token
+ * solo sirve para pedir y confirmar el código, nunca como sesión.
+ */
+export async function registerCustomer(input: {
+  email: string
+  password: string
+  first_name: string
+  last_name: string
+}): Promise<CustomerAuth> {
+  let result: CustomerAuth
+  try {
+    result = await authRequest("/auth/customer/emailpass/register", {
+      email: input.email,
+      password: input.password,
+    })
+  } catch (error) {
+    if (!(error instanceof StoreApiError) || error.status !== 401) throw error
+    return loginCustomer(input.email, input.password)
+  }
+
+  await createCustomerAccount(result.token, input)
+  if (result.verificationRequired) return result
   return loginCustomer(input.email, input.password)
+}
+
+export async function requestCustomerVerification(
+  token: string,
+  entityId: string,
+  entityType = "email",
+) {
+  const payload = await request<{ verification?: AuthVerification }>("/auth/verification/request", {
+    method: "POST",
+    token,
+    body: { entity_id: entityId, entity_type: entityType, code_provider: "token" },
+  })
+  return payload.verification ?? null
+}
+
+export async function confirmCustomerVerification(token: string, code: string) {
+  try {
+    return await request<AuthVerification>("/auth/verification/confirm", {
+      method: "POST",
+      token,
+      body: { code, code_provider: "token" },
+    })
+  } catch (error) {
+    if (error instanceof StoreApiError && [400, 401, 403].includes(error.status)) {
+      throw new StoreApiError("El código no es válido o ya venció.", 400)
+    }
+    throw error
+  }
 }
 
 export async function getCustomer(token: string): Promise<Customer | null> {

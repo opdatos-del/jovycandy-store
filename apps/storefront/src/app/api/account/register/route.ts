@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server"
 
 import { attachCartOnLogin } from "@/lib/medusa/cart-session"
-import { getCurrentCustomer, setCustomerToken } from "@/lib/medusa/customer-session"
-import { loginCustomer, registerCustomer } from "@/lib/medusa/customer"
+import {
+  getCurrentCustomer,
+  setCustomerToken,
+  setPendingVerification,
+} from "@/lib/medusa/customer-session"
+import {
+  registerCustomer,
+  requestCustomerVerification,
+} from "@/lib/medusa/customer"
 import { assertSameOrigin, errorResponse, requiredString, ValidationError } from "@/lib/medusa/http"
 import { clientAddress, consume, resetLimit } from "@/lib/security/rate-limit"
 
@@ -37,18 +44,30 @@ export async function POST(request: Request) {
       return tooManyAttempts(Math.max(accountLimit.retryAfter, ipLimit.retryAfter))
     }
 
-    const token = await registerCustomer({
+    const result = await registerCustomer({
       email,
       password,
       first_name: firstName,
       last_name: lastName,
-    }).catch(async () => {
-      // Si la identidad ya existe, la operación se comporta como login.
-      return loginCustomer(email, password)
     })
+    if (result.verificationRequired) {
+      await requestCustomerVerification(
+        result.token,
+        result.verification?.entity_id ?? email,
+        result.verification?.entity_type ?? "email",
+      )
+      await setPendingVerification({
+        token: result.token,
+        email,
+        first_name: firstName,
+        last_name: lastName,
+      })
+      resetLimit(accountKey)
+      return NextResponse.json({ verificationRequired: true, email })
+    }
     resetLimit(accountKey)
-    await attachCartOnLogin(token)
-    await setCustomerToken(token)
+    await attachCartOnLogin(result.token)
+    await setCustomerToken(result.token)
     const customer = await getCurrentCustomer()
     return NextResponse.json({ customer })
   } catch (error) {
