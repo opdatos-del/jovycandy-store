@@ -1559,6 +1559,29 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - Verificado: flujo directo de login → código → confirmación → login con actor,
   correo en Mailpit y E2E de registro con código pegado y con el botón del enlace.
 
+### Correos P0 de cuenta y pagos (2026-12-09)
+
+- **Reset de cliente**: `jovy-password-reset` ya no omite al actor
+  `customer`; envía a `PUBLIC_STOREFRONT_URL/es/restablecer?token=…` con la
+  plantilla compartida `customer-email.ts`.
+- Storefront:
+  - `/es/restablecer` pide el correo o, con token, la nueva contraseña.
+  - `/api/account/password/request` responde igual exista o no la cuenta.
+  - `/api/account/password/reset` valida el token de un solo uso contra Medusa,
+    cambia la contraseña, vuelve a iniciar sesión y notifica el cambio.
+  - La pantalla de acceso enlaza “¿Olvidaste tu contraseña?”.
+- **Confirmación de contraseña cambiada**: ruta de tienda
+  `/store/jovy/security/password-changed`, autenticada por la sesión del cliente,
+  que solo envía al correo del propio cliente.
+- **Pago fallido**: `jovy-payment-failed` escucha `payment.webhook_received`
+  (Medusa ignora los fallos), resuelve el carrito por
+  `cart_payment_collection`, envía el aviso con enlace al carrito y marca la
+  sesión con `metadata.jovy_failure_email_at` para no duplicar en reintentos.
+- Verificado con Mailpit: enlace de reset, cambio de contraseña, sesión
+  automática y confirmación posterior. E2E de cuenta ampliado con este flujo.
+- El aviso de pago fallido depende de un webhook real de Stripe; quedó cubierto
+  con pruebas unitarias de plantilla y typecheck, no con E2E.
+
 ### Pendientes
 
 - Stripe CLI debe apuntar a `http://127.0.0.1:9000/hooks/payment/stripe_stripe`

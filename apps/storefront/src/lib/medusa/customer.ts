@@ -247,6 +247,26 @@ export async function confirmCustomerVerification(code: string, token?: string) 
   }
 }
 
+export async function requestCustomerPasswordReset(email: string) {
+  await request("/auth/customer/emailpass/reset-password", {
+    method: "POST",
+    body: { identifier: email },
+  })
+}
+
+export async function updateCustomerPassword(token: string, password: string) {
+  await request("/auth/customer/emailpass/update", {
+    method: "POST",
+    token,
+    body: { password },
+  })
+}
+
+/** Avisa a Medusa para que envíe la confirmación de contraseña cambiada. */
+export async function notifyPasswordChanged(token: string) {
+  await request("/store/jovy/security/password-changed", { method: "POST", token, body: {} })
+}
+
 export async function getCustomer(token: string): Promise<Customer | null> {
   const payload = await request<{ customer?: RawCustomer }>("/store/customers/me", { token })
   return normalizeCustomer(payload.customer ?? {})

@@ -41,3 +41,5 @@ export default async function VerifyEmailPage({
     </main>
   )
 }
+
+export const instant = false

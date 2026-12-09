@@ -446,6 +446,16 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                       spanish={spanish}
                       onChange={(value) => updateAuth("password", value)}
                     />
+                    {mode === "login" ? (
+                      <div className="-mt-1 text-right">
+                        <Link
+                          href={`/${locale}/restablecer`}
+                          className="text-xs font-medium text-jovy-ink-soft underline underline-offset-4 hover:text-jovy-ink"
+                        >
+                          {dictionary.account.forgotPassword}
+                        </Link>
+                      </div>
+                    ) : null}
                     {notice ? <Alert tone="success">{notice}</Alert> : null}
                     {error ? <Alert tone="error">{error}</Alert> : null}
                     <Button type="submit" size="lg" disabled={busy} className="w-full">

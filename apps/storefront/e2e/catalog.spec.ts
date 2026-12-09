@@ -14,29 +14,43 @@ type MailpitMessage = {
 }
 
 /**
- * Lee el correo de verificación desde Mailpit. Devuelve el token y, cuando el
- * cuerpo lo incluye, la URL del botón. El registro exige verificar el correo,
- * así que el E2E necesita el buzón local (SMTP 1025).
+ * Espera un correo para `email` cuyo cuerpo cumpla `pattern` y devuelve la
+ * coincidencia. El registro y el reset exigen leer el buzón local (SMTP 1025).
  */
-async function verificationMailFor(request: APIRequestContext, email: string) {
+async function mailMatchFor(
+  request: APIRequestContext,
+  email: string,
+  pattern: RegExp,
+): Promise<RegExpMatchArray> {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const list = await request.get("http://localhost:8025/api/v1/messages?limit=50")
     if (!list.ok()) throw new Error("Mailpit no está disponible en http://localhost:8025")
     const { messages } = (await list.json()) as { messages: MailpitMessage[] }
-    const message = messages.find((entry) =>
-      entry.To?.some((to) => to.Address?.toLowerCase() === email.toLowerCase()))
-    if (message) {
+    for (const message of messages) {
+      if (!message.To?.some((to) => to.Address?.toLowerCase() === email.toLowerCase())) continue
       const detail = await request.get(`http://localhost:8025/api/v1/message/${message.ID}`)
       const content = (await detail.json()) as { Text?: string; HTML?: string }
       const body = `${content.Text ?? ""}\n${content.HTML ?? ""}`.replace(/&amp;/g, "&")
-      const link = body.match(/https?:\/\/\S+\/verificar\?token=([A-Za-z0-9_-]{20,200})/)
-      if (link) return { token: link[1], url: link[0] }
-      const token = body.match(/\b([A-Za-z0-9_-]{40,})\b/)
-      if (token) return { token: token[1], url: null }
+      const match = body.match(pattern)
+      if (match) return match
     }
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
-  throw new Error(`No llegó el correo de verificación para ${email}`)
+  throw new Error(`No llegó el correo esperado para ${email}`)
+}
+
+async function verificationMailFor(request: APIRequestContext, email: string) {
+  const link = await mailMatchFor(
+    request,
+    email,
+    /https?:\/\/\S+\/verificar\?token=([A-Za-z0-9_-]{20,200})/,
+  )
+  return { token: link[1], url: link[0] }
+}
+
+async function resetMailFor(request: APIRequestContext, email: string) {
+  const link = await mailMatchFor(request, email, /https?:\/\/\S+\/restablecer\?token=[^\s"'<>]+/)
+  return { url: link[0] }
 }
 
 async function closePromoIfVisible(page: Page) {
@@ -487,6 +501,32 @@ test.describe("catálogo Medusa", () => {
     await expect(account.getByText(email)).toBeVisible()
     await account.getByRole("button", { name: "Cerrar sesión" }).click()
     await expect(account.getByRole("heading", { name: "Bienvenido de nuevo" })).toBeVisible()
+
+    // Recuperación: el enlace llega por correo y permite elegir otra contraseña.
+    await account.getByRole("link", { name: "¿Olvidaste tu contraseña?" }).click()
+    const reset = page.locator("main")
+    await expect(reset.getByRole("heading", { level: 1, name: "Recupera tu cuenta" })).toBeVisible()
+    await reset.getByLabel("Correo electrónico").fill(email)
+    await reset.getByRole("button", { name: "Enviar enlace" }).click()
+    await expect(reset.getByText("Si el correo tiene una cuenta")).toBeVisible()
+    const { url } = await resetMailFor(request, email)
+    await page.goto(url)
+    await expect(reset.getByRole("heading", { level: 1, name: "Elige una nueva contraseña" })).toBeVisible()
+    await reset.getByLabel("Nueva contraseña").fill("NuevaClave123!")
+    await reset.getByLabel("Repite la contraseña").fill("NuevaClave123!")
+    await reset.getByRole("button", { name: "Cambiar contraseña" }).click()
+    await expect(reset.getByText("Ya puedes usar tu nueva contraseña.")).toBeVisible()
+    await mailMatchFor(request, email, /Tu contraseña cambió/i)
+
+    // El reset vuelve a iniciar sesión; después se comprueba la clave nueva.
+    await page.getByRole("link", { name: "Ir a mi cuenta" }).click()
+    const resetAccount = page.locator("main")
+    await expect(resetAccount.getByRole("heading", { level: 1, name: "Hola, Cliente" })).toBeVisible()
+    await resetAccount.getByRole("button", { name: "Cerrar sesión" }).click()
+    await resetAccount.getByLabel("Correo electrónico").fill(email)
+    await resetAccount.getByLabel("Contraseña", { exact: true }).fill("NuevaClave123!")
+    await resetAccount.locator("form").getByRole("button", { name: "Iniciar sesión", exact: true }).click()
+    await expect(resetAccount.getByRole("heading", { level: 1, name: "Hola, Cliente" })).toBeVisible()
   })
 
   test("cuenta B2C confirma el correo desde el botón del enlace", async ({ page, request }) => {

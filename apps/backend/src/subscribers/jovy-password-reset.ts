@@ -2,6 +2,7 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { renderAdminEmail } from "@jovy/lib/jovy/admin-email"
+import { renderCustomerPasswordResetEmail } from "@jovy/lib/jovy/customer-email"
 import { sendMail } from "@jovy/lib/jovy/mailer"
 
 type PasswordResetPayload = {
@@ -16,9 +17,8 @@ const ADMIN_RESET_TTL_MINUTES = 15
  * Medusa no envía el correo de restablecimiento por sí sola: emite
  * `auth.password_reset` con el token y deja el envío al proyecto.
  *
- * Este subscriber cubre el acceso del Admin (actor_type `user`). Para clientes
- * de la tienda hace falta una ruta de restablecimiento en el storefront, que
- * todavía no existe; se omite para no enviar enlaces rotos.
+ * El Admin usa `/app/reset-password`; los clientes usan la página del
+ * storefront, que a su vez valida el token de un solo uso contra Medusa.
  */
 export default async function jovyPasswordReset({
   event,
@@ -29,11 +29,27 @@ export default async function jovyPasswordReset({
   const { entity_id: email, actor_type: actorType, token } = event.data ?? {}
   if (!email || !token) return
 
+  if (actorType === "customer") {
+    const storefront = (process.env.PUBLIC_STOREFRONT_URL ?? "http://localhost:3000").replace(/\/+$/, "")
+    const link = `${storefront}/es/restablecer?token=${encodeURIComponent(token)}`
+    const message = renderCustomerPasswordResetEmail(link)
+    const result = await sendMail({
+      to: email,
+      subject: "Restablece tu contraseña · JovyCandy",
+      text: message.text,
+      html: message.html,
+    })
+    if (!result.delivered) {
+      console.warn(`[password-reset] correo de cliente no entregado (${result.transport})`)
+    }
+    return
+  }
+
   if (actorType !== "user") {
     const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as {
       info: (message: string) => void
     }
-    logger.info("[password-reset] actor de tienda sin ruta de restablecimiento; correo omitido")
+    logger.info("[password-reset] actor sin plantilla de restablecimiento; correo omitido")
     return
   }
 
