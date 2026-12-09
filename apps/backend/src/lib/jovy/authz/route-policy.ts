@@ -146,8 +146,10 @@ export const JOVY_ENDPOINT_INVENTORY: readonly JovyEndpointRule[] = [
   { method: "PUT", path: "/admin/jovy/authz/roles/:id", access: { type: "permission", resource: "jovy_access", operation: "manage_settings" } },
   { method: "DELETE", path: "/admin/jovy/authz/roles/:id", access: { type: "permission", resource: "jovy_access", operation: "manage_settings" } },
   { method: "PUT", path: "/admin/jovy/authz/roles/:id/policies", access: { type: "permission", resource: "jovy_access", operation: "manage_settings" } },
+  { method: "POST", path: "/admin/jovy/authz/roles/:id/restore", access: { type: "permission", resource: "jovy_access", operation: "manage_settings" } },
   { method: "GET", path: "/admin/jovy/authz/users", access: { type: "permission", resource: "jovy_access", operation: "read" } },
   { method: "GET", path: "/admin/jovy/authz/users/:id", access: { type: "permission", resource: "jovy_access", operation: "read" } },
+  { method: "GET", path: "/admin/jovy/authz/users/:id/effective", access: { type: "permission", resource: "jovy_access", operation: "read" } },
   { method: "PUT", path: "/admin/jovy/authz/users/:id", access: { type: "permission", resource: "jovy_access", operation: "manage_settings" } },
 ]
 
@@ -414,6 +416,17 @@ export function isPublicShellRead(method: string, pathname: string) {
   if (!isShellMethod(method) || isAmbiguousPath(pathname)) return false
   const path = normalizePathname(pathname)
   return SHELL_PUBLIC_READS.some((pattern) => pattern.test(path))
+}
+
+/**
+ * Rutas administrativas que Medusa marca `AUTHENTICATE = false`. La única
+ * distinta del shell es la aceptación de invitación: exige un actor sin
+ * registrar y el token de la invitación, y no concede acceso por sí misma.
+ */
+export function isPublicAdminRoute(method: string, pathname: string) {
+  if (isAmbiguousPath(pathname)) return false
+  const path = normalizePathname(pathname)
+  return method === "POST" && path === "/admin/invites/accept"
 }
 
 export function isAuthenticatedShellRead(method: string, pathname: string) {

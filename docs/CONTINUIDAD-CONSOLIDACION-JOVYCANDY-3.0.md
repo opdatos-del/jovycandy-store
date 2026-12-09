@@ -1595,6 +1595,59 @@ desde Docker Desktop (29 productos, 11 pedidos).
 - La verificación de identidad del Admin se apoya en la invitación enviada al
   correo (el alta exige el token) más la asignación explícita de rol. Un OTP
   adicional después del login requeriría una página propia dentro del Admin.
+- Fase 0 de la gestión por módulos:
+  - `PUT /admin/jovy/authz/users/:id` ya no borra las políticas directas si el
+    cuerpo omite `policies`; un arreglo vacío sí las elimina.
+  - El catálogo agrupa cada recurso en `cms`, `contacts`, `commerce` o
+    `settings` para la futura matriz de módulos.
+  - Nuevo `GET /admin/jovy/authz/users/:id/effective`: roles, políticas,
+    permisos y módulos con sus operaciones permitidas.
+  - Verificado con pruebas unitarias de authz (34) y de integración del módulo
+    (11), incluida la conservación de un `deny` directo.
+- `authorizeJovyAdmin` permite `POST /admin/invites/accept`, la única ruta
+  administrativa pública de Medusa además de feature flags. Sin esta excepción,
+  una persona invitada no podía aceptar la invitación.
+- E2E con navegador real y un usuario temporal con un rol CMS de solo lectura:
+  - El sidebar nativo sigue mostrando Pedidos, Productos, Inventario,
+    Clientes, Promociones, Precios y Configuraciones; la navegación aún no se
+    filtra por permisos.
+  - El backend sí bloquea: `/app/products` y `/app/orders` muestran
+    “Acceso Denegado”.
+  - `/app/jovy/dashboard` carga con el permiso CMS.
+  - El usuario temporal y el rol de prueba se eliminaron al terminar.
+- E2E con un usuario sin roles: el login responde 200, pero
+  `/admin/users/me` responde 403 (“Tu usuario no tiene permisos asignados”) y
+  la lectura pública de feature flags sigue en 200. El dashboard no entra.
+- E2E de roles del sistema: la edición directa responde 403, la matriz queda
+  deshabilitada, “Restaurar plantilla” solo se habilita con deriva y la
+  restauración queda en la auditoría.
+- Sidebar filtrado por permisos con el widget `sidebar-permissions` (zona
+  `topbar`): consulta `/admin/jovy/authz/navigation` y oculta los enlaces sin
+  acceso, conservando grupos padre. El superadministrador sigue viendo todo.
+  Es una mejora de UX sobre el DOM del Admin; el backend sigue siendo la
+  frontera de seguridad.
+- El widget también guarda la última ruta permitida y, cuando la ruta de
+  entrada no está autorizada, redirige antes de mostrar el contenido:
+  - a la última ruta válida si existe;
+  - a `/app/welcome`, una página de bienvenida con los módulos permitidos.
+- E2E con usuario restringido: `/app/orders` redirigió a `/app/welcome` sin
+  última ruta; después de visitar el dashboard, volver a `/app/orders` regresó
+  a `/app/jovy/dashboard` sin mostrar “Acceso Denegado”.
+- E2E con un usuario de un solo permiso (`jovy_dashboard:read`): el sidebar
+  quedó reducido a “JovyCandy CMS → Dashboard” (18 enlaces ocultos) y el
+  superadministrador no perdió ninguna entrada.
+- Hallazgo y corrección: los roles del sistema se habían desviado de sus
+  plantillas. `cms_viewer` (“Consulta CMS”) tenía 108 permisos, incluidos
+  escritura, pedidos y gestión de accesos; `product_viewer` y
+  `product_manager` daban `medusa_settings:read` en vez de
+  `medusa_sales_channels:read`.
+  - Las políticas de los roles del sistema ya no se editan: el servicio las
+    rechaza y la UI deshabilita la matriz.
+  - `POST /admin/jovy/authz/roles/:id/restore` restaura la plantilla; solo lo
+    puede ejecutar un superadministrador y queda auditado como `role_restore`.
+  - La UI muestra “Plantilla modificada” por comparación exacta de permisos.
+  - Los tres roles se restauraron y hoy los roles del sistema coinciden con
+    sus plantillas.
 
 ### Pendientes
 

@@ -3,6 +3,7 @@ import {
   evaluateJovyAccess,
   evaluateNativeAccess,
   isAuthenticatedShellRead,
+  isPublicAdminRoute,
   isPublicShellRead,
   matchJovyRule,
 } from "../route-policy"
@@ -150,6 +151,13 @@ describe("cobertura nativa", () => {
     expect(isAuthenticatedShellRead("GET", "/admin/stores/store_123/currencies")).toBe(false)
     expect(isAuthenticatedShellRead("POST", "/admin/stores")).toBe(false)
     expect(isAuthenticatedShellRead("GET", "/admin/feature-flags")).toBe(false)
+  })
+
+  it("solo acepta invitación como ruta administrativa pública", () => {
+    expect(isPublicAdminRoute("POST", "/admin/invites/accept")).toBe(true)
+    expect(isPublicAdminRoute("GET", "/admin/invites/accept")).toBe(false)
+    expect(isPublicAdminRoute("POST", "/admin/invites")).toBe(false)
+    expect(isPublicAdminRoute("POST", "/admin/invites/accept/../users")).toBe(false)
   })
 
   it("una denegación anula el wildcard también en rutas nativas", () => {

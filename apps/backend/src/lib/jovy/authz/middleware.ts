@@ -15,6 +15,7 @@ import {
   evaluateNativeAccess,
   isAmbiguousPath,
   isAuthenticatedShellRead,
+  isPublicAdminRoute,
   isPublicShellRead,
   matchJovyRule,
 } from "./route-policy"
@@ -104,6 +105,10 @@ export async function authorizeJovyAdmin(
   // el dashboard necesita conocer las feature flags para arrancar. No devuelve
   // datos de negocio ni de otras personas.
   if (isPublicShellRead(req.method, pathname)) return next()
+
+  // Aceptar invitación exige un token sin actor; la ruta de Medusa valida la
+  // invitación y crea el usuario. No concede acceso al Admin por sí sola.
+  if (isPublicAdminRoute(req.method, pathname)) return next()
 
   // Cualquier otra excepción del shell exige una sesión administrativa válida.
   // El orden importa: nunca se evalúan excepciones antes de validar identidad.

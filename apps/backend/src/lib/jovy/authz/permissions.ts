@@ -82,6 +82,21 @@ export function hasAdminPermissions(authz: AuthzSnapshot) {
   return authz.wildcard || authz.permissions.length > 0
 }
 
+/**
+ * Módulos con al menos una operación permitida. Es la vista que consume la
+ * pantalla de accesos para resumir qué verá y qué podrá hacer un usuario.
+ */
+export function allowedModules(allow: ReadonlySet<string>, deny: ReadonlySet<string>) {
+  return AUTHZ_RESOURCES.map((resource) => ({
+    key: resource.key,
+    group: resource.group,
+    label: resource.label,
+    operations: resource.operations.filter((operation) =>
+      permissionAllows(allow, deny, resource.key, operation),
+    ),
+  })).filter((module) => module.operations.length > 0)
+}
+
 export function contactResource(contactType: ContactType) {
   return CONTACT_TYPE_RESOURCE[contactType]
 }

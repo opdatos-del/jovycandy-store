@@ -91,6 +91,20 @@ export function useAccess() {
     }
   }
 
+  const restoreRole = async (role: AccessRole) => {
+    setSaving(true)
+    setError(null)
+    try {
+      const result = await accessApi.restoreRole(role.id)
+      setRoles((current) => current.map((item) => (item.id === role.id ? result.role : item)))
+      setNotice(`Plantilla de ${role.name} restaurada.`)
+    } catch (reason) {
+      setError(errorMessage(reason, "No se pudo restaurar la plantilla."))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const saveUserRoles = async (user: AccessUser, roleCodes: string[]) => {
     setSaving(true)
     setError(null)
@@ -123,6 +137,7 @@ export function useAccess() {
     savePolicies,
     createRole,
     deleteRole,
+    restoreRole,
     saveUserRoles,
   }
 }

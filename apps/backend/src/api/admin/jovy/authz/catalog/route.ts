@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import {
+  AUTHZ_GROUPS,
   AUTHZ_OPERATIONS,
   AUTHZ_RESOURCES,
   CONTACT_TYPE_RESOURCE,
@@ -14,12 +15,14 @@ import { NATIVE_AREA_INVENTORY, SHELL_READ_PATTERNS } from "@jovy/lib/jovy/authz
 export async function GET(_req: MedusaRequest, res: MedusaResponse) {
   res.json({
     resources: AUTHZ_RESOURCES,
+    groups: AUTHZ_GROUPS,
     operations: AUTHZ_OPERATIONS,
     contact_types: CONTACT_TYPE_RESOURCE,
     roles: SYSTEM_ROLE_TEMPLATES.map((role) => ({
       code: role.code,
       name: role.name,
       description: role.description,
+      policies: role.policies,
     })),
     native_areas: NATIVE_AREA_INVENTORY.map((area) => ({
       prefix: area.prefix,

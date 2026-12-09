@@ -12,6 +12,7 @@ const AUDIT_LABELS: Record<string, string> = {
   role_create: "Rol creado",
   role_update: "Rol actualizado",
   role_delete: "Rol eliminado",
+  role_restore: "Plantilla de rol restaurada",
   policies_replace: "Permisos modificados",
   user_access_replace: "Roles de usuario modificados",
   bootstrap: "Bootstrap de superadministrador",
@@ -160,6 +161,8 @@ function AccessManager() {
             catalog={
               access.catalog ?? {
                 resources: [],
+                groups: [],
+                roles: [],
                 operations: [],
                 contact_types: {},
                 limitations: [],
@@ -168,8 +171,12 @@ function AccessManager() {
             role={selected}
             saving={access.saving}
             canManage={canManage}
+            canRestore={permissions.wildcard && canManage}
             onSave={async (role, policies) => {
               await access.savePolicies(role, policies)
+            }}
+            onRestore={async (role) => {
+              await access.restoreRole(role)
             }}
             onDelete={async (role) => {
               await access.deleteRole(role)

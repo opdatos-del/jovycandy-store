@@ -12,10 +12,13 @@ export type AccessRole = {
 export type AccessCatalog = {
   resources: Array<{
     key: string
+    group: string
     label: string
     description: string
     operations: string[]
   }>
+  groups: Array<{ key: string; label: string }>
+  roles: Array<{ code: string; name: string; description: string; policies: Policy[] }>
   operations: Array<{ key: string; label: string }>
   contact_types: Record<string, string>
   limitations: string[]

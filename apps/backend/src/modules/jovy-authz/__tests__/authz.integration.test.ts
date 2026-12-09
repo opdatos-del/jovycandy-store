@@ -5,6 +5,7 @@ import {
   permissionAllows,
 } from "@jovy/lib/jovy/authz/permissions"
 import { JOVY_AUTHZ_MODULE } from "@jovy/modules/jovy-authz"
+import { SYSTEM_ROLE_TEMPLATES } from "@jovy/lib/jovy/authz/catalog"
 import JovyAuthzAssignment from "@jovy/modules/jovy-authz/models/assignment"
 import JovyAuthzPolicy from "@jovy/modules/jovy-authz/models/policy"
 import JovyAuthzRole from "@jovy/modules/jovy-authz/models/role"
@@ -115,6 +116,21 @@ moduleIntegrationTestRunner<JovyAuthzModuleService>({
       expect(access.policies).toEqual([])
     })
 
+    it("conserva políticas directas si no se envían", async () => {
+      const role = await service.createCustomRole({
+        code: "test_preserve",
+        name: "Prueba conservar",
+        policies: [{ resource: "jovy_dashboard", operation: "read" }],
+      })
+      const deny = { resource: "jovy_contacts_national", operation: "export", effect: "deny" as const }
+      await service.replaceUserAccess("user_preserve", [role.id], [deny])
+      await service.replaceUserAccess("user_preserve", [role.id], undefined)
+      expect((await service.getUserAccess("user_preserve")).policies).toEqual([deny])
+
+      await service.replaceUserAccess("user_preserve", [role.id], [])
+      expect((await service.getUserAccess("user_preserve")).policies).toEqual([])
+    })
+
     it("no elimina roles con usuarios asignados ni roles del sistema", async () => {
       const role = await service.createCustomRole({
         code: "test_assigned",
@@ -128,13 +144,46 @@ moduleIntegrationTestRunner<JovyAuthzModuleService>({
     })
 
     it("rechaza políticas fuera del catálogo", async () => {
-      const [role] = await service.listJovyAuthzRoles({ code: "cms_viewer" })
+      const role = await service.createCustomRole({
+        code: "test_catalog_validation",
+        name: "Prueba catálogo",
+        policies: [{ resource: "jovy_dashboard", operation: "read" }],
+      })
       await expect(
         service.replaceRolePolicies(role.id, [{ resource: "jovy_unknown", operation: "read" }]),
       ).rejects.toThrow()
       await expect(
         service.replaceRolePolicies(role.id, [{ resource: "jovy_dashboard", operation: "delete" }]),
       ).rejects.toThrow()
+    })
+
+    it("no edita roles del sistema y restaura su plantilla", async () => {
+      const [viewer] = await service.listJovyAuthzRoles({ code: "cms_viewer" })
+      await expect(service.replaceRolePolicies(viewer.id, [])).rejects.toThrow(/no se editan/)
+
+      // Deriva simulada: se vacía el rol y se deja un permiso suelto.
+      const policies = await service.listJovyAuthzPolicies({ role_id: viewer.id })
+      await service.deleteJovyAuthzPolicies(policies.map((policy) => policy.id))
+      await service.createJovyAuthzPolicies({
+        role_id: viewer.id,
+        resource: "jovy_dashboard",
+        operation: "read",
+      })
+
+      await service.restoreSystemRoleTemplate(viewer.id)
+      const restored = (await service.listRolesWithPolicies()).find((role) => role.id === viewer.id)
+      const template = SYSTEM_ROLE_TEMPLATES.find((role) => role.code === "cms_viewer")
+      const key = (policy: { resource: string; operation: string }) => `${policy.resource}:${policy.operation}`
+      expect(new Set(restored?.policies.map(key))).toEqual(new Set(template?.policies.map(key)))
+    })
+
+    it("mantiene las plantillas de los roles del sistema", async () => {
+      const roles = await service.listRolesWithPolicies()
+      const key = (policy: { resource: string; operation: string }) => `${policy.resource}:${policy.operation}`
+      for (const template of SYSTEM_ROLE_TEMPLATES) {
+        const role = roles.find((item) => item.code === template.code)
+        expect(new Set(role?.policies.map(key))).toEqual(new Set(template.policies.map(key)))
+      }
     })
 
     it("registra auditoría de los cambios", async () => {

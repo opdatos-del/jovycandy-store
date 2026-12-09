@@ -22,10 +22,20 @@ export type AuthzOperation = (typeof AUTHZ_OPERATIONS)[number]["key"]
 
 export type AuthzResource = {
   key: string
+  group: AuthzGroup
   label: string
   description: string
   operations: readonly AuthzOperation[]
 }
+
+export const AUTHZ_GROUPS = [
+  { key: "cms", label: "CMS" },
+  { key: "contacts", label: "Ventas y contactos" },
+  { key: "commerce", label: "Comercio" },
+  { key: "settings", label: "Configuración" },
+] as const
+
+export type AuthzGroup = (typeof AUTHZ_GROUPS)[number]["key"]
 
 const CONTENT_OPERATIONS = [
   "read",
@@ -41,150 +51,175 @@ const CONTACT_OPERATIONS = ["read", "update", "delete", "restore", "export"] as 
 export const AUTHZ_RESOURCES: readonly AuthzResource[] = [
   {
     key: "jovy_dashboard",
+    group: "cms",
     label: "Dashboard CMS",
     description: "KPIs agregados del CMS y de contactos.",
     operations: ["read"],
   },
   {
     key: "jovy_catalogue",
+    group: "cms",
     label: "Catálogo",
     description: "Categorías y familias del catálogo corporativo.",
     operations: ["read", "create", "update", "delete", "manage_settings"],
   },
   {
     key: "jovy_launches",
+    group: "cms",
     label: "Nuevos Lanzamientos",
     description: "Tarjetas de lanzamiento y su color global.",
     operations: ["read", "create", "update", "delete", "manage_settings"],
   },
   {
     key: "jovy_gallery",
+    group: "cms",
     label: "Galería Casa Jovy",
     description: "Elementos, ventanas y publicación de la galería.",
     operations: CONTENT_OPERATIONS,
   },
   {
     key: "jovy_logos",
+    group: "cms",
     label: "Logos",
     description: "Logos de marca, familias y orden.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "jovy_announcements",
+    group: "cms",
     label: "Anuncios de portada",
     description: "Banners, rotación y mensaje corporativo.",
     operations: [...CONTENT_OPERATIONS, "manage_settings"],
   },
   {
     key: "jovy_events",
+    group: "cms",
     label: "Eventos y Novedades",
     description: "Eventos, tipos y multimedia; Novedades es una vista de eventos.",
     operations: CONTENT_OPERATIONS,
   },
   {
     key: "jovy_marketing",
+    group: "cms",
     label: "Marketing y Hero",
     description: "Hero corporativo, color global y vinculación de producto.",
     operations: [...CONTENT_OPERATIONS, "manage_settings"],
   },
   {
     key: "jovy_content",
+    group: "cms",
     label: "Contenido Jovy",
     description: "Páginas editoriales bilingües y su auditoría.",
     operations: CONTENT_OPERATIONS,
   },
   {
     key: "jovy_product_editorial",
+    group: "cms",
     label: "Ficha editorial de producto",
     description: "Datos editoriales que no modifican el Product Module.",
     operations: ["read", "update", "delete", "restore", "publish", "archive"],
   },
   {
     key: "jovy_contacts_national",
+    group: "contacts",
     label: "Ventas Nacionales",
     description: "Solicitudes de la bandeja nacional.",
     operations: CONTACT_OPERATIONS,
   },
   {
     key: "jovy_contacts_international",
+    group: "contacts",
     label: "Ventas Internacionales",
     description: "Solicitudes de la bandeja internacional.",
     operations: CONTACT_OPERATIONS,
   },
   {
     key: "jovy_contacts_customer_service",
+    group: "contacts",
     label: "Atención al Cliente",
     description: "Solicitudes de la bandeja de atención.",
     operations: CONTACT_OPERATIONS,
   },
   {
     key: "jovy_contacts_catalogue",
+    group: "contacts",
     label: "Solicitudes de Catálogo",
     description: "Solicitudes de la bandeja de catálogo.",
     operations: CONTACT_OPERATIONS,
   },
   {
     key: "jovy_access",
+    group: "settings",
     label: "Accesos y permisos",
     description: "Roles, políticas y asignaciones de usuarios.",
     operations: ["read", "manage_settings"],
   },
   {
     key: "medusa_products",
+    group: "commerce",
     label: "Productos nativos",
     description: "Product Module, variantes, categorías, tags y colecciones.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "medusa_orders",
+    group: "commerce",
     label: "Pedidos nativos",
     description: "Pedidos, borradores, devoluciones, reclamos y cumplimiento.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "medusa_customers",
+    group: "commerce",
     label: "Clientes nativos",
     description: "Clientes y grupos de clientes.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "medusa_inventory",
+    group: "commerce",
     label: "Inventario nativo",
     description: "Artículos de inventario, ubicaciones y reservas.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "medusa_prices",
+    group: "commerce",
     label: "Precios nativos",
     description: "Listas de precios, precios y preferencias.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "medusa_promotions",
+    group: "commerce",
     label: "Promociones nativas",
     description: "Promociones y campañas.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "medusa_sales_channels",
+    group: "commerce",
     label: "Canales de venta",
     description: "Canales de venta usados por productos y pedidos.",
     operations: ["read", "create", "update", "delete"],
   },
   {
     key: "medusa_users",
+    group: "settings",
     label: "Usuarios nativos",
     description: "Usuarios, invitaciones y su administración.",
     operations: ["read", "manage_settings"],
   },
   {
     key: "medusa_api_keys",
+    group: "settings",
     label: "API keys",
     description: "Credenciales de máquina del Admin.",
     operations: ["manage_settings"],
   },
   {
     key: "medusa_settings",
+    group: "settings",
     label: "Configuración Medusa",
     description: "Tiendas, regiones, monedas, envíos, impuestos y canales.",
     operations: ["read", "manage_settings"],

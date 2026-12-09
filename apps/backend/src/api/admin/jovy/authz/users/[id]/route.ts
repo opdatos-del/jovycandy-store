@@ -80,7 +80,7 @@ export async function PUT(req: MedusaRequest, res: MedusaResponse) {
           }
         }
       }
-      for (const policy of parsed.data.policies) {
+      for (const policy of parsed.data.policies ?? []) {
         if (policy.effect === "allow" && !actor.can(policy.resource, policy.operation)) {
           return res.status(403).json({
             type: "not_allowed",

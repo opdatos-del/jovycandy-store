@@ -1,4 +1,5 @@
 import {
+  allowedModules,
   effectivePermissionKeys,
   hasAdminPermissions,
   isGlobalAdmin,
@@ -75,5 +76,17 @@ describe("resolución de permisos", () => {
     expect(hasAdminPermissions({ ...base, permissions: [], wildcard: false })).toBe(false)
     expect(hasAdminPermissions({ ...base, permissions: [], wildcard: true })).toBe(true)
     expect(hasAdminPermissions({ ...base, permissions: ["jovy_dashboard:read"], wildcard: false })).toBe(true)
+  })
+
+  it("resume los módulos permitidos con sus operaciones", () => {
+    const allow = new Set(["jovy_dashboard:read", "jovy_contacts_national:read"])
+    const modules = allowedModules(allow, new Set())
+    expect(modules.find((module) => module.key === "jovy_dashboard")).toEqual({
+      key: "jovy_dashboard",
+      group: "cms",
+      label: "Dashboard CMS",
+      operations: ["read"],
+    })
+    expect(modules.some((module) => module.key === "medusa_orders")).toBe(false)
   })
 })

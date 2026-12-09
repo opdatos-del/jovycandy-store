@@ -9,6 +9,7 @@ const JovyAuthzAuditLog = model
       "role_create",
       "role_update",
       "role_delete",
+      "role_restore",
       "policies_replace",
       "user_access_replace",
       "bootstrap",

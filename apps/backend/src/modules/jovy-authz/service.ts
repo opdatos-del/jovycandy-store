@@ -74,6 +74,7 @@ export default class JovyAuthzModuleService extends MedusaService({
         | "role_create"
         | "role_update"
         | "role_delete"
+        | "role_restore"
         | "policies_replace"
         | "user_access_replace"
         | "bootstrap"
@@ -286,6 +287,58 @@ export default class JovyAuthzModuleService extends MedusaService({
     @MedusaContext() context: Context = {},
   ) {
     const role = await this.retrieveJovyAuthzRole(roleId, {}, context)
+    if (role.is_system) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "Los roles del sistema no se editan; restaura su plantilla si hay deriva.",
+      )
+    }
+    await this.writeRolePolicies_(role, policies, actorId, "policies_replace", context)
+  }
+
+  @InjectManager()
+  async restoreSystemRoleTemplate(
+    roleId: string,
+    actorId: string | null = null,
+    @MedusaContext() context: Context = {},
+  ) {
+    return await this.restoreSystemRoleTemplate_(roleId, actorId, context)
+  }
+
+  @InjectTransactionManager()
+  protected async restoreSystemRoleTemplate_(
+    roleId: string,
+    actorId: string | null,
+    @MedusaContext() context: Context = {},
+  ) {
+    const role = await this.retrieveJovyAuthzRole(roleId, {}, context)
+    if (!role.is_system) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Solo los roles del sistema se restauran desde su plantilla.",
+      )
+    }
+    const template = SYSTEM_ROLE_TEMPLATES.find((item) => item.code === role.code)
+    if (!template) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_FOUND,
+        `No hay plantilla para el rol ${role.code}.`,
+      )
+    }
+    await this.writeRolePolicies_(role, template.policies, actorId, "role_restore", context)
+  }
+
+  /**
+   * Reemplaza las políticas dentro de una transacción ya abierta. El llamador
+   * decide si es una edición normal o una restauración de plantilla.
+   */
+  private async writeRolePolicies_(
+    role: { id: string; code: string },
+    policies: PolicyInput[],
+    actorId: string | null,
+    action: "policies_replace" | "role_restore",
+    context: Context,
+  ) {
     const allowWildcard = role.code === SUPERADMIN_CODE
     const unique = new Map<string, PolicyInput>()
     for (const policy of policies) {
@@ -310,7 +363,7 @@ export default class JovyAuthzModuleService extends MedusaService({
     await this.recordAudit_(
       {
         actorId,
-        action: "policies_replace",
+        action,
         targetType: "role",
         targetId: role.id,
         metadata: {
@@ -411,7 +464,7 @@ export default class JovyAuthzModuleService extends MedusaService({
   async replaceUserAccess(
     userId: string,
     roleIds: string[],
-    policies: Array<{ resource: string; operation: string; effect: "allow" | "deny" }>,
+    policies: Array<{ resource: string; operation: string; effect: "allow" | "deny" }> | undefined,
     actorId: string | null = null,
     @MedusaContext() context: Context = {},
   ) {
@@ -422,7 +475,7 @@ export default class JovyAuthzModuleService extends MedusaService({
   protected async replaceUserAccess_(
     userId: string,
     roleIds: string[],
-    policies: Array<{ resource: string; operation: string; effect: "allow" | "deny" }>,
+    policies: Array<{ resource: string; operation: string; effect: "allow" | "deny" }> | undefined,
     actorId: string | null,
     @MedusaContext() context: Context = {},
   ) {
@@ -433,7 +486,9 @@ export default class JovyAuthzModuleService extends MedusaService({
         throw new MedusaError(MedusaError.Types.INVALID_DATA, "Uno de los roles no existe.")
       }
     }
-    for (const policy of policies) assertValidPolicy(policy, false)
+    if (policies) {
+      for (const policy of policies) assertValidPolicy(policy, false)
+    }
     await this.assertNotLastSuperadmin_(userId, uniqueRoleIds, context)
 
     const currentAssignments = await this.listJovyAuthzAssignments({ user_id: userId }, {}, context)
@@ -447,20 +502,24 @@ export default class JovyAuthzModuleService extends MedusaService({
       )
     }
 
-    const currentPolicies = await this.listJovyAuthzUserPolicies({ user_id: userId }, {}, context)
-    if (currentPolicies.length) {
-      await this.deleteJovyAuthzUserPolicies(currentPolicies.map((item) => item.id), context)
-    }
-    if (policies.length) {
-      await this.createJovyAuthzUserPolicies(
-        policies.map((policy) => ({
-          user_id: userId,
-          resource: policy.resource,
-          operation: policy.operation,
-          effect: policy.effect,
-        })),
-        context,
-      )
+    // `undefined` conserva las políticas directas: la UI de roles no debe
+    // borrar un deny que protege al usuario. Un arreglo vacío sí las elimina.
+    if (policies !== undefined) {
+      const currentPolicies = await this.listJovyAuthzUserPolicies({ user_id: userId }, {}, context)
+      if (currentPolicies.length) {
+        await this.deleteJovyAuthzUserPolicies(currentPolicies.map((item) => item.id), context)
+      }
+      if (policies.length) {
+        await this.createJovyAuthzUserPolicies(
+          policies.map((policy) => ({
+            user_id: userId,
+            resource: policy.resource,
+            operation: policy.operation,
+            effect: policy.effect,
+          })),
+          context,
+        )
+      }
     }
     await this.recordAudit_(
       {
@@ -470,7 +529,9 @@ export default class JovyAuthzModuleService extends MedusaService({
         targetId: userId,
         metadata: {
           role_ids: uniqueRoleIds,
-          policies: policies.map((policy) => `${policy.resource}:${policy.operation}:${policy.effect}`),
+          ...(policies === undefined
+            ? { policies_preserved: true }
+            : { policies: policies.map((policy) => `${policy.resource}:${policy.operation}:${policy.effect}`) }),
         },
       },
       context,

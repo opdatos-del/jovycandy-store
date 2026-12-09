@@ -43,11 +43,16 @@ export const rolePoliciesSchema = z.object({
 
 export const userAccessSchema = z.object({
   role_ids: z.array(z.string().min(1)).max(50),
+  /**
+   * Si se omite, se conservan las políticas directas existentes. Un arreglo
+   * vacío las elimina de forma explícita.
+   */
   policies: z
     .array(
       policySchema.extend({
         effect: z.enum(["allow", "deny"]),
       }),
     )
-    .max(500),
+    .max(500)
+    .optional(),
 })

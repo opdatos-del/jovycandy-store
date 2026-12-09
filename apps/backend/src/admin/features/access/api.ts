@@ -33,6 +33,11 @@ export const accessApi = {
   deleteRole: (id: string) =>
     adminRequest(`/admin/jovy/authz/roles/${id}`, { method: "DELETE" }),
 
+  restoreRole: (id: string) =>
+    adminRequest<{ role: AccessRole }>(`/admin/jovy/authz/roles/${id}/restore`, {
+      method: "POST",
+    }),
+
   users: () => adminRequest<{ users: AccessUser[] }>("/admin/jovy/authz/users"),
 
   audit: () => adminRequest<{ audit_logs: AccessAudit[] }>("/admin/jovy/authz/audit"),
@@ -43,6 +48,6 @@ export const accessApi = {
   saveUser: (id: string, roleIds: string[]) =>
     adminRequest<UserAccess>(`/admin/jovy/authz/users/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ role_ids: roleIds, policies: [] }),
+      body: JSON.stringify({ role_ids: roleIds }),
     }),
 }
