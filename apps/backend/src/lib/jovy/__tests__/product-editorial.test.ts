@@ -141,6 +141,12 @@ describe("regla histórica de publicación", () => {
     expect(productPublishIssues(complete, categories, families)).toEqual([])
   })
 
+  it("exige el vínculo explícito y no acepta la categoría como familia", () => {
+    expect(
+      productPublishIssues({ ...complete, jovy_product_family: null }, categories, families),
+    ).toEqual(["familia"])
+  })
+
   it("enumera lo que falta en el orden histórico", () => {
     expect(productPublishIssues({ id: "prod_1" }, categories, families)).toEqual([
       "categoría de presentación",

@@ -20,6 +20,8 @@ export type ProductEditorial = {
   published_at: string | null
   product_missing: boolean
   family: { id: string; slug: string; name: string } | null
+  /** `true` solo si el producto tiene el Module Link explícito. */
+  family_linked: boolean
   category_keys: string[]
   publish_issues: string[]
   /** null = producto histórico sin clasificar; se trata como informativo. */

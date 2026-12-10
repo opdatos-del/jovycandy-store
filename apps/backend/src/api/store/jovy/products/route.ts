@@ -96,6 +96,7 @@ function synthesizeEditorial(
           card_preset: family.card_preset ?? null,
         }
       : null,
+    family_linked: Boolean(product.jovy_product_family?.id),
     category_keys: productPresentationCategoryKeys(product, context.categories),
     publish_issues: [],
     sellable_requirements: [],

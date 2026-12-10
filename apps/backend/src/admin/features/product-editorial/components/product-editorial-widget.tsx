@@ -25,6 +25,8 @@ const ProductEditorialWidget = ({ data }: ProductEditorialWidgetProps) => {
   const canArchive = permissions.can("jovy_product_editorial", "archive")
   const canRestore = permissions.can("jovy_product_editorial", "restore")
   const canDelete = permissions.can("jovy_product_editorial", "delete")
+  const canUpdateFamily =
+    permissions.can("jovy_catalogue", "read") && permissions.can("jovy_catalogue", "update")
   const {
     editorial,
     deleted,
@@ -78,6 +80,21 @@ const ProductEditorialWidget = ({ data }: ProductEditorialWidgetProps) => {
         {editorial && <Badge color={STATUS_BADGE[editorial.editorial_status]} data-testid="editorial-status-badge">{STATUS_LABELS[editorial.editorial_status]}</Badge>}
       </div>
 
+      {!loading && !loadError && !deleted && (!editorial?.family || !editorial.family_linked) && (
+        <div
+          role="alert"
+          className="border-ui-border-base bg-ui-bg-subtle mt-3 flex flex-wrap items-center gap-2 rounded-md border p-3"
+          data-testid="editorial-family-missing"
+        >
+          <Badge color="orange">{editorial?.family ? "Familia derivada" : "Sin familia"}</Badge>
+          <Text size="small">
+            {editorial?.family
+              ? "La familia viene de la categoría. Fíjala en Catálogo para publicar y aparecer en el carrusel."
+              : "Asígnala en Catálogo. Sin familia el producto no se publica ni aparece en el carrusel."}
+          </Text>
+        </div>
+      )}
+
       <EditorialLoading loading={loading} />
       <EditorialLoadError error={loadError} />
 
@@ -93,6 +110,7 @@ const ProductEditorialWidget = ({ data }: ProductEditorialWidgetProps) => {
       {!loading && !loadError && !deleted && (
         <EditorialForm
           editorial={editorial}
+          productId={data.id}
           draft={draft}
           saving={saving}
           formError={formError}
@@ -110,6 +128,8 @@ const ProductEditorialWidget = ({ data }: ProductEditorialWidgetProps) => {
           canArchive={canArchive}
           canRestore={canRestore}
           canDelete={canDelete}
+          canUpdateFamily={canUpdateFamily}
+          onFamilyChanged={() => reload()}
         />
       )}
     </Container>

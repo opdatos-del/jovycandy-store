@@ -7,6 +7,7 @@ import { EditorialPublicationSection } from "./editorial-publication-section"
 
 type EditorialFormProps = {
   editorial: ProductEditorial | null
+  productId: string
   draft: EditorialDraft
   saving: boolean
   formError: string | null
@@ -24,6 +25,8 @@ type EditorialFormProps = {
   canArchive: boolean
   canRestore: boolean
   canDelete: boolean
+  canUpdateFamily: boolean
+  onFamilyChanged: () => void | Promise<void>
 }
 
 /**
@@ -32,6 +35,7 @@ type EditorialFormProps = {
  */
 export const EditorialForm = ({
   editorial,
+  productId,
   draft,
   saving,
   formError,
@@ -49,6 +53,8 @@ export const EditorialForm = ({
   canArchive,
   canRestore,
   canDelete,
+  canUpdateFamily,
+  onFamilyChanged,
 }: EditorialFormProps) => {
   const publishIssues = editorial
     ? editorial.publish_issues
@@ -73,7 +79,12 @@ export const EditorialForm = ({
         onToggleCertification={onToggleCertification}
       />
 
-      <EditorialCatalogueSection editorial={editorial} />
+      <EditorialCatalogueSection
+        editorial={editorial}
+        productId={productId}
+        canUpdateFamily={canUpdateFamily}
+        onFamilyChanged={onFamilyChanged}
+      />
 
       <EditorialPublicationSection
         editorial={editorial}

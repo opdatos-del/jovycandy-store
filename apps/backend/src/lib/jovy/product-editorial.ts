@@ -198,7 +198,12 @@ export function productPublishIssues(
 
   const issues: string[] = []
   if (productPresentationCategoryKeys(product, categories).length === 0) issues.push("categoría de presentación")
-  if (!resolveEditorialFamily(product, families)) issues.push("familia")
+  // Publicar exige el Module Link explícito. La categoría solo sirve como
+  // visualización/fallback y no debe permitir publicar una línea ambigua.
+  const linkedFamily = product.jovy_product_family?.id
+    ? families.find((family) => family.id === product.jovy_product_family?.id)
+    : null
+  if (!linkedFamily || linkedFamily.active === false) issues.push("familia")
   if (!product.title?.trim()) issues.push("nombre")
   if (!product.thumbnail) issues.push("imagen principal")
   return issues

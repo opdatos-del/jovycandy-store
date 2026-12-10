@@ -7,6 +7,7 @@ import {
   MedusaResponse,
 } from '@medusajs/framework/http'
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { z } from "@medusajs/framework/zod"
 import { customerListMiddlewares } from "./store/jovy/customer-lists/middlewares"
 import { customerNoticeMiddlewares } from "./store/jovy/customer-notices/middlewares"
 import { restockSubscriptionMiddlewares } from "./store/jovy/restock-subscriptions/middlewares"
@@ -224,10 +225,47 @@ function notifyContentChange(
   next()
 }
 
+/**
+ * El alta HTTP de producto exige familia. `additionalDataValidator` solo valida
+ * el objeto cuando viene; esta guarda cubre el caso de un cliente que omite
+ * `additional_data` por completo.
+ */
+function requireProductFamily(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  const familyId = (req.body as { additional_data?: { family_id?: unknown } } | undefined)
+    ?.additional_data?.family_id
+
+  if (typeof familyId !== "string" || !familyId.trim()) {
+    res.status(400).json({
+      message: "La familia es obligatoria para crear un producto",
+      errors: { fieldErrors: { family_id: ["Selecciona una familia"] } },
+    })
+    return
+  }
+
+  next()
+}
+
 // The product index declares filterable `status` and `sales_channel_ids`, so
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    // El alta nativa puede enviar la familia en `additional_data`; el hook de
+    // `createProductsWorkflow` crea el Module Link después de crear el producto.
+    {
+      matcher: "/admin/products",
+      method: ["POST"],
+      middlewares: [requireProductFamily],
+      additionalDataValidator: {
+        // Obligatorio para el alta HTTP: el wizard envía la familia y el hook
+        // crea el Module Link. Los scripts internos usan workflows y no pasan
+        // por este validador.
+        family_id: z.string().trim().min(1).max(255),
+      },
+    },
     ...customerListMiddlewares,
     ...customerNoticeMiddlewares,
     ...restockSubscriptionMiddlewares,

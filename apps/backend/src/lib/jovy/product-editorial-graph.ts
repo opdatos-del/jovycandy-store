@@ -93,6 +93,8 @@ export type DecoratedProductEditorial = ProductEditorialRecord & {
   /** Estado del producto comercial; Store solo publica `published`. */
   product_status: string | null
   family: { id: string; slug: string; name: string; card_preset?: string | null } | null
+  /** `true` solo si existe el Module Link; la categoría no cuenta como vínculo. */
+  family_linked: boolean
   category_keys: string[]
   publish_issues: string[]
   /** Requisitos pendientes para vender: diagnóstico interno de Admin, nunca expuesto en Store. */
@@ -163,6 +165,7 @@ export function decorateProductEditorial(
     product_missing: !product,
     product_status: product?.status ?? null,
     family: family ? { id: family.id, slug: family.slug, name: family.name, card_preset: family.card_preset ?? null } : null,
+    family_linked: Boolean(product?.jovy_product_family?.id),
     category_keys: productPresentationCategoryKeys(product, context.categories),
     publish_issues: productPublishIssues(product, context.categories, context.families),
     sellable_requirements: sellableRequirements(product),

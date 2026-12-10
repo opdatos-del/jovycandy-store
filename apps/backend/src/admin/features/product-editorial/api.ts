@@ -26,6 +26,18 @@ export type EditorialPayload = {
 
 export type EditorialSaveResult = { editorial: ProductEditorial; deleted: boolean }
 
+export type ProductFamilyOption = {
+  id: string
+  slug: string
+  name: string
+  active: boolean
+}
+
+export type ProductFamilyAssignment = {
+  product_id: string
+  family: { id: string; slug: string; name: string } | null
+}
+
 /**
  * El listado filtrado responde 200 y evita registrar el 404 esperado de una
  * ficha aún inexistente durante cada visita al detalle nativo.
@@ -50,6 +62,25 @@ export function deleteEditorial(productId: string) {
 
 export function restoreEditorial(productId: string) {
   return adminRequest<void>(`${PRODUCTS_PATH}/${productId}/editorial/restore`, { method: "POST" })
+}
+
+/** Familias activas para el selector del detalle. */
+export async function listProductFamilyOptions(): Promise<ProductFamilyOption[]> {
+  const result = await adminRequest<{ families: ProductFamilyOption[] }>(
+    "/admin/jovy/catalogue/families",
+  )
+  return result.families.filter((family) => family.active)
+}
+
+/** Asigna o reemplaza la familia canónica del producto. */
+export function setProductFamily(productId: string, familyId: string | null) {
+  return adminRequest<ProductFamilyAssignment>(
+    `/admin/jovy/catalogue/products/${encodeURIComponent(productId)}/family`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ family_id: familyId }),
+    },
+  )
 }
 
 /** Traduce el borrador de la UI al cuerpo del endpoint con el orden ya validado. */

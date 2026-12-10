@@ -1,15 +1,25 @@
 import { Badge, Heading, Text } from "@medusajs/ui"
 import type { ProductEditorial } from "../types"
+import { FamilySelector } from "./family-selector"
 
 type EditorialCatalogueSectionProps = {
   editorial: ProductEditorial | null
+  productId: string
+  canUpdateFamily: boolean
+  onFamilyChanged: () => void | Promise<void>
 }
 
 /**
- * Familia y categorías son informativas: se resuelven desde el producto
- * comercial para no duplicar el Product Module.
+ * Familia y categorías del producto. La familia se edita aquí porque es el
+ * lugar donde el operador ya ve el resultado; las categorías siguen siendo
+ * informativas y se resuelven desde el producto comercial.
  */
-export const EditorialCatalogueSection = ({ editorial }: EditorialCatalogueSectionProps) => (
+export const EditorialCatalogueSection = ({
+  editorial,
+  productId,
+  canUpdateFamily,
+  onFamilyChanged,
+}: EditorialCatalogueSectionProps) => (
   <section aria-labelledby="editorial-catalogue-heading" className="border-ui-border-base rounded-lg border p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <Heading id="editorial-catalogue-heading" level="h3">
@@ -19,10 +29,18 @@ export const EditorialCatalogueSection = ({ editorial }: EditorialCatalogueSecti
         Ver relación
       </a>
     </div>
-    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <Badge size="2xsmall" color="grey">
-        {editorial?.family?.name ?? "Sin familia"}
-      </Badge>
+
+    <div className="mt-3">
+      <FamilySelector
+        productId={productId}
+        family={editorial?.family ?? null}
+        familyLinked={editorial?.family_linked ?? false}
+        canUpdate={canUpdateFamily}
+        onChanged={onFamilyChanged}
+      />
+    </div>
+
+    <div className="mt-3 flex flex-wrap items-center gap-1.5">
       {editorial?.category_keys.length ? (
         editorial.category_keys.map((key) => (
           <Badge key={key} size="2xsmall" color="grey">

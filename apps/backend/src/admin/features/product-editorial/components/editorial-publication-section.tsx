@@ -83,7 +83,7 @@ export const EditorialPublicationSection = ({
           type="button"
           size="small"
           variant="secondary"
-          disabled={saving || draft.editorial_status === "published"}
+          disabled={saving || draft.editorial_status === "published" || publishIssues.length > 0}
           onClick={onPublish}
         >
           Publicar en Store
