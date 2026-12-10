@@ -617,7 +617,7 @@ test.describe("catálogo Medusa", () => {
     await page.goto("/es")
     await page
       .locator(".category-grid-row:visible")
-      .getByRole("button", { name: /Grenetina Chamoy/ })
+      .getByRole("button", { name: /Gomitas Grenetina/ })
       .click()
 
     const scroller = page.locator(".catalog-carousel-scroller:visible").first()
@@ -639,5 +639,25 @@ test.describe("catálogo Medusa", () => {
       .getByRole("button", { name: "Producto siguiente" })
       .click()
     await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
+  })
+
+  test("el carrusel de líneas cambia logo y productos", async ({ page }) => {
+    await preventAutoPromo(page)
+    await page.goto("/es")
+    await page
+      .locator(".category-grid-row:visible")
+      .getByRole("button", { name: /Grenetina Chamoy/ })
+      .click()
+
+    const panel = page.locator(".catalog-carousel-shell:visible").first()
+    const next = panel.getByRole("button", { name: "Siguiente línea de producto" })
+    if (!(await next.count())) test.skip(true, "El seed no tiene varias líneas de producto.")
+
+    const firstProduct = panel.locator(".catalog-carousel-item").first()
+    const before = (await firstProduct.innerText()).trim()
+    await next.click()
+    await expect
+      .poll(async () => (await firstProduct.innerText()).trim())
+      .not.toBe(before)
   })
 })

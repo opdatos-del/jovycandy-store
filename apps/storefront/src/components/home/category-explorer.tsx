@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 
-import type { CmsCategory, CmsProduct } from "@/lib/cms/client"
+import type { CmsCategory, CmsFamilyLogo, CmsProduct } from "@/lib/cms/client"
 import { responsiveSrcSet } from "@/lib/images"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
@@ -12,10 +12,31 @@ type CategoryExplorerProps = {
   dictionary: Dictionary
   categories: CmsCategory[]
   products: CmsProduct[]
+  familyLogos: CmsFamilyLogo[]
   fallbackProducts: CmsProduct[]
 }
 
 const PRODUCT_IMAGE_PREFIX = "/assets/catalog/products/"
+
+/**
+ * Logos de línea tomados del catálogo oficial. Si una familia no tiene logo,
+ * se muestra su nombre como marca tipográfica para no romper el carrusel.
+ */
+const FAMILY_LOGOS: Record<string, string> = {
+  "mx-chamoy-bears": "/assets/brand/families/chamoy-bears.webp",
+  "mx-chamoy-rings-durazno": "/assets/brand/families/chamoy-rings-durazno.webp",
+  "mx-chamoy-rings-sand-a": "/assets/brand/families/chamoy-rings-sandia.webp",
+  "mx-enchilokas": "/assets/brand/families/chamoy-enchilokas.webp",
+  "mx-happy-mix": "/assets/brand/families/happy-mix.webp",
+  "mx-gummy-happy-mix": "/assets/brand/families/happy-mix.webp",
+  "mx-gummi-bears": "/assets/brand/families/gummi-bears.webp",
+  "gomitas-de-grenetina": "/assets/brand/families/gummi-bears.webp",
+}
+
+function familyLogo(slug: string) {
+  return FAMILY_LOGOS[slug] ?? null
+}
+
 
 function productImage(image: string | null) {
   if (!image) return null
@@ -118,28 +139,94 @@ type ProductPanelProps = {
   category: CmsCategory
   title: string
   products: CmsProduct[]
+  familyLogos: CmsFamilyLogo[]
   locale: Locale
 }
 
-function ProductPanel({ category, title, products, locale }: ProductPanelProps) {
+function ProductPanel({ category, title, products, familyLogos, locale }: ProductPanelProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const animationRef = useRef<number | null>(null)
   const [gramaje, setGramaje] = useState<string | null>(null)
+  const [familyKey, setFamilyKey] = useState<string | null>(null)
+
+  const families = useMemo(() => {
+    const unique = new Map<string, { key: string; name: string; logo: string | null }>()
+    products.forEach((product) => {
+      const family = product.family
+      if (!family?.id && !family?.slug) return
+      const key = family.id || family.slug
+      if (unique.has(key)) return
+      const cmsLogo = familyLogos.find(
+        (logo) => logo.familyIds.includes(family.id) || logo.familySlugs.includes(family.slug),
+      )
+      unique.set(key, {
+        key,
+        name: family.name || family.slug,
+        logo: cmsLogo?.image ?? familyLogo(family.slug),
+      })
+    })
+    return Array.from(unique.values())
+  }, [products, familyLogos])
+
+  const familyIndex = Math.max(
+    0,
+    families.findIndex((family) => family.key === familyKey),
+  )
+  const activeFamily = families[familyIndex] ?? null
+
+  const familyProducts = useMemo(
+    () =>
+      activeFamily
+        ? products.filter((product) => (product.family?.id || product.family?.slug) === activeFamily.key)
+        : products,
+    [activeFamily, products],
+  )
 
   const gramajes = useMemo(() => {
     const unique = new Map<string, string>()
-    products.forEach((product) => {
+    familyProducts.forEach((product) => {
       const label = product.gramaje?.trim()
       if (!label || unique.has(label.toLowerCase())) return
       unique.set(label.toLowerCase(), label)
     })
     return Array.from(unique.values()).sort((left, right) => parseGrams(right) - parseGrams(left))
-  }, [products])
+  }, [familyProducts])
 
   const filtered = useMemo(
-    () => (gramaje ? products.filter((product) => product.gramaje?.trim().toLowerCase() === gramaje) : products),
-    [products, gramaje],
+    () => (gramaje ? familyProducts.filter((product) => product.gramaje?.trim().toLowerCase() === gramaje) : familyProducts),
+    [familyProducts, gramaje],
   )
+
+  const changeFamily = (direction: number) => {
+    if (families.length < 2) return
+    const nextIndex = (familyIndex + direction + families.length) % families.length
+    setFamilyKey(families[nextIndex].key)
+    setGramaje(null)
+    if (animationRef.current !== null) {
+      cancelAnimationFrame(animationRef.current)
+      animationRef.current = null
+    }
+    const scroller = scrollerRef.current
+    if (scroller) scroller.scrollLeft = 0
+  }
+
+  const renderFamilyMark = (family: { name: string; logo: string | null }, variant: "mobile" | "desktop") =>
+    family.logo ? (
+      <img
+        src={family.logo}
+        alt={family.name}
+        className={`catalog-carousel-logo catalog-carousel-logo--${variant} object-contain`}
+        width={400}
+        height={400}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+      />
+    ) : (
+      <span className="catalog-family-mark block max-w-[12rem] px-2 text-center text-[clamp(1.05rem,3.2vw,1.6rem)] font-black uppercase leading-[0.95] tracking-[-0.01em] text-white">
+        {family.name}
+      </span>
+    )
 
   useEffect(() => () => {
     if (animationRef.current !== null) cancelAnimationFrame(animationRef.current)
@@ -189,7 +276,71 @@ function ProductPanel({ category, title, products, locale }: ProductPanelProps) 
         <h3 className="catalog-carousel-title text-sm font-semibold uppercase text-white/90 sm:text-base">{title}</h3>
 
         <div className="catalog-carousel-layout grid grid-cols-1 items-center gap-0 md:grid-cols-[auto_1fr] md:gap-6">
-          {category.logo ? (
+          {activeFamily ? (
+            <>
+              <div className="mb-4 flex items-center justify-center gap-3 md:hidden">
+                {families.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => changeFamily(-1)}
+                    aria-label={locale === "en" ? "Previous product line" : "Línea de producto anterior"}
+                    className="catalog-carousel-logo-button touch-target-compact group relative flex items-center justify-center rounded-full bg-gradient-to-br from-white/50 to-white/30 p-2 shadow-md backdrop-blur-md transition-all duration-300 hover:from-white/65 hover:to-white/40 sm:touch-target"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-5 w-5 text-white transition-transform duration-300 group-hover:scale-125">
+                      <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                ) : null}
+                <div className="catalog-carousel-logo-slot catalog-carousel-logo-slot--mobile">
+                  {renderFamilyMark(activeFamily, "mobile")}
+                </div>
+                {families.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => changeFamily(1)}
+                    aria-label={locale === "en" ? "Next product line" : "Siguiente línea de producto"}
+                    className="catalog-carousel-logo-button touch-target-compact group relative flex items-center justify-center rounded-full bg-gradient-to-br from-white/50 to-white/30 p-2 shadow-md backdrop-blur-md transition-all duration-300 hover:from-white/65 hover:to-white/40 sm:touch-target"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-5 w-5 text-white transition-transform duration-300 group-hover:scale-125">
+                      <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="catalog-carousel-logo-column hidden items-center justify-center gap-4 pb-0 md:flex md:flex-col">
+                {families.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => changeFamily(-1)}
+                    aria-label={locale === "en" ? "Previous product line" : "Línea de producto anterior"}
+                    className="catalog-carousel-logo-button touch-target group relative flex items-center justify-center rounded-full bg-gradient-to-br from-white/50 to-white/30 p-3 shadow-md backdrop-blur-md transition-all duration-300 hover:from-white/65 hover:to-white/40 sm:p-3.5"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-5 w-5 text-white transition-transform duration-300 group-hover:scale-125 sm:h-6 sm:w-6">
+                      <path d="m18 15-6-6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                ) : null}
+                <div className="catalog-carousel-logo-frame catalog-carousel-logo-frame--desktop">
+                  <div className="catalog-carousel-logo-slot catalog-carousel-logo-slot--desktop">
+                    {renderFamilyMark(activeFamily, "desktop")}
+                  </div>
+                </div>
+                {families.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => changeFamily(1)}
+                    aria-label={locale === "en" ? "Next product line" : "Siguiente línea de producto"}
+                    className="catalog-carousel-logo-button touch-target group relative flex items-center justify-center rounded-full bg-gradient-to-br from-white/50 to-white/30 p-3 shadow-md backdrop-blur-md transition-all duration-300 hover:from-white/65 hover:to-white/40 sm:p-3.5"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-5 w-5 text-white transition-transform duration-300 group-hover:scale-125 sm:h-6 sm:w-6">
+                      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : category.logo ? (
             <div className="catalog-carousel-logo-column flex items-center justify-center pb-4 md:pb-0">
               <div className="catalog-carousel-logo-frame catalog-carousel-logo-frame--desktop">
                 <div className="catalog-carousel-logo-slot catalog-carousel-logo-slot--desktop">
@@ -314,7 +465,7 @@ function ProductPanel({ category, title, products, locale }: ProductPanelProps) 
   )
 }
 
-export function CategoryExplorer({ locale, dictionary, categories, products, fallbackProducts }: CategoryExplorerProps) {
+export function CategoryExplorer({ locale, dictionary, categories, products, familyLogos, fallbackProducts }: CategoryExplorerProps) {
   const available = useMemo(() => {
     return categories.filter((category) => category.active || category.comingSoon)
   }, [categories])
@@ -347,6 +498,7 @@ export function CategoryExplorer({ locale, dictionary, categories, products, fal
       category={activeCategory}
       title={displayTitle(activeCategory)}
       products={activeProducts}
+      familyLogos={familyLogos}
       locale={locale}
     />
   ) : null

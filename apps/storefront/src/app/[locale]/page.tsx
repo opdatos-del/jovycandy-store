@@ -31,7 +31,7 @@ export default async function HomePage({ params }: HomePageProps) {
       <HeroPromo locale={locale} dictionary={dictionary} content={homeContent} />
       <EventsSection content={content} dictionary={dictionary} />
       <Certifications dictionary={dictionary} />
-      <CategoryExplorer locale={locale} dictionary={dictionary} categories={content.categories} products={products} fallbackProducts={fallbackProducts} />
+      <CategoryExplorer locale={locale} dictionary={dictionary} categories={content.categories} products={products} familyLogos={content.familyLogos} fallbackProducts={fallbackProducts} />
       <div aria-hidden="true" className="h-[clamp(1.25rem,3vw,2.5rem)] bg-white" />
       <CasaJovy dictionary={dictionary} gallery={content.gallery} />
       <AboutSection dictionary={dictionary} />

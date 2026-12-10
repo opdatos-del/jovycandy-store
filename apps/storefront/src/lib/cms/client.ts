@@ -5,6 +5,7 @@ import {
   MEDUSA_BACKEND_URL as BACKEND,
   MEDUSA_PUBLISHABLE_API_KEY as PUBLISHABLE_KEY,
 } from "@/lib/medusa/config"
+import { publicMediaUrl } from "@/lib/media/public-url"
 
 const REQUEST_TIMEOUT_MS = 4_000
 
@@ -81,6 +82,14 @@ export type CmsAnnouncement = {
   en: string
 }
 
+export type CmsFamilyLogo = {
+  id: string
+  name: string
+  image: string
+  familyIds: string[]
+  familySlugs: string[]
+}
+
 export type HomeContent = {
   hero: {
     id: string
@@ -95,6 +104,7 @@ export type HomeContent = {
   hint: CmsBanner[]
   categories: CmsCategory[]
   products: CmsProduct[]
+  familyLogos: CmsFamilyLogo[]
   productsAvailable: boolean
   events: CmsEvent[]
   gallery: CmsGalleryItem[]
@@ -157,6 +167,14 @@ type RawGalleryItem = {
   title?: string
   description?: string | null
   media_url?: string
+}
+
+type RawBrandLogo = {
+  id: string
+  name?: string
+  media_url?: string | null
+  family_ids?: string[]
+  family_slugs?: string[]
 }
 
 async function jovyGet<T>(path: string): Promise<T | null> {
@@ -417,7 +435,7 @@ function normalizeProduct(raw: RawProduct): CmsProduct | null {
     productId: raw.product.id ?? null,
     title: raw.product.title,
     handle: raw.product.handle ?? null,
-    thumbnail: raw.product.thumbnail ?? null,
+    thumbnail: publicMediaUrl(raw.product.thumbnail) || null,
     commercialMode: raw.commercial_mode === "SELLABLE" ? "SELLABLE" : "CATALOG_ONLY",
     gramaje: raw.gramaje ?? null,
     certifications: Array.isArray(raw.certifications) ? raw.certifications : [],
@@ -473,7 +491,7 @@ export async function getHomeContentFresh(locale: Locale): Promise<HomeContent> 
 }
 
 async function loadHomeContent(locale: Locale): Promise<HomeContent> {
-  const [heroPayload, promoPayload, hintPayload, categoriesPayload, productsPayload, eventsPayload, galleryPayload, announcementPayload, launchesPayload] =
+  const [heroPayload, promoPayload, hintPayload, categoriesPayload, productsPayload, eventsPayload, galleryPayload, announcementPayload, launchesPayload, logosPayload] =
     await Promise.all([
       jovyGet<{ hero_items?: Array<{ id: string; translations?: Record<string, { title?: string; description?: string; cta_label?: string }>; media_url?: string | null; cta_url?: string | null; background_color?: string | null }> }>("/store/jovy/marketing/hero"),
       jovyGet<{ banners?: RawBanner[] }>("/store/jovy/marketing/banners/promo"),
@@ -484,6 +502,7 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
       jovyGet<{ items?: RawGalleryItem[] }>("/store/jovy/brand/gallery"),
       jovyGet<{ settings?: { corporate_message_es?: string | null; corporate_message_en?: string | null } }>("/store/jovy/announcements/settings"),
       jovyGet<{ settings?: { background_color?: string | null }; launches?: Array<{ id: string; product_id?: string | null; title?: string | null; description?: string | null; image_url?: string | null }> }>("/store/jovy/launches"),
+      jovyGet<{ logos?: RawBrandLogo[] }>("/store/jovy/brand/logos"),
     ])
 
   const rawHero = heroPayload?.hero_items?.[0]
@@ -556,6 +575,15 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
       .filter((banner) => banner.image),
     categories,
     products,
+    familyLogos: (logosPayload?.logos ?? [])
+      .map((logo) => ({
+        id: logo.id,
+        name: logo.name ?? "",
+        image: mediaUrl(logo.media_url),
+        familyIds: Array.isArray(logo.family_ids) ? logo.family_ids.filter(Boolean) : [],
+        familySlugs: Array.isArray(logo.family_slugs) ? logo.family_slugs.filter(Boolean) : [],
+      }))
+      .filter((logo) => Boolean(logo.image)),
     productsAvailable: productsPayload !== null,
     events: cmsEvents,
     gallery: cmsGallery,
@@ -585,6 +613,8 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
 
 export function mediaUrl(value: string | null | undefined) {
   if (!value) return ""
-  if (/^https?:\/\//.test(value)) return value
-  return `${BACKEND}${value.startsWith("/") ? "" : "/"}${value}`
+  const publicValue = publicMediaUrl(value)
+  if (/^https?:\/\//.test(publicValue)) return publicValue
+  return `${BACKEND}${publicValue.startsWith("/") ? "" : "/"}${publicValue}`
 }
+
