@@ -193,6 +193,9 @@ Campos históricos descartados:
 - `sku`, `price`, `stock`, `family_id` como columna del producto y las variantes: ya viven en Medusa y
   la ficha solo referencia `product_id`.
 
+El diagrama ER completo del producto (núcleo Medusa y capa Jovy) está en
+`docs/111-MODELO-DATOS-PRODUCTO.md`.
+
 ## Medios
 
 Dos carriles de carga con validaciones independientes:
