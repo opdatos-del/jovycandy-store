@@ -169,6 +169,7 @@ services:
       PORT: "3000"
       HOSTNAME: 0.0.0.0
       SITE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      PUBLIC_MEDUSA_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
       MEDUSA_BACKEND_URL: http://backend:9000
       MEDUSA_PUBLISHABLE_KEY_FILE: /app/data/publishable-key.txt
       JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}

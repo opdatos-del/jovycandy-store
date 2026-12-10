@@ -7,6 +7,7 @@ import {
   MEDUSA_BACKEND_URL as BACKEND,
   MEDUSA_PUBLISHABLE_API_KEY as PUBLISHABLE_KEY,
 } from "./config"
+import { publicMediaUrl } from "@/lib/media/public-url"
 
 type RequestOptions = {
   method?: "GET" | "POST" | "DELETE"
@@ -338,7 +339,7 @@ function normalizeCustomerOrder(order: RawCustomerOrder): CustomerOrder {
     quantity: item.quantity ?? 0,
     unitPrice: item.unit_price ?? 0,
     total: item.total ?? 0,
-    thumbnail: item.thumbnail ?? null,
+    thumbnail: publicMediaUrl(item.thumbnail) || null,
   }] : [])
   return {
     id: order.id as string,
@@ -512,7 +513,7 @@ export async function enrichCustomerLists(
           currencyCode: match.currencyCode,
           available: match.price !== null &&
             (!match.manageInventory || match.allowBackorder || (match.inventoryQuantity ?? 0) > 0),
-          thumbnail: product?.thumbnail ?? null,
+          thumbnail: publicMediaUrl(product?.thumbnail) || null,
         } : variant,
       }
     }),

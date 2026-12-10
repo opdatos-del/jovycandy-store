@@ -17,6 +17,7 @@ import {
   MEDUSA_BACKEND_URL as BACKEND,
   MEDUSA_PUBLISHABLE_API_KEY as PUBLISHABLE_KEY,
 } from "@/lib/medusa/config"
+import { publicMediaUrl } from "@/lib/media/public-url"
 import {
   availabilityFor,
   unknownAvailability,
@@ -264,8 +265,8 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
   const images = [
     ...new Set(
       [
-        ...(raw.images ?? []).map((image) => image.url).filter((url): url is string => Boolean(url)),
-        raw.thumbnail ?? null,
+        ...(raw.images ?? []).map((image) => publicMediaUrl(image.url)).filter((url): url is string => Boolean(url)),
+        publicMediaUrl(raw.thumbnail) || null,
       ].filter((url): url is string => Boolean(url)),
     ),
   ]
@@ -276,7 +277,7 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
     handle: raw.handle,
     title: raw.title,
     description: raw.description ?? null,
-    thumbnail: raw.thumbnail ?? null,
+    thumbnail: publicMediaUrl(raw.thumbnail) || null,
     images,
     // Compatibilidad temporal de lectura con productos importados antes del
     // cambio de nombre. La importación nueva escribe `jovy_legacy_specs`.
@@ -304,7 +305,16 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
           }
         : null,
     variants,
-    cardVisual: parseCardVisualOverrides(raw.metadata),
+    cardVisual: (() => {
+      const visual = parseCardVisualOverrides(raw.metadata)
+      if (!visual) return null
+      return {
+        ...visual,
+        swapUrl: publicMediaUrl(visual.swapUrl) || null,
+        overlayUrl: publicMediaUrl(visual.overlayUrl) || null,
+        fullUrl: publicMediaUrl(visual.fullUrl) || null,
+      }
+    })(),
   }
 }
 
@@ -573,7 +583,7 @@ export function normalizeCart(raw: RawCart): StoreCart | null {
         productHandle: item.product_handle ?? null,
         productTitle: item.product_title ?? "Producto",
         variantTitle: item.variant_title ?? "",
-        thumbnail: item.thumbnail ?? null,
+        thumbnail: publicMediaUrl(item.thumbnail) || null,
         quantity,
         unitPrice,
         total: typeof item.total === "number" ? item.total : gross - discountTotal,
@@ -1148,7 +1158,7 @@ export function normalizeOrder(raw: RawOrder): CompletedOrder | null {
       variantTitle: item.variant_title ?? "",
       quantity: item.quantity ?? 0,
       total: item.total ?? (item.unit_price ?? 0) * (item.quantity ?? 0),
-      thumbnail: item.thumbnail ?? null,
+      thumbnail: publicMediaUrl(item.thumbnail) || null,
     })),
   }
 }

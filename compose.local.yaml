@@ -53,5 +53,6 @@ services:
     environment:
       DEPLOYMENT_ENV: development
       MEDUSA_BACKEND_URL: http://127.0.0.1:9000
+      PUBLIC_MEDUSA_URL: http://localhost:9000
       JOVY_STRIPE_SANDBOX_ENABLED: "true"
       STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:?Define STRIPE_PUBLISHABLE_KEY pk_test en el entorno}
