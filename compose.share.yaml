@@ -1,0 +1,22 @@
+# Overlay para compartir la demo con el equipo por una sola URL.
+#
+# - Publica únicamente el gateway en 0.0.0.0:8080.
+# - Oculta PostgreSQL, Medusa y el storefront del host: solo se llega a ellos
+#   por la red interna de Compose.
+#
+# Uso:
+#   docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml up -d --build
+
+services:
+  postgres:
+    ports: !reset []
+
+  backend:
+    ports: !reset []
+
+  storefront:
+    ports: !reset []
+
+  gateway:
+    ports: !override
+      - "${DEMO_BIND_ADDRESS:-0.0.0.0}:${GATEWAY_PORT:-8080}:8080"

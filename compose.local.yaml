@@ -15,6 +15,11 @@
 #   docker compose -p jovycandy-local -f compose.yaml -f compose.local.yaml up -d --build
 
 services:
+  gateway:
+    # El laboratorio Stripe usa los puertos directos 3000/9000 sobre la red de
+    # postgres; el gateway de URL única queda fuera de esta topología.
+    profiles: ["gateway-disabled"]
+
   postgres:
     ports:
       - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${MEDUSA_PORT:-9000}:9000"

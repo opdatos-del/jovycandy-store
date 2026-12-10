@@ -7,7 +7,9 @@ name: jovycandy-demo
 
 x-demo-backend-env: &demo-backend-env
   NODE_ENV: production
-  DEPLOYMENT_ENV: staging
+  # La demo se sirve por HTTP en LAN. `development` desactiva la cookie Secure
+  # de sesión del Admin, que en HTTP impediría iniciar sesión desde otra máquina.
+  DEPLOYMENT_ENV: ${DEMO_DEPLOYMENT_ENV:-development}
   MEDUSA_BUILD: "true"
   PORT: "9000"
   HOSTNAME: 0.0.0.0
@@ -17,16 +19,16 @@ x-demo-backend-env: &demo-backend-env
   JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-before-sharing-32b}
   COOKIE_SECRET: ${COOKIE_SECRET:-demo-only-cookie-secret-change-before-sharing-32b}
   AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
-  STORE_CORS: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
-  ADMIN_CORS: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}
-  AUTH_CORS: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
-  # Enlace de recuperación de pedidos invitados.
-  PUBLIC_STOREFRONT_URL: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
+  STORE_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
+  ADMIN_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
+  AUTH_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
+  # Enlace de recuperación de pedidos invitados y URL canónica compartida.
+  PUBLIC_STOREFRONT_URL: ${PUBLIC_STOREFRONT_URL:-http://localhost:8080}
   RESEND_API_KEY: ${RESEND_API_KEY:-}
   JOVY_MAIL_FROM: ${JOVY_MAIL_FROM:-}
   WORKER_MODE: shared
   FILE_STORAGE_PROVIDER: local
-  FILE_BACKEND_URL: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}/static
+  FILE_BACKEND_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}/static
   JOVY_STRIPE_SANDBOX_ENABLED: "false"
   OTEL_ENABLED: "false"
   STOREFRONT_REVALIDATION_URL: http://storefront:3000/api/revalidate
@@ -158,15 +160,15 @@ services:
       context: .
       dockerfile: apps/storefront/Dockerfile
       args:
-        SITE_URL: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
-        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${PUBLIC_MEDUSA_URL:-http://localhost:9000}
+        SITE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
     init: true
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: 0.0.0.0
-      SITE_URL: ${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
+      SITE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
       MEDUSA_BACKEND_URL: http://backend:9000
       MEDUSA_PUBLISHABLE_KEY_FILE: /app/data/publishable-key.txt
       JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
@@ -187,6 +189,25 @@ services:
       timeout: 5s
       retries: 18
       start_period: 20s
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8080}:8080"
+    volumes:
+      - ./deploy/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      storefront:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
 volumes:
   postgres-data:

@@ -1,0 +1,21 @@
+# Gateway HTTP único para la demo local/compartida.
+#
+# Storefront:  /
+# Admin:       /app
+# API Medusa:  /store, /admin, /auth, /static, /health
+#
+# Al servir ambos frontends desde el mismo origen se evita CORS adicional y se
+# puede compartir una sola URL con el equipo.
+
+:8080 {
+	encode zstd gzip
+
+	@backend path /app /app/* /admin /admin/* /auth/* /store/* /static/* /health /health/* /hooks/* /cloud/* /uploads/*
+	handle @backend {
+		reverse_proxy backend:9000
+	}
+
+	handle {
+		reverse_proxy storefront:3000
+	}
+}
