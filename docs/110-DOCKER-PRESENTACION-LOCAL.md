@@ -17,10 +17,11 @@ No sustituye a `deploy/staging/`:
 
 ```text
 Navegador
-  ├─ http://localhost:3000      → storefront (Next.js standalone)
-  └─ http://localhost:9000/app  → Admin de Medusa
+  ├─ http://localhost:8080       → storefront (Next.js standalone)
+  └─ http://localhost:8080/app   → Admin de Medusa
 
 Docker Compose
+  ├─ gateway    :8080  ── Caddy: un solo origen para storefront y Admin
   ├─ storefront :3000  ── MEDUSA_BACKEND_URL=http://backend:9000
   ├─ backend    :9000  ── PostgreSQL interno + volumen de medios
   ├─ postgres   :5432  ── volumen postgres-data
@@ -29,12 +30,15 @@ Docker Compose
   └─ seed               ── comercio de laboratorio + catálogo Jovy
 ```
 
-El navegador solo habla con el storefront; el storefront habla con Medusa por
-la red interna de Compose. El Admin se publica aparte en `:9000/app`.
+El navegador habla con un único origen (`:8080`). Caddy envía `/app`, `/admin`,
+`/store`, `/auth`, `/static`, `/health`, `/hooks` y `/cloud` a Medusa; el resto
+va al storefront. Los puertos directos `:3000` y `:9000` siguen disponibles
+para depuración local en `compose.yaml`, pero la URL compartida es la del
+gateway.
 
 Si el stack de desarrollo local ya está usando `3000`, `9000` o `5433`, cambiar
-en `.env` `STOREFRONT_PORT`, `MEDUSA_PORT`, `POSTGRES_PORT`,
-`PUBLIC_STOREFRONT_URL` y `PUBLIC_MEDUSA_URL` antes de levantar la demo.
+en `.env` `GATEWAY_PORT`, `STOREFRONT_PORT`, `MEDUSA_PORT`, `POSTGRES_PORT` y
+`PUBLIC_BASE_URL` antes de levantar la demo.
 
 ## Arranque rápido
 
@@ -55,12 +59,13 @@ docker compose logs -f backend storefront
 
 Abrir:
 
-- Storefront: <http://localhost:3000>
-- Admin Medusa: <http://localhost:9000/app>
-- Store API: <http://localhost:9000/store>
-- Health/readiness: <http://localhost:9000/health> y
-  <http://localhost:9000/health/ready>
-- PostgreSQL: `localhost:5433` (credenciales en `.env`)
+- Storefront: <http://localhost:8080>
+- Admin Medusa: <http://localhost:8080/app>
+- API a través del gateway: <http://localhost:8080/store>
+- Health/readiness: <http://localhost:8080/health> y
+  <http://localhost:8080/health/ready>
+- Acceso directo de depuración: <http://localhost:3000>,
+  <http://localhost:9000/app> y PostgreSQL `localhost:5433`.
 
 Crear el usuario administrador de la demo (una sola vez):
 
@@ -95,6 +100,7 @@ docker compose down -v       # borra base de datos, medios y publishable key
 | `superadmin` | Perfil `admin` | Crea el usuario con rol Superadministrador. Solo se ejecuta a mano. |
 | `backend` | Largo | Medusa en build de producción, worker `shared`. |
 | `storefront` | Largo | Next.js standalone; lee la publishable key del volumen en runtime. |
+| `gateway` | Largo | Caddy en `:8080`; unifica storefront y Admin en un solo origen. |
 
 El orden lo garantiza Compose con `service_completed_successfully`; si `seed`
 falla, la aplicación no arranca para evitar una demo a medias.
@@ -111,29 +117,105 @@ Todas tienen valores de demostración en `compose.yaml`. Para cambiarlas, copiar
 | Variable | Default | Uso |
 | --- | --- | --- |
 | `DEMO_BIND_ADDRESS` | `127.0.0.1` | Interfaz publicada. Usar `0.0.0.0` solo en red de confianza. |
-| `STOREFRONT_PORT` | `3000` | Puerto del storefront. |
-| `MEDUSA_PORT` | `9000` | Puerto de Medusa y su Admin. |
+| `GATEWAY_PORT` | `8080` | Puerto único del storefront + Admin. |
+| `STOREFRONT_PORT` | `3000` | Puerto directo del storefront (depuración). |
+| `MEDUSA_PORT` | `9000` | Puerto directo de Medusa y su Admin (depuración). |
 | `POSTGRES_PORT` | `5433` | Puerto de PostgreSQL (evita el PostgreSQL local del repo). |
-| `PUBLIC_STOREFRONT_URL` | `http://localhost:3000` | CORS y metadatos del storefront. |
-| `PUBLIC_MEDUSA_URL` | `http://localhost:9000` | CORS, Admin y URL de medios locales. |
+| `PUBLIC_BASE_URL` | `http://localhost:8080` | URL única usada por Caddy, CORS, metadatos y medios. |
+| `PUBLIC_STOREFRONT_URL` | `http://localhost:8080` | URL usada en enlaces de pedidos; puede apuntar al gateway o al puerto directo. |
+| `PUBLIC_MEDUSA_URL` | `http://localhost:9000` | URL directa opcional para CORS. |
+| `DEMO_DEPLOYMENT_ENV` | `development` | Permite sesión Admin por HTTP; no usar en producción. |
 | `POSTGRES_*` | `jovy` / `jovy_demo_local_password` / `jovycandy_demo` | Base de datos. |
 | `DATABASE_URL` | Se construye en `compose.yaml` | Incluye `?sslmode=disable` porque el PostgreSQL local no tiene TLS. |
 | `JWT_SECRET`, `COOKIE_SECRET` | Valores de demo | Firma de sesiones de Medusa. |
 | `JOVY_COMMERCE_SECRET` | Valor de demo | Firma de cookies del storefront. |
 | `JOVY_REVALIDATION_SECRET` | Valor de demo | Revalidación CMS entre Medusa y Next. |
 
-## Abrir la demo a la red local
+## Compartir con el equipo en la red local
 
-1. Copiar `.env.demo.example` a `.env`.
-2. Cambiar `DEMO_BIND_ADDRESS=0.0.0.0` y todos los secretos por valores únicos.
-3. Ajustar `PUBLIC_STOREFRONT_URL` y `PUBLIC_MEDUSA_URL` a
-   `http://<IP-del-host>:<puerto>`.
-4. `docker compose up -d --build`.
+La forma recomendada usa el overlay `compose.share.yaml`, que publica **solo**
+el gateway y deja PostgreSQL, Medusa y Next en la red interna:
 
-Con `DEMO_BIND_ADDRESS=0.0.0.0`, el Admin de Medusa sigue usando cookies de
-sesión `Secure` porque el runtime es producción. Para una presentación en otra
-máquina conviene usar HTTPS o presentar solo el storefront y abrir el Admin en
-`localhost`.
+```powershell
+# Detecta la IP LAN, levanta el stack y muestra la URL
+powershell -ExecutionPolicy Bypass -File scripts/share-demo.ps1
+
+# Primera vez o después de cambiar código: reconstruye imágenes
+powershell -ExecutionPolicy Bypass -File scripts/share-demo.ps1
+
+# Solo reiniciar sin reconstruir
+powershell -ExecutionPolicy Bypass -File scripts/share-demo.ps1 -NoBuild
+
+# Publicar también el puerto en la LAN (requiere consola elevada)
+powershell -ExecutionPolicy Bypass -File scripts/share-demo.ps1 -ConfigureLan
+
+# Apagar
+powershell -ExecutionPolicy Bypass -File scripts/share-demo.ps1 -Down
+```
+
+La URL resultante es:
+
+```text
+http://<IP-DEL-HOST>:8080        → storefront
+http://<IP-DEL-HOST>:8080/app    → Admin
+```
+
+Ejemplo: `http://10.110.110.19:8080`.
+
+Si el equipo no alcanza la URL, el puerto vive dentro de WSL y Windows debe
+reenviarlo. En una consola elevada:
+
+```powershell
+$wslIp = (wsl -d Debian -- hostname -I).Trim().Split(" ")[0]
+netsh interface portproxy add v4tov4 listenaddress=<IP-DEL-HOST> listenport=8080 connectaddress=$wslIp connectport=8080
+New-NetFirewallRule -DisplayName "JovyCandy Demo 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private,Domain
+```
+
+Alternativa manual con `.env`:
+
+```dotenv
+DEMO_BIND_ADDRESS=0.0.0.0
+GATEWAY_PORT=8080
+PUBLIC_BASE_URL=http://<IP-DEL-HOST>:8080
+PUBLIC_STOREFRONT_URL=http://<IP-DEL-HOST>:8080
+PUBLIC_MEDUSA_URL=http://<IP-DEL-HOST>:8080
+DEMO_DEPLOYMENT_ENV=development
+```
+
+```powershell
+docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml up -d --build
+```
+
+`DEMO_DEPLOYMENT_ENV=development` desactiva la cookie `Secure` del Admin para
+que el login funcione sobre HTTP. Es exclusivo para una red de confianza.
+
+El stack no tiene TLS y usa secretos de demostración. **No exponerlo a
+Internet.** Para una demo fuera de la LAN usar `deploy/staging/` con HTTPS.
+
+El checkout con Stripe permanece desactivado en esta topología
+(`JOVY_STRIPE_SANDBOX_ENABLED=false`): se puede navegar, filtrar, armar carrito
+y usar el Admin, pero no cobrar. Para pagos de prueba usar `compose.local.yaml`
+con las claves de Stripe test y un túnel HTTPS.
+
+## Contenido de la demo compartida
+
+El volumen `jovycandy-share_postgres-data` se restauró desde la base local
+`jovycandy_demo` para conservar catálogo, contenido CMS, usuarios y pedidos.
+Los medios se copiaron a `jovycandy-share_media-data`.
+
+- `docker compose down` conserva el contenido.
+- `docker compose down -v` **borra** base de datos, medios y publishable key.
+- Tras un `down -v`, el seed vuelve a crear catálogo y comercio, pero el
+  contenido editorial debe restaurarse desde un respaldo:
+
+```powershell
+# Respaldo del volumen actual (ejecutar desde WSL)
+docker exec jovycandy-share-postgres-1 pg_dump -U jovy -d jovycandy_demo -Fc -f /tmp/demo.dump
+docker cp jovycandy-share-postgres-1:/tmp/demo.dump ./demo.dump
+```
+
+Para una demo nueva, aplicar migraciones, `bootstrap-key`, seed y luego cargar
+el respaldo antes de arrancar backend y storefront.
 
 ## Por qué la configuración es distinta de staging
 
@@ -210,3 +292,16 @@ Para la verificación manual con los puertos por defecto:
 3. `http://localhost:3000` muestra el catálogo sembrado.
 4. `http://localhost:9000/app` permite iniciar sesión con el superadmin.
 5. Un `docker compose down` seguido de `up -d` conserva catálogo y usuarios.
+
+### URL única (gateway)
+
+Validado con `compose.yaml + compose.share.yaml`:
+
+1. `gateway`, `backend`, `storefront` y `postgres`: healthy.
+2. `GET /` en `:8080`: storefront 200 con imágenes y catálogo.
+3. `GET /app/login` y `GET /health` en `:8080`: 200.
+4. Login de Admin a través del gateway: 200; cookie `connect.sid` sin
+   `Secure`, necesaria para HTTP en LAN.
+5. `/es/catalogo` a través del gateway: 25 productos.
+6. URL de host `http://<IP-LAN>:8080` validada con `netsh portproxy` y regla de
+   firewall para el puerto 8080.
