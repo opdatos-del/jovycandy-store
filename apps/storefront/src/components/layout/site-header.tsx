@@ -207,7 +207,7 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
       <dialog
         ref={menuRef}
         onClose={() => setOpen(false)}
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-[#edf5ff] p-0 backdrop:bg-black/30 lg:hidden"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-[#edf5ff] p-0 pt-[calc(1.25rem+var(--safe-area-top))] pb-[calc(0.75rem+var(--safe-area-bottom))] backdrop:bg-black/30 lg:hidden"
       >
         <div className="flex items-center justify-between px-6 pt-5">
           <Link href={`/${locale}`} aria-label={dictionary.nav.goHome} onClick={() => setOpen(false)}>

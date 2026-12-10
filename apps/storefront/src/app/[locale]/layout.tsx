@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Archivo_Narrow, Playfair_Display } from "next/font/google"
 import { notFound } from "next/navigation"
 
@@ -37,6 +37,13 @@ const jovySerif = Playfair_Display({
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#fff5d4",
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
