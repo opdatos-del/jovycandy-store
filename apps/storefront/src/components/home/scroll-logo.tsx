@@ -30,6 +30,7 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
   const imagesRef = useRef<Array<HTMLImageElement | null>>([])
   const frameRef = useRef(0)
   const rafRef = useRef<number | null>(null)
+  const drawRef = useRef<(index: number) => void>(() => {})
   const loadingAllRef = useRef(false)
   const [ready, setReady] = useState(false)
   const [animate, setAnimate] = useState(false)
@@ -45,6 +46,9 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
         image.decoding = "async"
         image.onload = () => {
           imagesRef.current[index] = image
+          // Si el scroll ya llegó a este frame antes de que cargara, se
+          // redibuja al terminar la descarga para no quedarse en el respaldo.
+          if (index === frameRef.current) drawRef.current(index)
           resolve(image)
         }
         image.onerror = () => resolve(null)
@@ -119,7 +123,10 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
       context.clearRect(0, 0, canvas.width, canvas.height)
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
       context.imageSmoothingEnabled = true
-      const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight)
+      // El contenido de los frames tiene mucho margen blanco; se amplía para
+      // que el logo y los ositos ocupen más espacio sin recortar el arte.
+      const contentScale = rect.width < 640 ? 1.3 : 1.25
+      const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight) * contentScale
       const drawWidth = image.naturalWidth * scale
       const drawHeight = image.naturalHeight * scale
       context.drawImage(image, (rect.width - drawWidth) / 2, (rect.height - drawHeight) / 2, drawWidth, drawHeight)
@@ -130,11 +137,14 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
       const rect = section.getBoundingClientRect()
       const scrollable = Math.max(1, section.offsetHeight - window.innerHeight)
       const progress = Math.min(1, Math.max(0, -rect.top / scrollable))
-      const index = Math.min(TOTAL_FRAMES - 1, Math.round(progress * (TOTAL_FRAMES - 1)))
+      // Reserva un margen al inicio y al final: la animación termina antes de
+      // soltar el sticky, para que el logo final se sostenga y no se corte al
+      // seguir desplazando.
+      const frameProgress = Math.min(1, Math.max(0, (progress - 0.05) / 0.85))
+      const index = Math.min(TOTAL_FRAMES - 1, Math.round(frameProgress * (TOTAL_FRAMES - 1)))
       // El claim se revela como cierre de la interacción: cuando la animación
       // de frames llega al final del recorrido sticky.
-      if (progress >= 0.97) setCompleted(true)
-      else setCompleted(false)
+      setCompleted(frameProgress >= 1)
       if (index !== frameRef.current) {
         frameRef.current = index
         draw(index)
@@ -146,11 +156,13 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
       rafRef.current = window.requestAnimationFrame(update)
     }
 
+    drawRef.current = draw
     draw(0)
     update()
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
     return () => {
+      drawRef.current = () => {}
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
@@ -158,14 +170,14 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
   }, [animate, ready, reducedMotion])
 
   return (
-    <section ref={sectionRef} className="relative h-[130svh] bg-[#edf5ff]" aria-label={locale === "en" ? "Jovy logo animation" : "Animación del logo Jovy"}>
-      <div className="sticky top-0 flex h-[100svh] flex-col items-center justify-center overflow-hidden px-4 pt-20 pb-6">
-        <div ref={stageRef} className="relative flex h-[52svh] w-[min(92vw,52rem)] items-center justify-center sm:h-[56svh]">
+    <section ref={sectionRef} className="relative h-[190svh] bg-[#edf5ff]" aria-label={locale === "en" ? "Jovy logo animation" : "Animación del logo Jovy"}>
+      <div className="sticky top-0 flex h-[100svh] flex-col items-center justify-center overflow-hidden px-4 pt-12 pb-4">
+        <div ref={stageRef} className="relative flex h-[56svh] w-[min(96vw,58rem)] items-center justify-center sm:h-[64svh] sm:w-[min(92vw,66rem)]">
           <img
             src="/assets/marketing/frames/logo/frame-01.webp"
             alt=""
             aria-hidden="true"
-            className={`absolute inset-0 h-full w-full object-contain mix-blend-multiply ${!animate && !reducedMotion ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 h-full w-full scale-[1.3] object-contain mix-blend-multiply sm:scale-[1.25] ${!animate && !reducedMotion ? "opacity-100" : "opacity-0"}`}
             width={1280}
             height={720}
             fetchPriority="high"
@@ -174,7 +186,7 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
             <img
               src="/assets/marketing/frames/logo/frame-60.webp"
               alt="Jovy"
-              className="relative h-full w-full object-contain mix-blend-multiply"
+              className="relative h-full w-full scale-[1.3] object-contain mix-blend-multiply sm:scale-[1.25]"
               width={1280}
               height={720}
             />
@@ -190,7 +202,7 @@ export function ScrollLogo({ banner, locale }: { banner: CmsBanner | null; local
         {banner?.image ? <img
           src={banner.image}
           alt={banner.alt}
-          className={`mt-1 w-[min(62vw,30rem)] object-contain transition-[opacity,transform] duration-700 ease-out sm:mt-3 ${
+          className={`mt-2 w-[min(88vw,48rem)] object-contain transition-[opacity,transform] duration-700 ease-out [@media(max-height:760px)]:w-[min(80vw,42rem)] sm:mt-4 ${
             reducedMotion || completed ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
           }`}
           width={800}
