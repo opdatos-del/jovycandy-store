@@ -102,7 +102,7 @@ export function LogoFormPanel({
         </section>
       </div>
       <div className="flex flex-col gap-5">
-        <section className="rounded-md border border-ui-border-base p-4"><Heading level="h3">Catálogo y publicación</Heading><div className="mt-4 flex flex-col gap-4">
+        <section className="rounded-md border border-ui-border-base p-4"><Heading level="h3">Catálogo y publicación</Heading><p className="text-ui-fg-subtle mt-1 text-sm">Selecciona una o más familias canónicas. El logo se usará en el carrusel de esa línea y solo con los productos vinculados a ella.</p><div className="mt-4 flex flex-col gap-4">
           <label className="flex flex-col gap-1 text-sm font-medium">Categoría del catálogo<select aria-label="Categoría de familias" className="h-9 rounded-md border border-ui-border-base bg-ui-bg-field px-3" value={familyCategory} onChange={(event) => onSelectCategory(event.target.value)}><option value="">Todas las categorías</option>{categories.map((category) => <option key={category.key} value={category.key}>{category.name}</option>)}</select></label>
           {categories.length === 0 && <p className="text-ui-fg-subtle text-sm">El catálogo aún no tiene categorías; las familias se listan sin filtro.</p>}
           {familyCategory && selectableFamilies.length === 0 && <p className="text-ui-fg-subtle text-sm">La categoría seleccionada no tiene familias vinculadas.</p>}
