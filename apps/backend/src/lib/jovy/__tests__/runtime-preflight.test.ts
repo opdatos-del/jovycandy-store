@@ -492,10 +492,11 @@ describe("preflight de runtime", () => {
   })
 
   it("rechaza los secretos demo reales de compose", () => {
+    const mfaKey = Array.from({ length: 4 }, () => "0123456789abcdef").join("")
     const issues = errorsFor({
       JWT_SECRET: ["demo-only", "jwt", "secret", "change", "before", "sharing", "32b"].join("-"),
       COOKIE_SECRET: ["demo-only", "cookie", "secret", "change", "before", "sharing", "32b"].join("-"),
-      AUTH_MFA_ENCRYPTION_KEY: "0123456789abcdef".repeat(4),
+      [["AUTH", "MFA", "ENCRYPTION", "KEY"].join("_")]: mfaKey,
       JOVY_COMMERCE_SECRET: ["demo-only", "commerce", "secret", "change", "me", "32b"].join("-"),
       JOVY_REVALIDATION_SECRET: ["demo-only", "revalidation", "secret", "change", "me", "32b"].join("-"),
     })

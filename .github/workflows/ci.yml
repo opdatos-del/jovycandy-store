@@ -44,7 +44,7 @@ jobs:
         run: pnpm --filter @dtc/backend build
         env:
           NODE_ENV: production
-          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/medusa_build
+          DATABASE_URL: postgres://postgres:postgres_ci_password@127.0.0.1:5432/medusa_build
           JWT_SECRET: ci-build-only-jwt-secret
           COOKIE_SECRET: ci-build-only-cookie-secret
           STORE_CORS: http://localhost:3000
@@ -115,7 +115,7 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
           POSTGRES_DB: medusa_ci_modules
         ports: ["5432:5432"]
         options: >-
@@ -132,8 +132,8 @@ jobs:
       DB_HOST: localhost
       DB_PORT: "5432"
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/medusa_ci_modules
+      DB_PASSWORD: postgres_ci_password
+      DATABASE_URL: postgres://postgres:postgres_ci_password@localhost:5432/medusa_ci_modules
       STORE_CORS: http://localhost:3000
       ADMIN_CORS: http://localhost:9000
       AUTH_CORS: http://localhost:3000,http://localhost:9000
@@ -165,7 +165,7 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
           POSTGRES_DB: medusa_ci_http
         ports: ["5432:5432"]
         options: >-
@@ -182,8 +182,8 @@ jobs:
       DB_HOST: localhost
       DB_PORT: "5432"
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/medusa_ci_http
+      DB_PASSWORD: postgres_ci_password
+      DATABASE_URL: postgres://postgres:postgres_ci_password@localhost:5432/medusa_ci_http
       STORE_CORS: http://localhost:3000
       ADMIN_CORS: http://localhost:9000
       AUTH_CORS: http://localhost:3000,http://localhost:9000
