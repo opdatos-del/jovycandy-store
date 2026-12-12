@@ -22,6 +22,9 @@ function loadClient(payloads) {
         MEDUSA_BACKEND_URL: "https://medusa.example",
         MEDUSA_PUBLISHABLE_API_KEY: "test-key",
       }
+      if (name === "@/lib/media/public-url") return {
+        publicMediaUrl: (value) => value || "",
+      }
       throw new Error(`Unexpected import: ${name}`)
     },
     fetch: async (url) => {

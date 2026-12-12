@@ -25,17 +25,26 @@ export function assertSameOrigin(request: Request) {
   }
 }
 
+const PRIVATE_CACHE = { "Cache-Control": "private, no-store" }
+
+/** Respuesta JSON de una ruta autenticada: nunca debe quedar en caché compartida. */
+export function privateJson(data: unknown, init: ResponseInit = {}) {
+  const headers = new Headers(init.headers)
+  headers.set("Cache-Control", PRIVATE_CACHE["Cache-Control"])
+  return NextResponse.json(data, { ...init, headers })
+}
+
 export function errorResponse(error: unknown) {
   if (error instanceof ValidationError) {
-    return NextResponse.json({ message: error.message }, { status: 400 })
+    return privateJson({ message: error.message }, { status: 400 })
   }
   if (error instanceof StoreApiError) {
-    return NextResponse.json(
+    return privateJson(
       { message: error.message },
       { status: error.status >= 400 && error.status < 600 ? error.status : 502 },
     )
   }
-  return NextResponse.json(
+  return privateJson(
     { message: "No se pudo completar la operación. Intenta de nuevo." },
     { status: 500 },
   )

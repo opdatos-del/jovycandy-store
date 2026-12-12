@@ -1,5 +1,8 @@
 name: Responsive E2E
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
 

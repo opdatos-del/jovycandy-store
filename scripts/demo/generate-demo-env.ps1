@@ -42,6 +42,7 @@ $values = [ordered]@{
   JOVY_DEMO_MODE = "true"
   DEMO_DEPLOYMENT_ENV = "development"
   JOVY_ORDER_RECOVERY_PREVIEW = "false"
+  JOVY_MANUAL_CHECKOUT_FOR_E2E = "true"
   POSTGRES_USER = "jovy"
   POSTGRES_PASSWORD = (New-Hex 24)
   POSTGRES_DB = "jovycandy_demo"

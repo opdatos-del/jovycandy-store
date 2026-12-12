@@ -43,7 +43,7 @@ Al completar el carrito:
 
 - El precio, envío y total provienen de Medusa.
 - No se aceptan IDs de variante, precios o totales confiados del cliente.
-- El pago manual se identifica como de prueba y exige `JOVY_MANUAL_CHECKOUT_FOR_E2E=true` en el storefront. El runner de campaña configura ese flag; no se usa en el sandbox Stripe.
+- El pago manual se identifica como de prueba y exige `JOVY_MANUAL_CHECKOUT_FOR_E2E=true` en storefront y backend, además de `JOVY_DEMO_MODE=true` y `DEPLOYMENT_ENV=development`. El backend rechaza `pp_system_default` fuera de ese perfil. El runner de campaña configura esos flags; no se usa en el sandbox Stripe.
 - La finalización exige envío seleccionado y carrito no vacío.
 - El hook de finalización valida la modalidad de todas las líneas.
 

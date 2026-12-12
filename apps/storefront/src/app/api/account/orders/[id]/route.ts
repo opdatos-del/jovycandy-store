@@ -1,9 +1,7 @@
-import { NextResponse } from "next/server"
-
 import { getOrCreateCart } from "@/lib/medusa/cart-session"
 import { getCustomerOrder } from "@/lib/medusa/customer"
 import { getCustomerToken } from "@/lib/medusa/customer-session"
-import { assertSameOrigin, errorResponse, requiredString } from "@/lib/medusa/http"
+import { assertSameOrigin, errorResponse, privateJson, requiredString } from "@/lib/medusa/http"
 import { addStoreCartItem, canReorderVariant, StoreApiError } from "@/lib/medusa/store"
 
 type Context = { params: Promise<{ id: string }> }
@@ -11,10 +9,10 @@ type Context = { params: Promise<{ id: string }> }
 export async function GET(_request: Request, { params }: Context) {
   try {
     const token = await getCustomerToken()
-    if (!token) return NextResponse.json({ message: "Inicia sesión." }, { status: 401 })
+    if (!token) return privateJson({ message: "Inicia sesión." }, { status: 401 })
     const order = await getCustomerOrder(token, requiredString((await params).id, "pedido", 100))
-    if (!order) return NextResponse.json({ message: "Pedido no encontrado." }, { status: 404 })
-    return NextResponse.json({ order })
+    if (!order) return privateJson({ message: "Pedido no encontrado." }, { status: 404 })
+    return privateJson({ order })
   } catch (error) {
     return errorResponse(error)
   }
@@ -24,11 +22,11 @@ export async function POST(request: Request, { params }: Context) {
   try {
     assertSameOrigin(request)
     const token = await getCustomerToken()
-    if (!token) return NextResponse.json({ message: "Inicia sesión." }, { status: 401 })
+    if (!token) return privateJson({ message: "Inicia sesión." }, { status: 401 })
     const order = await getCustomerOrder(token, requiredString((await params).id, "pedido", 100))
-    if (!order) return NextResponse.json({ message: "Pedido no encontrado." }, { status: 404 })
+    if (!order) return privateJson({ message: "Pedido no encontrado." }, { status: 404 })
     if (order.items.length > 100) {
-      return NextResponse.json({ message: "Agrega manualmente los productos de este pedido." }, { status: 422 })
+      return privateJson({ message: "Agrega manualmente los productos de este pedido." }, { status: 422 })
     }
 
     let cart = await getOrCreateCart()
@@ -55,7 +53,7 @@ export async function POST(request: Request, { params }: Context) {
         }
       }
     }
-    return NextResponse.json({ added, skipped })
+    return privateJson({ added, skipped })
   } catch (error) {
     return errorResponse(error)
   }

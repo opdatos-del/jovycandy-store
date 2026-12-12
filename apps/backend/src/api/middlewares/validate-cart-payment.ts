@@ -4,6 +4,7 @@ import { assertVariantsSellable } from "@jovy/lib/jovy/commercial-mode"
 import type { QueryGraph } from "@jovy/lib/jovy/product-editorial-graph"
 import { buildCommercialModeDeps } from "@jovy/lib/jovy/commercial-mode-deps"
 import { assertKeyAllowsCartChannel, resolveCartCommercialContext } from "@jovy/lib/jovy/commercial-channel"
+import { assertAllowedPaymentProvider } from "@jovy/lib/jovy/payment-provider-policy"
 
 /**
  * Comprueba el carrito persistido antes de crear o actualizar sesiones de pago.
@@ -11,6 +12,11 @@ import { assertKeyAllowsCartChannel, resolveCartCommercialContext } from "@jovy/
  */
 export async function validateCartPayment(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   try {
+    const requestedProvider = (req.body as { provider_id?: unknown } | undefined)?.provider_id
+    if (requestedProvider !== undefined) {
+      assertAllowedPaymentProvider(requestedProvider)
+    }
+
     let cartId: string | undefined
     if (req.params.id) {
       const remoteQuery = req.scope.resolve(ContainerRegistrationKeys.REMOTE_QUERY) as (

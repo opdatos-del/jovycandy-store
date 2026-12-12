@@ -543,6 +543,19 @@ export function collectRuntimePreflightIssues(
   }
 
   if (
+    environment.JOVY_MANUAL_CHECKOUT_FOR_E2E?.trim() === "true" &&
+    (!demoMode || configuration.deploymentEnvironment !== "development")
+  ) {
+    issues.push(
+      issue(
+        "error",
+        "JOVY_MANUAL_CHECKOUT_FOR_E2E",
+        "El checkout manual solo se permite en modo demo explícito y development.",
+      ),
+    )
+  }
+
+  if (
     environment.JOVY_ORDER_RECOVERY_PREVIEW?.trim() === "true" &&
     (!demoMode || configuration.deploymentEnvironment !== "development")
   ) {

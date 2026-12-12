@@ -13,14 +13,22 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   logging: {
-    // Stripe puede agregar un client secret a la URL antes de la redirección limpia.
-    incomingRequests: { ignore: [/\/checkout\/retorno(?:[/?]|$)/] },
+    // Estas URLs pueden llevar tokens de pedido, Stripe o verificación.
+    incomingRequests: {
+      ignore: [
+        /\/checkout\/retorno(?:[/?]|$)/,
+        /\/pedido\/(?!recuperar|no-disponible)(?:[/?]|$)/,
+        /\/checkout\/confirmacion(?:[/?]|$)/,
+      ],
+    },
   },
   headers() {
-    return [{
-      source: "/:locale/checkout/retorno",
-      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-    }]
+    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }]
+    return [
+      { source: "/:locale/checkout/retorno", headers: noReferrer },
+      { source: "/:locale/checkout/confirmacion", headers: noReferrer },
+      { source: "/:locale/pedido/:path*", headers: noReferrer },
+    ]
   },
   turbopack: {
     rules: {

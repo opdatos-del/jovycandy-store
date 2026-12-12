@@ -44,10 +44,16 @@ export function resetLimit(key: string) {
 }
 
 /**
- * IP del cliente. `x-forwarded-for` solo es confiable si el proxy de despliegue
- * lo escribe y limpia; en local no llega y se usa `local`.
+ * IP del cliente. Caddy sobrescribe `X-Real-IP` y `X-Forwarded-For` con la
+ * conexión real; no se confía en valores añadidos por el cliente. Si no hay
+ * proxy (solo loopback), se usa `local`.
  */
 export function clientAddress(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-  return forwarded || request.headers.get("x-real-ip")?.trim() || "local"
+  const realIp = request.headers.get("x-real-ip")?.trim()
+  if (realIp) return realIp
+  const forwarded = request.headers.get("x-forwarded-for")
+    ?.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+  return forwarded?.at(-1) ?? "local"
 }

@@ -1,5 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 
+import { isSafeCtaUrl } from "@jovy/lib/jovy/url-policy"
+
 export const editorialStatusSchema = z.enum(["draft", "published", "archived"])
 export const bannerSlotSchema = z.enum(["promo", "hint"])
 
@@ -9,7 +11,7 @@ const safeCtaUrl = z
   .string()
   .trim()
   .max(500)
-  .refine((value) => value.startsWith("/") || value.startsWith("https://"), "La URL debe ser relativa o HTTPS")
+  .refine(isSafeCtaUrl, "La URL debe ser una ruta interna que empiece con / o una URL HTTPS válida")
   .optional()
   .nullable()
 
@@ -51,7 +53,7 @@ const bannerFields = {
   enabled: z.boolean(),
   auto_open: z.boolean(),
   frequency: z.enum(["every", "session", "daily", "once"]),
-  // Duración en pantalla para la rotación; mismo rango que el check de base de datos.
+  // DuraciÃ³n en pantalla para la rotaciÃ³n; mismo rango que el check de base de datos.
   rotation_seconds: z.number().int().min(3).max(60),
   priority: z.number().int().min(0).max(1000),
   sort_order: z.number().int().min(0),

@@ -25,6 +25,7 @@ x-demo-backend-env: &demo-backend-env
   # Debe coincidir con el storefront para validar enlaces de pedido invitado.
   JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:?JOVY_COMMERCE_SECRET is required}
   JOVY_ORDER_RECOVERY_PREVIEW: ${JOVY_ORDER_RECOVERY_PREVIEW:-false}
+  JOVY_MANUAL_CHECKOUT_FOR_E2E: ${JOVY_MANUAL_CHECKOUT_FOR_E2E:-false}
   STORE_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
   ADMIN_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
   AUTH_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
@@ -186,7 +187,7 @@ services:
       JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:?JOVY_COMMERCE_SECRET is required}
       JOVY_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:?JOVY_REVALIDATION_SECRET is required}
       # Checkout manual de laboratorio: autoriza sin capturar ni cobrar.
-      JOVY_MANUAL_CHECKOUT_FOR_E2E: ${JOVY_MANUAL_CHECKOUT_FOR_E2E:-true}
+      JOVY_MANUAL_CHECKOUT_FOR_E2E: ${JOVY_MANUAL_CHECKOUT_FOR_E2E:-false}
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
       - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${STOREFRONT_PORT:-3000}:3000"

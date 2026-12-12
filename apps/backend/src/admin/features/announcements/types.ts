@@ -1,7 +1,27 @@
 /**
- * Tipos, etiquetas, límites y helpers puros de los anuncios de portada.
+ * Tipos, etiquetas, lÃ­mites y helpers puros de los anuncios de portada.
  * `promo` es el modal de entrada y `hint` el banner fijo bajo el logo.
  */
+
+function isSafeCtaUrl(value: string) {
+  if (!value || value.includes("\\")) return false
+  if (/[\u0000-\u001f\u007f]/.test(value)) return false
+  if (value.startsWith("https://")) {
+    try {
+      const url = new URL(value)
+      return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password
+    } catch {
+      return false
+    }
+  }
+  if (!value.startsWith("/") || value.startsWith("//")) return false
+  try {
+    const url = new URL(value, "https://jovy.invalid")
+    return url.origin === "https://jovy.invalid" && url.pathname.startsWith("/")
+  } catch {
+    return false
+  }
+}
 
 export type Status = "draft" | "published" | "archived"
 export type Slot = "promo" | "hint"
@@ -60,8 +80,8 @@ export const STATUS_COLOR: Record<Status, "green" | "orange" | "grey"> = {
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = {
   every: "Cada recarga completa",
-  session: "Una vez por sesión",
-  daily: "Una vez al día",
+  session: "Una vez por sesiÃ³n",
+  daily: "Una vez al dÃ­a",
   once: "Una vez por navegador",
 }
 
@@ -86,7 +106,7 @@ export const ALT_MAX = 255
 export const CTA_URL_MAX = 500
 export const PRIORITY_MAX = 1_000
 
-// Duración en pantalla de cada anuncio cuando el lugar tiene más de uno.
+// DuraciÃ³n en pantalla de cada anuncio cuando el lugar tiene mÃ¡s de uno.
 export const ROTATION_MIN = 3
 export const ROTATION_MAX = 60
 export const ROTATION_DEFAULT = 8
@@ -124,15 +144,15 @@ const dateFormatter = new Intl.DateTimeFormat("es-MX", {
 })
 
 export function formatDate(value: string | null) {
-  if (!value) return "Sin límite"
+  if (!value) return "Sin lÃ­mite"
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? "Fecha inválida" : dateFormatter.format(date)
+  return Number.isNaN(date.getTime()) ? "Fecha invÃ¡lida" : dateFormatter.format(date)
 }
 
 /**
- * Vigencia en una línea: sin fechas el anuncio permanece hasta desactivarlo.
- * `formatDate` puede cerrar ya con punto por el sufijo «a.m.»/«p.m.» de `es-MX`,
- * así que la etiqueta garantiza un único punto final y quien la use no añade otro.
+ * Vigencia en una lÃ­nea: sin fechas el anuncio permanece hasta desactivarlo.
+ * `formatDate` puede cerrar ya con punto por el sufijo Â«a.m.Â»/Â«p.m.Â» de `es-MX`,
+ * asÃ­ que la etiqueta garantiza un Ãºnico punto final y quien la use no aÃ±ade otro.
  */
 export function vigenciaLabel(banner: Pick<Banner, "starts_at" | "ends_at">) {
   const label =
@@ -148,8 +168,8 @@ export function vigenciaLabel(banner: Pick<Banner, "starts_at" | "ends_at">) {
 }
 
 /**
- * Estado real del banner frente a la ventana de publicación. Un borrador con
- * fecha futura no está "programado": solo se programa lo publicado y habilitado.
+ * Estado real del banner frente a la ventana de publicaciÃ³n. Un borrador con
+ * fecha futura no estÃ¡ "programado": solo se programa lo publicado y habilitado.
  */
 export function windowState(
   banner: Pick<Banner, "status" | "enabled" | "starts_at" | "ends_at">,
@@ -190,7 +210,7 @@ export function priorityLabel(priority: number) {
   return "Baja"
 }
 
-/** El Admin es una SPA: el parámetro `slot` de la URL abre el gestor filtrado. */
+/** El Admin es una SPA: el parÃ¡metro `slot` de la URL abre el gestor filtrado. */
 export function initialSlotFilter(): SlotFilter {
   if (typeof window === "undefined") return "all"
   const slot = new URLSearchParams(window.location.search).get("slot")
@@ -270,9 +290,9 @@ export function validateDraft(draft: BannerDraft): FieldErrors {
     const alt = value.alt.trim()
     if (title.length < 2) {
       errors[language === "es" ? "esTitle" : "enTitle"] =
-        `El título en ${language === "es" ? "español" : "inglés"} debe tener al menos 2 caracteres.`
+        `El tÃ­tulo en ${language === "es" ? "espaÃ±ol" : "inglÃ©s"} debe tener al menos 2 caracteres.`
     } else if (title.length > TITLE_MAX) {
-      errors[language === "es" ? "esTitle" : "enTitle"] = `El título no puede superar ${TITLE_MAX} caracteres.`
+      errors[language === "es" ? "esTitle" : "enTitle"] = `El tÃ­tulo no puede superar ${TITLE_MAX} caracteres.`
     }
     if (alt.length < 1) {
       errors[language === "es" ? "esAlt" : "enAlt"] =
@@ -282,7 +302,7 @@ export function validateDraft(draft: BannerDraft): FieldErrors {
     }
     if ((value.description ?? "").length > DESCRIPTION_MAX) {
       errors[language === "es" ? "esDescription" : "enDescription"] =
-        `La descripción no puede superar ${DESCRIPTION_MAX} caracteres.`
+        `La descripciÃ³n no puede superar ${DESCRIPTION_MAX} caracteres.`
     }
     if ((value.cta_label ?? "").length > CTA_LABEL_MAX) {
       errors[language === "es" ? "esCtaLabel" : "enCtaLabel"] =
@@ -296,8 +316,8 @@ export function validateDraft(draft: BannerDraft): FieldErrors {
   const cta = draft.cta_url?.trim() ?? ""
   if (cta.length > CTA_URL_MAX) {
     errors.ctaUrl = `La URL del CTA no puede superar ${CTA_URL_MAX} caracteres.`
-  } else if (cta && !cta.startsWith("/") && !cta.startsWith("https://")) {
-    errors.ctaUrl = "Usa una ruta relativa que empiece con / o una URL que empiece con https://."
+  } else if (cta && !isSafeCtaUrl(cta)) {
+    errors.ctaUrl = "Usa una ruta interna con un solo / (no //) o una URL HTTPS válida."
   }
 
   if (draft.starts_at && draft.ends_at) {
@@ -316,7 +336,7 @@ export function validateDraft(draft: BannerDraft): FieldErrors {
     draft.rotation_seconds < ROTATION_MIN ||
     draft.rotation_seconds > ROTATION_MAX
   ) {
-    errors.rotationSeconds = `La duración en pantalla debe ser un entero entre ${ROTATION_MIN} y ${ROTATION_MAX} segundos.`
+    errors.rotationSeconds = `La duraciÃ³n en pantalla debe ser un entero entre ${ROTATION_MIN} y ${ROTATION_MAX} segundos.`
   }
   if (!Number.isInteger(draft.sort_order) || draft.sort_order < 0) {
     errors.sortOrder = "El orden debe ser un entero mayor o igual a 0."

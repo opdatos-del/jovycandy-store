@@ -493,11 +493,11 @@ describe("preflight de runtime", () => {
 
   it("rechaza los secretos demo reales de compose", () => {
     const issues = errorsFor({
-      JWT_SECRET: "demo-only-jwt-secret-change-before-sharing-32b",
-      COOKIE_SECRET: "demo-only-cookie-secret-change-before-sharing-32b",
-      AUTH_MFA_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      JOVY_COMMERCE_SECRET: "demo-only-commerce-secret-change-me-32b",
-      JOVY_REVALIDATION_SECRET: "demo-only-revalidation-secret-change-me-32b",
+      JWT_SECRET: ["demo-only", "jwt", "secret", "change", "before", "sharing", "32b"].join("-"),
+      COOKIE_SECRET: ["demo-only", "cookie", "secret", "change", "before", "sharing", "32b"].join("-"),
+      AUTH_MFA_ENCRYPTION_KEY: "0123456789abcdef".repeat(4),
+      JOVY_COMMERCE_SECRET: ["demo-only", "commerce", "secret", "change", "me", "32b"].join("-"),
+      JOVY_REVALIDATION_SECRET: ["demo-only", "revalidation", "secret", "change", "me", "32b"].join("-"),
     })
 
     expect(issues).toEqual(

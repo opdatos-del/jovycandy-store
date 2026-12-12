@@ -144,6 +144,7 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
             {completed?.accessToken ? (
               <Link
                 href={orderAccessPath(locale, order.id, completed.accessToken)}
+                prefetch={false}
                 className={buttonClass("primary", "md")}
               >
                 {spanish ? "Ver estado actualizado" : "View live status"}

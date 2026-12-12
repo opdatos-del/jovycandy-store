@@ -1,5 +1,10 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
+import {
+  assertAllowedPaymentProvider,
+  STRIPE_PAYMENT_PROVIDER,
+} from "@jovy/lib/jovy/payment-provider-policy"
+
 /**
  * Integridad de pago en la finalización del carrito.
  *
@@ -9,8 +14,6 @@ import { MedusaError } from "@medusajs/framework/utils"
  * completarse con un importe anterior. La regla se ejecuta en el hook del
  * workflow, por lo que también cubre invocaciones internas.
  */
-
-const STRIPE_PROVIDER = "pp_stripe_stripe"
 
 type PaymentSession = {
   id?: string
@@ -68,7 +71,8 @@ export function assertCartPaymentIntegrity(cart: CartWithPayment | null | undefi
       session.currency_code !== cart.currency_code) {
       invalid("El pago ya no coincide con el carrito. Vuelve a revisar el total.")
     }
-    if (session.provider_id === STRIPE_PROVIDER) {
+    assertAllowedPaymentProvider(session.provider_id)
+    if (session.provider_id === STRIPE_PAYMENT_PROVIDER) {
       const intent = session.data
       if (!intent || intent.livemode !== false ||
         intent.currency !== cart.currency_code ||

@@ -11,7 +11,9 @@ import { z } from "@medusajs/framework/zod"
 import { customerListMiddlewares } from "./store/jovy/customer-lists/middlewares"
 import { customerNoticeMiddlewares } from "./store/jovy/customer-notices/middlewares"
 import { restockSubscriptionMiddlewares } from "./store/jovy/restock-subscriptions/middlewares"
+import { createAuthRateLimit } from "@jovy/lib/jovy/auth-rate-limit"
 import { ensureOwnedStoreOrder } from "./middlewares/ensure-owned-store-order"
+import { sanitizeGuestOrderResponse } from "./middlewares/sanitize-guest-order"
 import { validateCartPayment } from "./middlewares/validate-cart-payment"
 import { filterRestrictedProducts } from "./middlewares/filter-restricted-products"
 import {
@@ -249,10 +251,28 @@ function requireProductFamily(
   next()
 }
 
+const adminAuthRateLimit = createAuthRateLimit("admin")
+const customerAuthRateLimit = createAuthRateLimit("customer")
+
 // The product index declares filterable `status` and `sales_channel_ids`, so
 // the route narrows it to published products in the key's sales channels.
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/auth/user/emailpass",
+      method: ["POST"],
+      middlewares: [adminAuthRateLimit],
+    },
+    {
+      matcher: "/auth/customer/emailpass",
+      method: ["POST"],
+      middlewares: [customerAuthRateLimit],
+    },
+    {
+      matcher: "/auth/customer/emailpass/reset-password",
+      method: ["POST"],
+      middlewares: [customerAuthRateLimit],
+    },
     // El alta nativa puede enviar la familia en `additional_data`; el hook de
     // `createProductsWorkflow` crea el Module Link después de crear el producto.
     {
@@ -350,6 +370,7 @@ export default defineMiddlewares({
       middlewares: [
         authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
         ensureOwnedStoreOrder,
+        sanitizeGuestOrderResponse,
       ],
     },
     // La autenticación nativa de `/admin` ya se ejecutó; aquí solo se autoriza.

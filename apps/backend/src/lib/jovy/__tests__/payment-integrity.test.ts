@@ -1,5 +1,24 @@
 import { assertCartPaymentIntegrity } from "../payment-integrity"
 
+const previousEnvironment = {
+  JOVY_DEMO_MODE: process.env.JOVY_DEMO_MODE,
+  DEPLOYMENT_ENV: process.env.DEPLOYMENT_ENV,
+  JOVY_MANUAL_CHECKOUT_FOR_E2E: process.env.JOVY_MANUAL_CHECKOUT_FOR_E2E,
+}
+
+beforeAll(() => {
+  process.env.JOVY_DEMO_MODE = "true"
+  process.env.DEPLOYMENT_ENV = "development"
+  process.env.JOVY_MANUAL_CHECKOUT_FOR_E2E = "true"
+})
+
+afterAll(() => {
+  for (const [key, value] of Object.entries(previousEnvironment)) {
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  }
+})
+
 const manualCart = {
   id: "cart_1",
   total: 100,

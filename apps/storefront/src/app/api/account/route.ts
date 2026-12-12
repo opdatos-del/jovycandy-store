@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server"
-
 import { attachCartOnLogin, clearCartId, clearCompletedOrderCookie } from "@/lib/medusa/cart-session"
 import {
   clearCustomerToken,
@@ -15,13 +13,13 @@ import {
   requestCustomerVerification,
   updateCustomerProfile,
 } from "@/lib/medusa/customer"
-import { assertSameOrigin, errorResponse, optionalString, requiredString, ValidationError } from "@/lib/medusa/http"
+import { assertSameOrigin, errorResponse, optionalString, privateJson, requiredString, ValidationError } from "@/lib/medusa/http"
 import { clientAddress, consume, resetLimit } from "@/lib/security/rate-limit"
 
 const ATTEMPT_WINDOW_MS = 10 * 60_000
 
 function tooManyAttempts(retryAfter: number) {
-  return NextResponse.json(
+  return privateJson(
     { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
     { status: 429, headers: { "Retry-After": String(retryAfter) } },
   )
@@ -56,13 +54,13 @@ export async function POST(request: Request) {
       )
       await setPendingVerification({ token: result.token, email })
       resetLimit(accountKey)
-      return NextResponse.json({ verificationRequired: true, email })
+      return privateJson({ verificationRequired: true, email })
     }
     resetLimit(accountKey)
     await attachCartOnLogin(result.token)
     await setCustomerToken(result.token)
     const customer = await getCurrentCustomer()
-    return NextResponse.json({ customer })
+    return privateJson({ customer })
   } catch (error) {
     return errorResponse(error)
   }
@@ -71,7 +69,7 @@ export async function POST(request: Request) {
 export async function GET() {
   const customer = await getCurrentCustomer()
   const pending = customer ? null : await getPendingVerification()
-  return NextResponse.json({
+  return privateJson({
     customer,
     verificationPending: pending ? { email: pending.email } : null,
   })
@@ -83,7 +81,7 @@ export async function DELETE(request: Request) {
     await clearCustomerToken()
     await clearCartId()
     await clearCompletedOrderCookie()
-    return NextResponse.json({ ok: true })
+    return privateJson({ ok: true })
   } catch (error) {
     return errorResponse(error)
   }
@@ -93,7 +91,7 @@ export async function PATCH(request: Request) {
   try {
     assertSameOrigin(request)
     const token = await getCustomerToken()
-    if (!token) return NextResponse.json({ message: "Inicia sesión para editar tu perfil." }, { status: 401 })
+    if (!token) return privateJson({ message: "Inicia sesión para editar tu perfil." }, { status: 401 })
     const input = await request.json().catch(() => null)
     const customer = await updateCustomerProfile(token, {
       first_name: requiredString(input?.first_name, "nombre", 80),
@@ -101,7 +99,7 @@ export async function PATCH(request: Request) {
       phone: optionalString(input?.phone, 40),
     })
     invalidateCustomerCache()
-    return NextResponse.json({ customer })
+    return privateJson({ customer })
   } catch (error) {
     return errorResponse(error)
   }
