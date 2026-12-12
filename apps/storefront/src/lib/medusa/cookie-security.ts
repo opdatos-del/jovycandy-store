@@ -5,6 +5,10 @@ import { headers } from "next/headers"
 import { hasCommerceSigningSecret } from "./checkout-payment-contract"
 
 export async function secureCommerceCookie() {
+  // Demo LAN por HTTP: `DEPLOYMENT_ENV=development` evita la cookie Secure,
+  // que el navegador descartaría y perdería el carrito al navegar.
+  if (process.env.DEPLOYMENT_ENV === "development") return false
+
   return process.env.NODE_ENV === "production" ||
     (await headers()).get("x-forwarded-proto")?.split(",")[0]?.trim() === "https"
 }

@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     const [product, products, content] = await Promise.all([
       getCommerceProduct(handle, region.id),
       listCommerceProducts(region.id),
-      getHomeContentFresh("es"),
+      getHomeContentFresh("es", false),
     ])
     if (!content.productsAvailable) return NextResponse.json({ alternatives: [] })
     const allowed = new Set(content.products

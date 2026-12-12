@@ -76,7 +76,9 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   if (!isLocale(locale)) notFound()
 
   const dictionary = getDictionary(locale as Locale)
-  const content = await getHomeContent(locale as Locale)
+  // El layout solo usa `promo`; no debe consultar Novedades. Así se evita el
+  // warning de un fetch que no se muestra en esta capa.
+  const content = await getHomeContent(locale as Locale, false)
 
   return (
     <html lang={locale} className={`${jovySans.variable} ${jovySerif.variable}`} data-scroll-behavior="smooth">

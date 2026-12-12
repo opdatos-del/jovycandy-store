@@ -35,7 +35,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   const { locale, handle } = await params
   if (!isLocale(locale)) notFound()
   const dictionary = getDictionary(locale)
-  const content = await getHomeContentFresh(locale)
+  const content = await getHomeContentFresh(locale, false)
 
   const region = await getMexicoRegion().catch(() => null)
   const [commerceProducts, collections] = await Promise.all([

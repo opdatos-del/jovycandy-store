@@ -22,7 +22,14 @@ export type Logo = {
   enabled: boolean
   sort_order: number
 }
-export type Family = { id: string; slug: string; name: string; active: boolean; medusa_category_id: string | null }
+export type Family = {
+  id: string
+  slug: string
+  name: string
+  active: boolean
+  medusa_category_id: string | null
+  product_ids?: string[]
+}
 export type CatalogueCategory = { key: string; name: string; medusa_category_id: string | null }
 export type LogoForm = {
   slug: string

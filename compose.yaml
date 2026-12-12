@@ -19,6 +19,8 @@ x-demo-backend-env: &demo-backend-env
   JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-before-sharing-32b}
   COOKIE_SECRET: ${COOKIE_SECRET:-demo-only-cookie-secret-change-before-sharing-32b}
   AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+  # Debe coincidir con el storefront para validar enlaces de pedido invitado.
+  JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
   STORE_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
   ADMIN_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
   AUTH_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
@@ -166,6 +168,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      # Demo LAN por HTTP: desactiva la cookie Secure del carrito y la cuenta.
+      DEPLOYMENT_ENV: ${DEMO_DEPLOYMENT_ENV:-development}
       PORT: "3000"
       HOSTNAME: 0.0.0.0
       SITE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
@@ -174,6 +178,8 @@ services:
       MEDUSA_PUBLISHABLE_KEY_FILE: /app/data/publishable-key.txt
       JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
       JOVY_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:-demo-only-revalidation-secret-change-me-32b}
+      # Checkout manual de laboratorio: autoriza sin capturar ni cobrar.
+      JOVY_MANUAL_CHECKOUT_FOR_E2E: "true"
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
       - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${STOREFRONT_PORT:-3000}:3000"

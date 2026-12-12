@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site"
 const base = SITE_URL
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const content = await getHomeContentFresh("es")
+  const content = await getHomeContentFresh("es", false)
   const collections = await listCommerceCollections().catch(() => [])
   const pages: MetadataRoute.Sitemap = locales.flatMap((locale) => [
     { url: `${base}/${locale}`, changeFrequency: "weekly", priority: 1 },

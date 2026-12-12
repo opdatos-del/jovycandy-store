@@ -23,7 +23,7 @@ type ProductPageProps = {
  * una revocación no debe quedar expuesta hasta el vencimiento del TTL.
  */
 async function contentForHandle(locale: Locale) {
-  return getHomeContentFresh(locale)
+  return getHomeContentFresh(locale, false)
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {

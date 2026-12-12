@@ -48,7 +48,7 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   if (!isLocale(locale)) notFound()
   const { categoria } = await searchParams
   const dictionary = getDictionary(locale)
-  const content = await getHomeContentFresh(locale)
+  const content = await getHomeContentFresh(locale, false)
   if (!content.productsAvailable) return <CatalogError />
 
   const region = await getMexicoRegion().catch(() => null)

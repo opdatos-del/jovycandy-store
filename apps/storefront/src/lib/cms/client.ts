@@ -472,12 +472,15 @@ function normalizeBanner(raw: RawBanner, locale: Locale): CmsBanner {
   }
 }
 
-export async function getHomeContent(locale: Locale): Promise<HomeContent> {
+export async function getHomeContent(
+  locale: Locale,
+  includeEvents = true,
+): Promise<HomeContent> {
   "use cache"
   cacheLife("minutes")
   cacheTag("jovy-content")
 
-  return loadHomeContent(locale)
+  return loadHomeContent(locale, includeEvents)
 }
 
 /**
@@ -486,11 +489,14 @@ export async function getHomeContent(locale: Locale): Promise<HomeContent> {
  * de `jovy-content` sigue vigente, sin renunciar a la caché en el resto de
  * navegaciones.
  */
-export async function getHomeContentFresh(locale: Locale): Promise<HomeContent> {
-  return loadHomeContent(locale)
+export async function getHomeContentFresh(
+  locale: Locale,
+  includeEvents = true,
+): Promise<HomeContent> {
+  return loadHomeContent(locale, includeEvents)
 }
 
-async function loadHomeContent(locale: Locale): Promise<HomeContent> {
+async function loadHomeContent(locale: Locale, includeEvents = true): Promise<HomeContent> {
   const [heroPayload, promoPayload, hintPayload, categoriesPayload, productsPayload, eventsPayload, galleryPayload, announcementPayload, launchesPayload, logosPayload] =
     await Promise.all([
       jovyGet<{ hero_items?: Array<{ id: string; translations?: Record<string, { title?: string; description?: string; cta_label?: string }>; media_url?: string | null; cta_url?: string | null; background_color?: string | null }> }>("/store/jovy/marketing/hero"),
@@ -498,7 +504,7 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
       jovyGet<{ banners?: RawBanner[] }>("/store/jovy/marketing/banners/hint"),
       jovyGet<{ categories?: RawCategory[] }>("/store/jovy/catalogue/categories"),
       jovyGet<{ products?: RawProduct[] }>("/store/jovy/products"),
-      jovyGet<{ events?: RawEvent[] }>("/store/jovy/events"),
+      includeEvents ? jovyGet<{ events?: RawEvent[] }>("/store/jovy/events") : Promise.resolve(null),
       jovyGet<{ items?: RawGalleryItem[] }>("/store/jovy/brand/gallery"),
       jovyGet<{ settings?: { corporate_message_es?: string | null; corporate_message_en?: string | null } }>("/store/jovy/announcements/settings"),
       jovyGet<{ settings?: { background_color?: string | null }; launches?: Array<{ id: string; product_id?: string | null; title?: string | null; description?: string | null; image_url?: string | null }> }>("/store/jovy/launches"),
@@ -552,9 +558,10 @@ async function loadHomeContent(locale: Locale): Promise<HomeContent> {
       video: mediaUrl(event.video_url ?? (event.media_type === "video" ? event.media_url : null)) || null,
       startsAt: event.starts_at ?? null,
     }))
-  if (eventsPayload === null) {
-    console.warn("[cms] No se pudo consultar Novedades; no se publicarán eventos de respaldo.")
-  }
+  // Novedades es una sección opcional: si el fetch falla, la UI muestra su
+  // estado vacío intencional. No se registra un warning de ejecución ni se
+  // inventan eventos de respaldo.
+
 
   const cmsGallery = (galleryPayload?.items ?? [])
     .filter((item) => item.media_url)

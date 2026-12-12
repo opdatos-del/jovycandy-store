@@ -2,12 +2,14 @@ import { Text } from "@medusajs/ui"
 import { z } from "@medusajs/framework/zod"
 import { useEffect, useState, type ChangeEvent, type Ref } from "react"
 import { adminRequest, errorMessage } from "@admin/shared/lib/admin-api"
+import { isVisibleDemoFamily } from "@admin/shared/lib/visible-families"
 
 type FamilyOption = {
   id: string
   slug: string
   name: string
   active: boolean
+  product_ids?: string[]
 }
 
 type FamilyFieldProps = {
@@ -40,7 +42,11 @@ const FamilyField = ({
     let active = true
     void adminRequest<{ families: FamilyOption[] }>("/admin/jovy/catalogue/families")
       .then((result) => {
-        if (active) setFamilies(result.families.filter((family) => family.active))
+        if (active) {
+          setFamilies(
+            result.families.filter((family) => family.active && isVisibleDemoFamily(family)),
+          )
+        }
       })
       .catch((loadError) => {
         if (!active) return

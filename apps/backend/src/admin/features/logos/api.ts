@@ -1,5 +1,6 @@
 import { adminRequest } from "@admin/shared/lib/admin-api"
 import { uploadImageTo, type UploadedImage } from "@admin/shared/lib/media"
+import { isVisibleDemoFamily } from "@admin/shared/lib/visible-families"
 import {
   LOGO_IMAGE_MAX_BYTES,
   LOGO_IMAGE_TYPES,
@@ -29,7 +30,7 @@ export const fetchCategories = async (): Promise<CatalogueCategory[]> =>
 export const fetchFamilies = async (categoryKey = ""): Promise<Family[]> =>
   (await adminRequest<{ families: Family[] }>(
     categoryKey ? `${FAMILY_ENDPOINT}?category_key=${encodeURIComponent(categoryKey)}` : FAMILY_ENDPOINT,
-  )).families
+  )).families.filter((family) => isVisibleDemoFamily(family))
 
 export const uploadLogoMedia = (file: File): Promise<UploadedImage> =>
   uploadImageTo(LOGO_MEDIA_ENDPOINT, file)

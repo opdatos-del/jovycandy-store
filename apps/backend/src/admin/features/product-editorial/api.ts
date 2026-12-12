@@ -1,4 +1,5 @@
 import { adminRequest } from "@admin/shared/lib/admin-api"
+import { isVisibleDemoFamily } from "@admin/shared/lib/visible-families"
 import type {
   CommercialMode,
   EditorialDraft,
@@ -31,6 +32,7 @@ export type ProductFamilyOption = {
   slug: string
   name: string
   active: boolean
+  product_ids?: string[]
 }
 
 export type ProductFamilyAssignment = {
@@ -69,7 +71,7 @@ export async function listProductFamilyOptions(): Promise<ProductFamilyOption[]>
   const result = await adminRequest<{ families: ProductFamilyOption[] }>(
     "/admin/jovy/catalogue/families",
   )
-  return result.families.filter((family) => family.active)
+  return result.families.filter((family) => family.active && isVisibleDemoFamily(family))
 }
 
 /** Asigna o reemplaza la familia canónica del producto. */

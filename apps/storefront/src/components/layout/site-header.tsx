@@ -52,9 +52,18 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
   // Conserva búsqueda, filtros y hash al cambiar de idioma sin estado derivado
   // del navegador durante el render.
   const switchLocale = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     const suffix = `${window.location.search}${window.location.hash}`
     if (!suffix) return
+
+    // El enlace visible no incluye el token para no duplicarlo en el DOM.
+    // El clic normal lo conserva al navegar; modificadores abren una pestaña
+    // nueva con el mismo acceso, sin registrar el token en logs.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      event.preventDefault()
+      window.open(`${otherBase}${suffix}`, "_blank", "noopener,noreferrer")
+      return
+    }
+
     event.preventDefault()
     router.push(`${otherBase}${suffix}`)
   }
@@ -161,6 +170,7 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
               <Link
                 href={otherBase}
                 hrefLang={otherLocale}
+                prefetch={false}
                 onClick={switchLocale}
                 className="ml-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#0d3b6e] shadow-sm"
               >
@@ -251,7 +261,7 @@ export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
             <a href="https://www.instagram.com/jovymx" target="_blank" rel="noreferrer" aria-label="Instagram de Jovy" className="text-[#0d3b6e]">
               <InstagramIcon className="h-6 w-6" />
             </a>
-            <Link href={otherBase} hrefLang={otherLocale} onClick={switchLocale} className="rounded-full border border-[#0d3b6e]/25 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#0d3b6e]">
+            <Link href={otherBase} hrefLang={otherLocale} prefetch={false} onClick={switchLocale} className="rounded-full border border-[#0d3b6e]/25 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#0d3b6e]">
               {locale === "es" ? "English" : "Español"}
             </Link>
           </div>
