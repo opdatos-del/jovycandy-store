@@ -1,6 +1,7 @@
 import path from "node:path"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { JOVY_CATALOGUE_MODULE } from "@jovy/modules/jovy-catalogue"
 
 import {
   createAdminSession,
@@ -81,6 +82,17 @@ medusaIntegrationTestRunner({
       })
     }
 
+    /** La ficha editorial publicable exige una familia activa vinculada. */
+    const linkProductToFamily = async (productId: string, familyId: string) => {
+      const link = getContainer().resolve(ContainerRegistrationKeys.LINK) as {
+        create: (payload: Record<string, unknown>) => Promise<unknown>
+      }
+      await link.create({
+        [JOVY_CATALOGUE_MODULE]: { jovy_product_family_id: familyId },
+        [Modules.PRODUCT]: { product_id: productId },
+      })
+    }
+
     const seedCategories = async () => {
       const response = await adminSend("post", "/admin/jovy/catalogue/categories/seed")
       expect(response.status).toBe(200)
@@ -124,6 +136,7 @@ medusaIntegrationTestRunner({
         category_ids: [commercial.id],
       })
       await linkProductToSalesChannel(product.id)
+      await linkProductToFamily(product.id, family.data.family.id as string)
 
       return {
         categories,
@@ -293,6 +306,7 @@ medusaIntegrationTestRunner({
         category_ids: [setup.commercialCategoryId],
       })
       await linkProductToSalesChannel(withoutImage.id)
+      await linkProductToFamily(withoutImage.id, setup.familyId)
 
       const blocked = await adminSend("put", `/admin/jovy/products/${withoutImage.id}/editorial`, publishedPayload)
       expect(blocked.status).toBe(400)
@@ -395,6 +409,7 @@ medusaIntegrationTestRunner({
           category_ids: [setup.commercialCategoryId],
         })
       await linkProductToSalesChannel(draftProduct.id)
+      await linkProductToFamily(draftProduct.id, setup.familyId)
 
       await adminSend("put", `/admin/jovy/products/${setup.product.id}/editorial`, publishedPayload)
       await adminSend("put", `/admin/jovy/products/${draftProduct.id}/editorial`, publishedPayload)
@@ -535,6 +550,7 @@ medusaIntegrationTestRunner({
           category_ids: [setup.commercialCategoryId],
         })
       await linkProductToSalesChannel(sameCategoryProduct.id)
+      await linkProductToFamily(sameCategoryProduct.id, setup.familyId)
 
       await adminSend("put", `/admin/jovy/products/${setup.product.id}/editorial`, {
         sort_order: 1,
