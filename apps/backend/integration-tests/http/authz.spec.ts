@@ -406,8 +406,10 @@ medusaIntegrationTestRunner({
       const stores = await api.get("/admin/stores", { headers: headers(noRole) })
       expect(stores.status).toBe(403)
 
+      // La identidad nativa del shell también queda cerrada sin permisos; el
+      // endpoint propio /admin/jovy/authz/me sigue disponible para diagnóstico.
       const me = await api.get("/admin/users/me", { headers: headers(noRole) })
-      expect(me.status).toBe(200)
+      expect(me.status).toBe(403)
 
       const storeWrite = await api.post("/admin/stores", {}, { headers: headers(noRole) })
       expect(storeWrite.status).toBe(403)
