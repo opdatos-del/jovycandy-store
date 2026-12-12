@@ -401,8 +401,10 @@ medusaIntegrationTestRunner({
       const featureFlags = await api.get("/admin/feature-flags")
       expect(featureFlags.status).toBe(200)
 
+      // El shell comercial exige al menos un permiso efectivo; una sesión
+      // autenticada sin roles no debe poder sondear /admin/stores.
       const stores = await api.get("/admin/stores", { headers: headers(noRole) })
-      expect(stores.status).toBe(200)
+      expect(stores.status).toBe(403)
 
       const me = await api.get("/admin/users/me", { headers: headers(noRole) })
       expect(me.status).toBe(200)
