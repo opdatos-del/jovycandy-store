@@ -4,7 +4,7 @@
 **Documento base:** `docs/seguridad/AUDITORIA-APPSEC-JOVYCANDY-3.0.md`
 **Antecedente:** `docs/seguridad/REMEDIACION-CRITICA-2026-12-12.md`
 **Commit de partida:** `3ddd9ad` (`fix(security): harden demo secrets and preflight`)
-**Último commit validado:** `60e0b2f` (`test(ci): align no-role shell expectations`)
+**Último commit de código validado:** `60e0b2f` (`test(ci): align no-role shell expectations`)
 **Ambiente validado:** Docker LAN `jovycandy-share`
 **Estado:** hallazgos de Sprint 2 corregidos y validados. CI remoto **verde** en `60e0b2f`. Producción continúa **NO-GO**.
 
@@ -135,6 +135,8 @@ El YAML fue parseado localmente: jobs `build`, `static`, `integration-modules`, 
 - Tipos, lint y unitarias: 70 suites, 596 pruebas
 - Secretos y dependencias
 
+La ejecución documental posterior `49007118054` (commit `7d606be`) también terminó en `success`.
+
 La primera ejecución del Sprint (`49002762503`) quedó roja por un falso positivo de Gitleaks y por el preflight de `DATABASE_URL`; las ejecuciones intermedias destaparon fixtures de producto sin familia y expectativas de shell sin roles. Todo quedó corregido antes de la ejecución verde.
 
 Commits de cierre:
@@ -177,4 +179,4 @@ El suite HTTP sigue sin ejecutarse localmente en Windows porque el launcher rech
 7. **Confianza de proxy:** `X-Real-IP` es confiable solo mientras Caddy sea la única entrada al backend. Mantener el puerto `9000` sin publicar.
 8. **CTA externas:** se permite cualquier HTTPS válido; la allowlist de hosts queda como decisión de negocio. Los esquemas ejecutables y las rutas protocol-relative están bloqueados.
 9. **P3-12:** TLS, CSP, HSTS, XFO y cookies `Secure` siguen siendo riesgos de producción; la demo opera en HTTP local.
-10. **Cambios publicados:** Sprint 2 quedó en `dev` hasta `60e0b2f`. El único cambio ajeno sin incluir es `docs/.obsidian/workspace.json`.
+10. **Cambios publicados:** el código de Sprint 2 quedó en `dev` (`60e0b2f`); el cierre documental posterior no altera código. El único cambio ajeno sin incluir es `docs/.obsidian/workspace.json`.
