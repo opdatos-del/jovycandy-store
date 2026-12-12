@@ -28,6 +28,8 @@ export type FileConfiguration =
 export type RuntimeConfiguration = {
   workerMode: WorkerMode
   deploymentEnvironment: DeploymentEnvironment
+  /** Demo LAN explícita: permite HTTP y checkout manual solo en development. */
+  demoMode: boolean
   secureSessionCookie: boolean
   /** Excepción explícita solo para staging sin S3; nunca se acepta en producción. */
   allowLocalStorageInStaging: boolean
@@ -134,7 +136,15 @@ export function resolveRuntimeConfiguration(
 ): RuntimeConfiguration {
   const isProduction = environment.NODE_ENV === "production"
   const deploymentEnvironment = resolveDeploymentEnvironment(environment)
+  const demoMode = booleanFlag(environment, "JOVY_DEMO_MODE")
   const allowHttpCookies = booleanFlag(environment, "ADMIN_ALLOW_HTTP")
+
+  if (demoMode && deploymentEnvironment !== "development") {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "JOVY_DEMO_MODE=true solo se permite con DEPLOYMENT_ENV=development.",
+    )
+  }
 
   if (isProduction && allowHttpCookies) {
     throw new MedusaError(
@@ -231,6 +241,7 @@ export function resolveRuntimeConfiguration(
   return {
     workerMode: workerMode as WorkerMode,
     deploymentEnvironment,
+    demoMode,
     secureSessionCookie: isProduction && deploymentEnvironment !== "development",
     allowLocalStorageInStaging,
     sessionRedisUrl,

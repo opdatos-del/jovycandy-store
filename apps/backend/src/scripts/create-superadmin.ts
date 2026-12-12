@@ -27,6 +27,7 @@ import type JovyAuthzModuleService from "@jovy/modules/jovy-authz/service"
 const MIN_PASSWORD_LENGTH = 16
 const SUPERADMIN_CODE = "superadmin"
 const CONFIRMATION = "local-lab"
+const PUBLIC_ADMIN_PASSWORDS = new Set(["jovy-demo-admin-2026"])
 
 function readFlag(args: string[], name: string) {
   const prefix = `--${name}=`
@@ -76,6 +77,13 @@ export default async function createSuperadmin({ container, args }: ExecArgs) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Indica un correo válido con --email=...")
   }
+  if (PUBLIC_ADMIN_PASSWORDS.has(password)) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "La contraseña demo pública no es válida; usa una contraseña única.",
+    )
+  }
+
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,

@@ -73,9 +73,14 @@ describe("consumeOrderRecovery", () => {
 })
 
 describe("resolveGuestOrderSecret", () => {
-  it("usa el secreto configurado y cae al respaldo solo fuera de producción", () => {
-    expect(resolveGuestOrderSecret({ JOVY_COMMERCE_SECRET: "x" })).toBe("x")
-    expect(resolveGuestOrderSecret({ NODE_ENV: "development" })).toBe("jovy-local-commerce-dev-secret")
+  it("solo acepta un secreto real y no público", () => {
+    expect(resolveGuestOrderSecret({ JOVY_COMMERCE_SECRET: "test-commerce-secret-32-characters!!" }))
+      .toBe("test-commerce-secret-32-characters!!")
+    expect(resolveGuestOrderSecret({ NODE_ENV: "development" })).toBeNull()
     expect(resolveGuestOrderSecret({ NODE_ENV: "production" })).toBeNull()
+    expect(resolveGuestOrderSecret({ JOVY_COMMERCE_SECRET: "demo-only-commerce-secret-change-me-32b" }))
+      .toBeNull()
+    expect(resolveGuestOrderSecret({ JOVY_COMMERCE_SECRET: "jovy-local-commerce-dev-secret" }))
+      .toBeNull()
   })
 })

@@ -29,25 +29,33 @@ const session = {
 
 test("no hay fallback de pago manual por defecto o ante claves live", () => {
   assert.equal(checkoutPaymentMode({}), "disabled")
-  assert.equal(checkoutPaymentMode({ JOVY_MANUAL_CHECKOUT_FOR_E2E: "true" }), "manual")
+  assert.equal(checkoutPaymentMode({ JOVY_MANUAL_CHECKOUT_FOR_E2E: "true" }), "disabled")
+  assert.equal(checkoutPaymentMode({
+    JOVY_DEMO_MODE: "true",
+    JOVY_MANUAL_CHECKOUT_FOR_E2E: "true",
+  }), "manual")
   for (const key of ["", "pk_live_contractfixture"]) {
     assert.equal(checkoutPaymentMode({
+      JOVY_DEMO_MODE: "true",
       JOVY_STRIPE_SANDBOX_ENABLED: "true",
       JOVY_MANUAL_CHECKOUT_FOR_E2E: "true",
       STRIPE_PUBLISHABLE_KEY: key,
     }), "disabled")
   }
   assert.equal(checkoutPaymentMode({
+    JOVY_DEMO_MODE: "true",
     JOVY_STRIPE_SANDBOX_ENABLED: "true",
     STRIPE_PUBLISHABLE_KEY: key,
     JOVY_COMMERCE_SECRET: signingSecret,
   }), "stripe")
   assert.equal(checkoutPaymentMode({
+    JOVY_DEMO_MODE: "true",
     JOVY_STRIPE_SANDBOX_ENABLED: "true", STRIPE_PUBLISHABLE_KEY: key,
     MEDUSA_BACKEND_URL: "https://external.example",
     JOVY_COMMERCE_SECRET: signingSecret,
   }), "disabled")
   assert.equal(checkoutPaymentMode({
+    JOVY_DEMO_MODE: "true",
     JOVY_STRIPE_SANDBOX_ENABLED: "true", STRIPE_PUBLISHABLE_KEY: key,
   }), "disabled")
 })

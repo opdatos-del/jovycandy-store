@@ -1,7 +1,7 @@
 import path from 'path'
 import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 import { resolveRuntimeConfiguration } from './src/lib/jovy/runtime-configuration'
-import { assertRuntimePreflight } from './src/lib/jovy/runtime-preflight'
+import { assertRuntimePreflight, isBuildCommand } from './src/lib/jovy/runtime-preflight'
 import { stripeSandboxModule } from './src/lib/jovy/stripe-sandbox'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
@@ -9,13 +9,9 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 const runtime = resolveRuntimeConfiguration()
 const stripeSandbox = stripeSandboxModule(process.env, runtime.deploymentEnvironment)
 
-// El build local/CI no debe exigir infraestructura desplegada. En cualquier
-// otro comando se ejecuta el preflight, incluso si NODE_ENV=production pero
-// DEPLOYMENT_ENV se omitió por error.
-const isBuild =
-  process.env.npm_lifecycle_event === "build" ||
-  process.env.MEDUSA_BUILD === "true"
-if (!isBuild) {
+// Solo el comando de build puede omitir el preflight porque usa valores de
+// compilación. `MEDUSA_BUILD=true` ya no es una puerta trasera de runtime.
+if (!isBuildCommand()) {
   assertRuntimePreflight(runtime)
 }
 

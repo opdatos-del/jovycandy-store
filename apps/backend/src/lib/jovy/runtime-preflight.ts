@@ -11,9 +11,46 @@ export type PreflightIssue = {
 }
 
 const PLACEHOLDER_PATTERN =
-  /(replace|generate|change[-_ ]?me|supersecret|placeholder|example|ci-)/i
+  /(replace|generate|change[-_ ]?me|supersecret|placeholder|example|ci-|demo-only|change-this|jovy-local)/i
 
+const PUBLIC_SECRET_VALUES = new Set([
+  "demo-only-jwt-secret-change-before-sharing-32b",
+  "demo-only-cookie-secret-change-before-sharing-32b",
+  "demo-only-commerce-secret-change-me-32b",
+  "demo-only-revalidation-secret-change-me-32b",
+  "change-this-demo-jwt-secret-before-sharing-32b",
+  "change-this-demo-cookie-secret-before-sharing-32b",
+  "change-this-demo-commerce-secret-before-sharing",
+  "change-this-demo-revalidation-secret-before-sharing",
+  "jovy-local-commerce-dev-secret",
+  "jovy_demo_local_password",
+  "jovy-demo-admin-2026",
+  "GENERATE_A_UNIQUE_LOCAL_SECRET",
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "ci-build-only-jwt-secret",
+  "ci-build-only-cookie-secret",
+  "ci-integration-jwt-secret",
+  "ci-integration-cookie-secret",
+])
+
+const MIN_SECRET_LENGTH = 32
+const MFA_KEY_LENGTH = 64
 const CORS_VARIABLES = ["STORE_CORS", "ADMIN_CORS", "AUTH_CORS"] as const
+
+function isPublicSecret(value: string) {
+  return PUBLIC_SECRET_VALUES.has(value) || isPlaceholder(value)
+}
+
+/**
+ * El build puede omitir el preflight porque usa valores de compilación. El
+ * runtime no: `MEDUSA_BUILD=true` no debe ser una puerta trasera.
+ */
+export function isBuildCommand(
+  environment: NodeJS.ProcessEnv = process.env,
+  argv: readonly string[] = process.argv,
+) {
+  return environment.npm_lifecycle_event?.trim() === "build" || argv.includes("build")
+}
 
 function issue(
   level: PreflightLevel,
@@ -53,6 +90,7 @@ function isLoopback(hostname: string): boolean {
 function validateDatabase(
   environment: NodeJS.ProcessEnv,
   deployed: boolean,
+  demoMode: boolean,
 ): PreflightIssue[] {
   const raw = environment.DATABASE_URL?.trim()
 
@@ -92,9 +130,8 @@ function validateDatabase(
   }
 
   if (
-    deployed &&
-    url.password &&
-    (url.password.length < 12 || isPlaceholder(decodeURIComponent(url.password)))
+    (deployed || demoMode) &&
+    (!url.password || url.password.length < 12 || isPlaceholder(decodeURIComponent(url.password)))
   ) {
     return [
       issue(
@@ -111,80 +148,86 @@ function validateDatabase(
 function validateSecrets(
   environment: NodeJS.ProcessEnv,
   deployed: boolean,
+  demoMode: boolean,
 ): PreflightIssue[] {
   const issues: PreflightIssue[] = []
-  const secrets = ["JWT_SECRET", "COOKIE_SECRET"] as const
+  const required = ["JWT_SECRET", "COOKIE_SECRET"] as const
+  const values: Record<string, string | undefined> = {
+    JWT_SECRET: environment.JWT_SECRET?.trim(),
+    COOKIE_SECRET: environment.COOKIE_SECRET?.trim(),
+    JOVY_COMMERCE_SECRET: environment.JOVY_COMMERCE_SECRET?.trim(),
+    JOVY_REVALIDATION_SECRET: environment.JOVY_REVALIDATION_SECRET?.trim(),
+    AUTH_MFA_ENCRYPTION_KEY: environment.AUTH_MFA_ENCRYPTION_KEY?.trim(),
+  }
 
-  for (const variable of secrets) {
-    const value = environment[variable]?.trim()
-
+  for (const variable of required) {
+    const value = values[variable]
     if (!value) {
       issues.push(issue("error", variable, `${variable} es obligatorio.`))
       continue
     }
-
-    if (deployed && isPlaceholder(value)) {
+    if (isPublicSecret(value)) {
       issues.push(
         issue(
           "error",
           variable,
-          `${variable} conserva un placeholder; usa un secreto real del gestor de secretos.`,
+          `${variable} usa un valor público, demo o placeholder; genera un secreto único.`,
         ),
       )
       continue
     }
-
-    if (deployed && value.length < 32) {
+    if (value.length < MIN_SECRET_LENGTH) {
       issues.push(
         issue(
           "error",
           variable,
-          `${variable} debe tener al menos 32 caracteres en staging y producción.`,
+          `${variable} debe tener al menos ${MIN_SECRET_LENGTH} caracteres.`,
         ),
       )
     }
   }
 
-  const jwt = environment.JWT_SECRET?.trim()
-  const cookie = environment.COOKIE_SECRET?.trim()
-  if (deployed && jwt && cookie && jwt === cookie) {
-    issues.push(
-      issue(
-        "error",
-        "JWT_SECRET",
-        "JWT_SECRET y COOKIE_SECRET deben ser secretos distintos.",
-      ),
-    )
+  for (const variable of ["JOVY_COMMERCE_SECRET", "JOVY_REVALIDATION_SECRET"] as const) {
+    const value = values[variable]
+    if (!value) {
+      if (deployed || demoMode) {
+        issues.push(issue("error", variable, `${variable} es obligatorio en este perfil.`))
+      }
+      continue
+    }
+    if (isPublicSecret(value) || value.length < MIN_SECRET_LENGTH) {
+      issues.push(
+        issue(
+          "error",
+          variable,
+          `${variable} debe ser real, único y tener al menos ${MIN_SECRET_LENGTH} caracteres.`,
+        ),
+      )
+    }
   }
 
-  const mfaKey = environment.AUTH_MFA_ENCRYPTION_KEY?.trim()
-  if (
-    deployed &&
-    mfaKey &&
-    (!/^[a-f0-9]{64}$/i.test(mfaKey) || isPlaceholder(mfaKey))
-  ) {
+  const mfaKey = values.AUTH_MFA_ENCRYPTION_KEY
+  if (mfaKey && (!/^[a-f0-9]{64}$/i.test(mfaKey) || isPublicSecret(mfaKey))) {
     issues.push(
       issue(
         "error",
         "AUTH_MFA_ENCRYPTION_KEY",
-        "AUTH_MFA_ENCRYPTION_KEY debe tener 64 caracteres hexadecimales y no ser un placeholder.",
+        `AUTH_MFA_ENCRYPTION_KEY debe tener ${MFA_KEY_LENGTH} caracteres hexadecimales y no ser un valor público.`,
       ),
     )
   }
 
-  const commerceSecret = environment.JOVY_COMMERCE_SECRET?.trim()
-  const revalidationSecret = environment.JOVY_REVALIDATION_SECRET?.trim()
-  if (deployed && (commerceSecret || revalidationSecret)) {
-    for (const [variable, value] of [
-      ["JOVY_COMMERCE_SECRET", commerceSecret],
-      ["JOVY_REVALIDATION_SECRET", revalidationSecret],
-    ] as const) {
-      if (!value || value.length < 32 || isPlaceholder(value)) {
+  const provided = Object.entries(values)
+    .filter(([, value]) => Boolean(value))
+    .map(([variable, value]) => ({ variable, value: value as string }))
+  for (let left = 0; left < provided.length; left += 1) {
+    for (let right = left + 1; right < provided.length; right += 1) {
+      if (provided[left].value === provided[right].value) {
         issues.push(
           issue(
             "error",
-            variable,
-            `${variable} debe ser real y tener al menos 32 caracteres.`,
+            provided[right].variable,
+            `${provided[left].variable} y ${provided[right].variable} deben ser secretos distintos.`,
           ),
         )
       }
@@ -462,13 +505,20 @@ export function collectRuntimePreflightIssues(
   environment: NodeJS.ProcessEnv = process.env,
 ): PreflightIssue[] {
   const deployed = configuration.deploymentEnvironment !== "development"
+  const demoMode = environment.JOVY_DEMO_MODE?.trim() === "true"
   const issues: PreflightIssue[] = []
 
-  if (
-    deployed &&
-    configuration.deploymentEnvironment !== "development" &&
-    environment.NODE_ENV !== "production"
-  ) {
+  if (demoMode && configuration.deploymentEnvironment !== "development") {
+    issues.push(
+      issue(
+        "error",
+        "JOVY_DEMO_MODE",
+        "JOVY_DEMO_MODE=true solo se permite con DEPLOYMENT_ENV=development.",
+      ),
+    )
+  }
+
+  if (deployed && environment.NODE_ENV !== "production") {
     issues.push(
       issue(
         "error",
@@ -480,19 +530,33 @@ export function collectRuntimePreflightIssues(
 
   if (
     environment.DEPLOYMENT_ENV === "development" &&
-    environment.NODE_ENV === "production"
+    environment.NODE_ENV === "production" &&
+    !demoMode
   ) {
     issues.push(
       issue(
         "error",
         "DEPLOYMENT_ENV",
-        "DEPLOYMENT_ENV=development no es compatible con NODE_ENV=production.",
+        "DEPLOYMENT_ENV=development con NODE_ENV=production exige JOVY_DEMO_MODE=true.",
       ),
     )
   }
 
-  issues.push(...validateDatabase(environment, deployed))
-  issues.push(...validateSecrets(environment, deployed))
+  if (
+    environment.JOVY_ORDER_RECOVERY_PREVIEW?.trim() === "true" &&
+    (!demoMode || configuration.deploymentEnvironment !== "development")
+  ) {
+    issues.push(
+      issue(
+        "error",
+        "JOVY_ORDER_RECOVERY_PREVIEW",
+        "El preview de recuperación solo se permite en un laboratorio demo explícito.",
+      ),
+    )
+  }
+
+  issues.push(...validateDatabase(environment, deployed, demoMode))
+  issues.push(...validateSecrets(environment, deployed, demoMode))
   issues.push(...validateCors(environment, deployed))
   issues.push(...validateRedis(configuration, environment, deployed))
   issues.push(...validateFileStorage(configuration, environment, deployed))

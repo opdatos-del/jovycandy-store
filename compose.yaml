@@ -1,26 +1,30 @@
 name: jovycandy-demo
 
-# Presentación local con build de producción. El preflight de staging/producción
-# se omite de forma deliberada con MEDUSA_BUILD=true porque esta topología se
-# sirve por HTTP en loopback; no usar este archivo en un servidor expuesto.
-# Para staging real usar `deploy/staging/compose.yaml` (Caddy + TLS + Redis).
+# Presentación local con build de producción. El modo demo es explícito y el
+# preflight se ejecuta también en runtime; `MEDUSA_BUILD` ya no lo omite.
+# No usar este archivo en un servidor expuesto. Para staging real usar
+# `deploy/staging/compose.yaml` (Caddy + TLS + Redis).
+#
+# Los secretos deben existir en `.env` (ignorado por Git) o en el entorno.
+# No hay valores por defecto para JWT, cookies, comercio, revalidación,
+# PostgreSQL ni la contraseña del Admin.
 
 x-demo-backend-env: &demo-backend-env
   NODE_ENV: production
-  # La demo se sirve por HTTP en LAN. `development` desactiva la cookie Secure
-  # de sesión del Admin, que en HTTP impediría iniciar sesión desde otra máquina.
+  # Demo LAN explícita: solo permite HTTP y checkout manual en development.
+  JOVY_DEMO_MODE: ${JOVY_DEMO_MODE:?JOVY_DEMO_MODE is required}
   DEPLOYMENT_ENV: ${DEMO_DEPLOYMENT_ENV:-development}
-  MEDUSA_BUILD: "true"
   PORT: "9000"
   HOSTNAME: 0.0.0.0
   # `sslmode=disable` es obligatorio: sin loopback en el hostname, el
   # cargador de Medusa activa SSL por defecto y el PostgreSQL local no lo tiene.
-  DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:-jovy_demo_local_password}@postgres:5432/${POSTGRES_DB:-jovycandy_demo}?sslmode=disable
-  JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-before-sharing-32b}
-  COOKIE_SECRET: ${COOKIE_SECRET:-demo-only-cookie-secret-change-before-sharing-32b}
-  AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+  DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-jovycandy_demo}?sslmode=disable
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+  COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET is required}
+  AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:?AUTH_MFA_ENCRYPTION_KEY is required}
   # Debe coincidir con el storefront para validar enlaces de pedido invitado.
-  JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
+  JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:?JOVY_COMMERCE_SECRET is required}
+  JOVY_ORDER_RECOVERY_PREVIEW: ${JOVY_ORDER_RECOVERY_PREVIEW:-false}
   STORE_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000}
   ADMIN_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
   AUTH_CORS: ${PUBLIC_BASE_URL:-http://localhost:8080},${PUBLIC_STOREFRONT_URL:-http://localhost:3000},${PUBLIC_MEDUSA_URL:-http://localhost:9000}
@@ -34,7 +38,9 @@ x-demo-backend-env: &demo-backend-env
   JOVY_STRIPE_SANDBOX_ENABLED: "false"
   OTEL_ENABLED: "false"
   STOREFRONT_REVALIDATION_URL: http://storefront:3000/api/revalidate
-  STOREFRONT_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:-demo-only-revalidation-secret-change-me-32b}
+  # El backend valida el secreto y lo usa para firmar la entrega al storefront.
+  JOVY_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:?JOVY_REVALIDATION_SECRET is required}
+  STOREFRONT_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:?JOVY_REVALIDATION_SECRET is required}
   STOREFRONT_REVALIDATION_TIMEOUT_MS: "3000"
 
 x-demo-backend-build: &demo-backend-build
@@ -47,7 +53,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-jovy}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jovy_demo_local_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-jovycandy_demo}
     ports:
       - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432"
@@ -117,8 +123,8 @@ services:
       <<: *demo-backend-env
       NODE_ENV: development
       DEPLOYMENT_ENV: development
-      JOVY_SUPERADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-admin@jovy.mx}
-      JOVY_SUPERADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-jovy-demo-admin-2026}
+      JOVY_SUPERADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:?DEMO_ADMIN_EMAIL is required}
+      JOVY_SUPERADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?DEMO_ADMIN_PASSWORD is required}
       JOVY_SUPERADMIN_CONFIRM: local-lab
     command:
       - node
@@ -168,7 +174,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      # Demo LAN por HTTP: desactiva la cookie Secure del carrito y la cuenta.
+      # Demo LAN explícita: desactiva la cookie Secure del carrito y la cuenta.
+      JOVY_DEMO_MODE: ${JOVY_DEMO_MODE:?JOVY_DEMO_MODE is required}
       DEPLOYMENT_ENV: ${DEMO_DEPLOYMENT_ENV:-development}
       PORT: "3000"
       HOSTNAME: 0.0.0.0
@@ -176,10 +183,10 @@ services:
       PUBLIC_MEDUSA_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
       MEDUSA_BACKEND_URL: http://backend:9000
       MEDUSA_PUBLISHABLE_KEY_FILE: /app/data/publishable-key.txt
-      JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
-      JOVY_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:-demo-only-revalidation-secret-change-me-32b}
+      JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:?JOVY_COMMERCE_SECRET is required}
+      JOVY_REVALIDATION_SECRET: ${JOVY_REVALIDATION_SECRET:?JOVY_REVALIDATION_SECRET is required}
       # Checkout manual de laboratorio: autoriza sin capturar ni cobrar.
-      JOVY_MANUAL_CHECKOUT_FOR_E2E: "true"
+      JOVY_MANUAL_CHECKOUT_FOR_E2E: ${JOVY_MANUAL_CHECKOUT_FOR_E2E:-true}
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
       - "${DEMO_BIND_ADDRESS:-127.0.0.1}:${STOREFRONT_PORT:-3000}:3000"

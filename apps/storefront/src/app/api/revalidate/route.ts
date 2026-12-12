@@ -3,6 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto"
 import { revalidateTag } from "next/cache"
 import type { NextRequest } from "next/server"
 
+import { isPublicCommerceSecret } from "@/lib/medusa/checkout-payment-contract"
+
 const MAX_BODY_BYTES = 4 * 1024
 const MAX_CLOCK_SKEW_SECONDS = 300
 const ALLOWED_TAGS = new Set(["jovy-content"])
@@ -64,7 +66,7 @@ function constantTimeEqual(left: string, right: string): boolean {
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.JOVY_REVALIDATION_SECRET?.trim()
-  if (!secret || secret.length < 32) {
+  if (!secret || secret.length < 32 || isPublicCommerceSecret(secret)) {
     return json(503, {
       message: "La revalidación no está configurada en este entorno.",
     })

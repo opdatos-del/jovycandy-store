@@ -222,9 +222,10 @@ el respaldo antes de arrancar backend y storefront.
 `compose.yaml` ejecuta el build de producción (`NODE_ENV=production`) para
 servir el Admin compilado y no cargar Vite en runtime. El preflight de
 staging/producción exige HTTPS, CORS no loopback y almacenamiento S3; ninguna
-de esas condiciones aplica a una demo local por HTTP. Por eso el compose fija
-`MEDUSA_BUILD=true`, que es la vía explícita que ya usa el build para omitir el
-preflight. **No usar `MEDUSA_BUILD=true` fuera de una demo local.**
+de esas condiciones aplica a una demo local por HTTP. Por eso el compose exige
+`JOVY_DEMO_MODE=true`, que solo se acepta con `DEPLOYMENT_ENV=development`, y
+ejecuta el preflight también en runtime. `MEDUSA_BUILD=true` ya no omite el
+preflight: solo el comando de build (`pnpm build`) está exento.
 
 Para un entorno real, usar `deploy/staging/compose.yaml`, que sí mantiene
 TLS, secretos, Redis y el preflight completo.

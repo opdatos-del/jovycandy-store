@@ -35,6 +35,9 @@ NUL
 apps/storefront/pnpm-lock.yaml
 apps/storefront/pnpm-workspace.yaml
 
+# Operational backups contain PII and database dumps; never version them.
+deploy/staging/backups/
+
 # Medusa file-local uploads (runtime content, not source).
 apps/backend/static/
 .serena

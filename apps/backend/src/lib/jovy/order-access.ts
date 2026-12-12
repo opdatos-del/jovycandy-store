@@ -62,15 +62,21 @@ export function verifyGuestOrderToken(
   }
 }
 
+const PUBLIC_COMMERCE_SECRETS = new Set([
+  "demo-only-commerce-secret-change-me-32b",
+  "change-this-demo-commerce-secret-before-sharing",
+  "jovy-local-commerce-dev-secret",
+])
+
 /**
- * Secreto compartido con el storefront. En desarrollo hay un respaldo local;
- * en producción la ausencia de `JOVY_COMMERCE_SECRET` desactiva los enlaces.
+ * Secreto compartido con el storefront. No hay respaldo local: un secreto
+ * público permitiría forjar enlaces de pedido. Sin secreto, los enlaces se
+ * desactivan (fail-closed).
  */
 export function resolveGuestOrderSecret(
   environment: NodeJS.ProcessEnv = process.env,
 ): string | null {
   const secret = environment.JOVY_COMMERCE_SECRET?.trim()
-  if (secret) return secret
-  if (environment.NODE_ENV === "production") return null
-  return "jovy-local-commerce-dev-secret"
+  if (!secret || PUBLIC_COMMERCE_SECRETS.has(secret)) return null
+  return secret
 }

@@ -1,5 +1,9 @@
 # Preparación y congelación de demo — 2026-12-11
 
+> **Nota histórica (2026-12-12):** este documento describe la demo antes de la
+> remediación crítica. Los secretos `demo-only-*` fueron retirados y rotados. El
+> estado vigente está en `docs/seguridad/REMEDIACION-CRITICA-2026-12-12.md`.
+
 **Ámbito:** rama `dev`, entorno Docker LAN `jovycandy-share`  
 **Modo:** preparación de demo, sin desarrollo nuevo y sin commit/push  
 **Última validación:** 2026-12-11, posterior al rebuild de storefront y a la corrección de multimedia

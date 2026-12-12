@@ -18,8 +18,8 @@ type OrderRow = { id?: string; display_id?: number | null; email?: string | null
  * coinciden. Responde 202 siempre que la solicitud sea válida: no confirma si
  * el pedido existe, si el correo es el correcto ni si el envío salió.
  *
- * En desarrollo, si no hay proveedor de correo configurado, devuelve
- * `previewUrl` para poder probar el flujo sin credenciales.
+ * El `previewUrl` solo se devuelve en un laboratorio demo explícito mediante
+ * `JOVY_ORDER_RECOVERY_PREVIEW=true`. Nunca se activa solo por `DEPLOYMENT_ENV`.
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const parsed = publicOrderRecoverySchema.safeParse(req.body)
@@ -72,7 +72,11 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   })
 
   const body: { accepted: true; previewUrl?: string } = { accepted: true }
-  if (!mail.delivered && resolveDeploymentEnvironment() === "development") {
+  const previewEnabled =
+    process.env.JOVY_ORDER_RECOVERY_PREVIEW?.trim() === "true" &&
+    process.env.JOVY_DEMO_MODE?.trim() === "true" &&
+    resolveDeploymentEnvironment() === "development"
+  if (!mail.delivered && previewEnabled) {
     body.previewUrl = link
   }
   return res.status(202).json(body)

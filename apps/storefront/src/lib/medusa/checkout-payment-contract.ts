@@ -1,8 +1,25 @@
 export const STRIPE_PROVIDER = "pp_stripe_stripe"
 export const MANUAL_PROVIDER = "pp_system_default"
 
+const PUBLIC_COMMERCE_SECRETS = new Set([
+  "demo-only-commerce-secret-change-me-32b",
+  "change-this-demo-commerce-secret-before-sharing",
+  "jovy-local-commerce-dev-secret",
+  "GENERATE_A_UNIQUE_LOCAL_SECRET",
+])
+
+export function isPublicCommerceSecret(value: string | undefined | null) {
+  if (!value) return true
+  return PUBLIC_COMMERCE_SECRETS.has(value) ||
+    /^(demo-only|change-this|jovy-local|generate|replace|placeholder|example|ci-)/i.test(value) ||
+    new Set(value).size < 8
+}
+
 export function checkoutPaymentMode(env: NodeJS.ProcessEnv) {
-  const local = (env.DEPLOYMENT_ENV ?? (env.NODE_ENV === "production" ? "production" : "development")) === "development"
+  const local =
+    (env.DEPLOYMENT_ENV ?? (env.NODE_ENV === "production" ? "production" : "development")) ===
+      "development" &&
+    env.JOVY_DEMO_MODE === "true"
   if (!local) return "disabled"
   if (env.JOVY_STRIPE_SANDBOX_ENABLED === "true") {
     try {
@@ -22,7 +39,7 @@ export function checkoutPaymentMode(env: NodeJS.ProcessEnv) {
 
 export function hasCommerceSigningSecret(env: NodeJS.ProcessEnv) {
   const secret = env.JOVY_COMMERCE_SECRET?.trim()
-  return Boolean(secret && secret.length >= 32 && secret !== "GENERATE_A_UNIQUE_LOCAL_SECRET")
+  return Boolean(secret && secret.length >= 32 && !isPublicCommerceSecret(secret))
 }
 
 export type NativePaymentSession = {

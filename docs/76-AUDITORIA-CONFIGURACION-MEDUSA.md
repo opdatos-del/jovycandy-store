@@ -78,10 +78,12 @@ productivo. `SESSION_REDIS_URL` configura solo el almacén de sesiones de
 `express-session` y es independiente de `MEDUSA_REDIS_ENABLED`.
 
 El preflight de `apps/backend/src/lib/jovy/runtime-preflight.ts` se ejecuta en
-cualquier arranque: exige HTTPS exacto, PostgreSQL no loopback, secretos fuertes y
-distintos, Redis compartido si server/worker están separados y storage S3
-persistente. Solo `pnpm build`/`MEDUSA_BUILD=true` está exento. Si falta
-`DEPLOYMENT_ENV`, `NODE_ENV=production` infiere producción y no evita el control.
+cualquier arranque: exige HTTPS exacto, PostgreSQL no loopback, secretos fuertes,
+únicos y no públicos, Redis compartido si server/worker están separados y storage
+S3 persistente. Solo el comando `pnpm build` está exento; `MEDUSA_BUILD=true` ya
+no omite el control. El modo demo requiere `JOVY_DEMO_MODE=true` y
+`DEPLOYMENT_ENV=development`. Si falta `DEPLOYMENT_ENV`, `NODE_ENV=production`
+infiere producción y no evita el control.
 
 ## Procedimiento por entorno
 

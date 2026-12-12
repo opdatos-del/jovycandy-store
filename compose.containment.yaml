@@ -1,0 +1,12 @@
+# Contención temporal: publica el gateway solo en loopback.
+#
+# Uso:
+#   docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml -f compose.containment.yaml up -d gateway
+#
+# No cambia firewall del host ni afecta otras aplicaciones. Para volver a la
+# LAN, retirar este overlay tras rotar secretos y validar los P0.
+
+services:
+  gateway:
+    ports: !override
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"

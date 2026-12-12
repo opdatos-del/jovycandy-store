@@ -29,7 +29,7 @@ services:
     network_mode: "service:postgres"
     environment:
       DEPLOYMENT_ENV: development
-      DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:-jovy_demo_local_password}@127.0.0.1:5432/${POSTGRES_DB:-jovycandy_demo}
+      DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@127.0.0.1:5432/${POSTGRES_DB:-jovycandy_demo}
       JOVY_STRIPE_SANDBOX_ENABLED: "true"
       JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE: "true"
       STRIPE_API_KEY: ${STRIPE_API_KEY:?Define STRIPE_API_KEY test en el entorno}
@@ -40,12 +40,12 @@ services:
     ports: !reset []
     environment:
       DEPLOYMENT_ENV: development
-      DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:-jovy_demo_local_password}@127.0.0.1:5432/${POSTGRES_DB:-jovycandy_demo}
+      DATABASE_URL: postgres://${POSTGRES_USER:-jovy}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@127.0.0.1:5432/${POSTGRES_DB:-jovycandy_demo}
       JOVY_STRIPE_SANDBOX_ENABLED: "true"
       JOVY_STRIPE_SANDBOX_ALLOW_DEV_DATABASE: "true"
       STRIPE_API_KEY: ${STRIPE_API_KEY:?Define STRIPE_API_KEY test en el entorno}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Define STRIPE_WEBHOOK_SECRET del listener en el entorno}
-      JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:-demo-only-commerce-secret-change-me-32b}
+      JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:?JOVY_COMMERCE_SECRET is required}
 
   storefront:
     network_mode: "service:postgres"

@@ -2,6 +2,7 @@ import {
   assertRuntimePreflight,
   collectRuntimePreflightIssues,
   formatRuntimePreflightIssues,
+  isBuildCommand,
 } from "@jovy/lib/jovy/runtime-preflight"
 import {
   resolveRuntimeConfiguration,
@@ -16,10 +17,11 @@ const buildTestSecret = (length: number, offset = 0) =>
   ).join("")
 const TEST_SECRET = buildTestSecret(40)
 const SECOND_SECRET = buildTestSecret(40, 7)
-const TEST_MFA_KEY = Array.from({ length: 64 }, (_, index) =>
-  (index % 16).toString(16),
-).join("")
+const COMMERCE_SECRET = buildTestSecret(40, 13)
+const REVALIDATION_SECRET = buildTestSecret(40, 19)
+const TEST_MFA_KEY = "a1b2c3d4".repeat(8)
 const TEST_REDIS_PASSWORD = buildTestSecret(32, 3)
+const S3_SECRET = buildTestSecret(40, 23)
 
 const deployedEnvironment = {
   NODE_ENV: "production",
@@ -28,8 +30,8 @@ const deployedEnvironment = {
   JWT_SECRET: TEST_SECRET,
   COOKIE_SECRET: SECOND_SECRET,
   AUTH_MFA_ENCRYPTION_KEY: TEST_MFA_KEY,
-  JOVY_COMMERCE_SECRET: TEST_SECRET,
-  JOVY_REVALIDATION_SECRET: SECOND_SECRET,
+  JOVY_COMMERCE_SECRET: COMMERCE_SECRET,
+  JOVY_REVALIDATION_SECRET: REVALIDATION_SECRET,
   REDIS_PASSWORD: TEST_REDIS_PASSWORD,
   STORE_CORS: "https://shop.example.test",
   ADMIN_CORS: "https://admin.example.test",
@@ -44,7 +46,7 @@ const deployedEnvironment = {
   FILE_STORAGE_PROVIDER: "s3",
   S3_FILE_URL: "https://cdn.example.test/jovycandy",
   S3_ACCESS_KEY_ID: "AKIAJOVYLAB123",
-  S3_SECRET_ACCESS_KEY: TEST_SECRET,
+  S3_SECRET_ACCESS_KEY: S3_SECRET,
   S3_REGION: "us-east-1",
   S3_BUCKET: "jovycandy-staging",
   S3_ENDPOINT: "https://s3.example.test",
@@ -73,6 +75,7 @@ function issuesFor(
       {
         workerMode: "shared",
         deploymentEnvironment: "staging",
+        demoMode: false,
         secureSessionCookie: true,
         allowLocalStorageInStaging: false,
         redis: { enabled: false },
@@ -97,11 +100,32 @@ describe("preflight de runtime", () => {
     expect(errorsFor()).toEqual([])
   })
 
-  it("no aplica reglas de despliegue a development explícito", () => {
+  it("no aplica reglas de despliegue a development explícito, pero sí exige secretos reales", () => {
     const environment = {
       NODE_ENV: "development",
       DEPLOYMENT_ENV: "development",
-      DATABASE_URL: "postgres://postgres:local@127.0.0.1:5432/jovycandy",
+      DATABASE_URL: "postgres://postgres:local-database-password@127.0.0.1:5432/jovycandy",
+      JWT_SECRET: TEST_SECRET,
+      COOKIE_SECRET: SECOND_SECRET,
+      STORE_CORS: "http://localhost:3000",
+      ADMIN_CORS: "http://localhost:9000",
+      AUTH_CORS: "http://localhost:3000,http://localhost:9000",
+      FILE_STORAGE_PROVIDER: "local",
+    } as NodeJS.ProcessEnv
+
+    expect(
+      collectRuntimePreflightIssues(
+        resolveRuntimeConfiguration(environment),
+        environment,
+      ).filter((entry) => entry.level === "error"),
+    ).toEqual([])
+  })
+
+  it("rechaza secretos públicos incluso en development", () => {
+    const environment = {
+      NODE_ENV: "development",
+      DEPLOYMENT_ENV: "development",
+      DATABASE_URL: "postgres://postgres:local-database-password@127.0.0.1:5432/jovycandy",
       JWT_SECRET: "GENERATE_A_UNIQUE_LOCAL_SECRET",
       COOKIE_SECRET: "GENERATE_A_UNIQUE_LOCAL_SECRET",
       STORE_CORS: "http://localhost:3000",
@@ -115,6 +139,34 @@ describe("preflight de runtime", () => {
         resolveRuntimeConfiguration(environment),
         environment,
       ).filter((entry) => entry.level === "error"),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ variable: "JWT_SECRET" }),
+        expect.objectContaining({ variable: "COOKIE_SECRET" }),
+      ]),
+    )
+  })
+
+  it("exige JOVY_DEMO_MODE explícito para NODE_ENV=production con development", () => {
+    const environment = {
+      ...deployedEnvironment,
+      NODE_ENV: "production",
+      DEPLOYMENT_ENV: "development",
+      DATABASE_URL: "postgres://jovy:local-database-password@127.0.0.1:5432/jovycandy",
+      STORE_CORS: "http://localhost:8080",
+      ADMIN_CORS: "http://localhost:8080",
+      AUTH_CORS: "http://localhost:8080",
+    }
+    expect(errorsFor({ ...environment })).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ variable: "DEPLOYMENT_ENV" }),
+      ]),
+    )
+
+    const demo = { ...environment, JOVY_DEMO_MODE: "true" }
+    expect(
+      collectRuntimePreflightIssues(resolveRuntimeConfiguration(demo), demo)
+        .filter((entry) => entry.level === "error"),
     ).toEqual([])
   })
 
@@ -191,7 +243,7 @@ describe("preflight de runtime", () => {
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          variable: "JWT_SECRET",
+          variable: "COOKIE_SECRET",
           message: expect.stringContaining("distintos"),
         }),
       ]),
@@ -437,6 +489,70 @@ describe("preflight de runtime", () => {
         expect.objectContaining({ variable: "REDIS_PASSWORD" }),
       ]),
     )
+  })
+
+  it("rechaza los secretos demo reales de compose", () => {
+    const issues = errorsFor({
+      JWT_SECRET: "demo-only-jwt-secret-change-before-sharing-32b",
+      COOKIE_SECRET: "demo-only-cookie-secret-change-before-sharing-32b",
+      AUTH_MFA_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      JOVY_COMMERCE_SECRET: "demo-only-commerce-secret-change-me-32b",
+      JOVY_REVALIDATION_SECRET: "demo-only-revalidation-secret-change-me-32b",
+    })
+
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ variable: "JWT_SECRET" }),
+        expect.objectContaining({ variable: "COOKIE_SECRET" }),
+        expect.objectContaining({ variable: "AUTH_MFA_ENCRYPTION_KEY" }),
+        expect.objectContaining({ variable: "JOVY_COMMERCE_SECRET" }),
+        expect.objectContaining({ variable: "JOVY_REVALIDATION_SECRET" }),
+      ]),
+    )
+  })
+
+  it("no permite evadir el preflight con MEDUSA_BUILD=true", () => {
+    expect(
+      isBuildCommand({ MEDUSA_BUILD: "true" } as NodeJS.ProcessEnv, ["node", "cli.js", "start"]),
+    ).toBe(false)
+    expect(
+      isBuildCommand({ npm_lifecycle_event: "build" } as NodeJS.ProcessEnv, ["node", "cli.js", "build"]),
+    ).toBe(true)
+    expect(
+      isBuildCommand({} as NodeJS.ProcessEnv, ["node", "cli.js", "build"]),
+    ).toBe(true)
+  })
+
+  it("exige un laboratorio demo explícito para el preview de recuperación", () => {
+    expect(
+      errorsFor({
+        DEPLOYMENT_ENV: "staging",
+        NODE_ENV: "production",
+        JOVY_DEMO_MODE: "true",
+        JOVY_ORDER_RECOVERY_PREVIEW: "true",
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ variable: "JOVY_DEMO_MODE" }),
+        expect.objectContaining({ variable: "JOVY_ORDER_RECOVERY_PREVIEW" }),
+      ]),
+    )
+
+    const demo = {
+      ...deployedEnvironment,
+      NODE_ENV: "production",
+      DEPLOYMENT_ENV: "development",
+      JOVY_DEMO_MODE: "true",
+      JOVY_ORDER_RECOVERY_PREVIEW: "true",
+      DATABASE_URL: "postgres://jovy:local-database-password@127.0.0.1:5432/jovycandy",
+      STORE_CORS: "http://localhost:8080",
+      ADMIN_CORS: "http://localhost:8080",
+      AUTH_CORS: "http://localhost:8080",
+    }
+    expect(
+      collectRuntimePreflightIssues(resolveRuntimeConfiguration(demo), demo)
+        .filter((entry) => entry.level === "error"),
+    ).toEqual([])
   })
 
   it("formatea el informe sin exponer valores sensibles", () => {

@@ -29,6 +29,7 @@ describe("configuración de runtime", () => {
       }),
     ).toMatchObject({
       deploymentEnvironment: "development",
+      demoMode: false,
       secureSessionCookie: false,
     })
 
@@ -42,6 +43,24 @@ describe("configuración de runtime", () => {
       deploymentEnvironment: "staging",
       secureSessionCookie: true,
     })
+  })
+
+  it("solo permite el modo demo con DEPLOYMENT_ENV=development", () => {
+    expect(() =>
+      resolveRuntimeConfiguration({
+        ...baseEnvironment,
+        DEPLOYMENT_ENV: "staging",
+        JOVY_DEMO_MODE: "true",
+      }),
+    ).toThrow("JOVY_DEMO_MODE=true solo se permite")
+
+    expect(
+      resolveRuntimeConfiguration({
+        ...baseEnvironment,
+        DEPLOYMENT_ENV: "development",
+        JOVY_DEMO_MODE: "true",
+      }),
+    ).toMatchObject({ demoMode: true })
   })
 
   it("exige URLs separadas al activar infraestructura Redis", () => {
