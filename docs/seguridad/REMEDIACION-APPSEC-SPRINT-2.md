@@ -4,8 +4,9 @@
 **Documento base:** `docs/seguridad/AUDITORIA-APPSEC-JOVYCANDY-3.0.md`
 **Antecedente:** `docs/seguridad/REMEDIACION-CRITICA-2026-12-12.md`
 **Commit de partida:** `3ddd9ad` (`fix(security): harden demo secrets and preflight`)
+**Último commit validado:** `60e0b2f` (`test(ci): align no-role shell expectations`)
 **Ambiente validado:** Docker LAN `jovycandy-share`
-**Estado:** hallazgos de Sprint 2 corregidos y validados localmente. CI remoto **pendiente de push**. Producción continúa **NO-GO**.
+**Estado:** hallazgos de Sprint 2 corregidos y validados. CI remoto **verde** en `60e0b2f`. Producción continúa **NO-GO**.
 
 > Este expediente no contiene secretos, tokens, contraseñas, cookies ni enlaces firmados completos. Las capturas y artefactos sensibles quedan fuera del repositorio.
 
@@ -126,14 +127,25 @@ El YAML fue parseado localmente: jobs `build`, `static`, `integration-modules`, 
 
 ### Estado remoto
 
-**No se ejecutó CI remoto nuevo.** El commit `3ddd9ad` sigue siendo el último publicado y su ejecución `48993114598` está roja por causas que este Sprint corrige en el árbol de trabajo:
+**CI verde.** La ejecución [`49006662945`](https://github.com/opdatos-del/jovycandy-store/actions/runs/49006662945), commit `60e0b2f`, terminó con los cinco jobs en `success`:
 
-- auditoría de dependencias;
-- secretos públicos de test en los jobs HTTP;
-- alias de script del storefront.
+- Tipos Medusa y build
+- Integración de módulos: 50 pruebas
+- Integración HTTP (matriz de seguridad): 125 pruebas, 3 omitidas
+- Tipos, lint y unitarias: 70 suites, 596 pruebas
+- Secretos y dependencias
 
-No se declara CI verde hasta que exista autorización para commit y push. El suite HTTP de integración tampoco se ejecutó localmente en Windows porque el launcher rechaza la ruta de servicios `win32`; CI es la ejecución autoritativa.
+La primera ejecución del Sprint (`49002762503`) quedó roja por un falso positivo de Gitleaks y por el preflight de `DATABASE_URL`; las ejecuciones intermedias destaparon fixtures de producto sin familia y expectativas de shell sin roles. Todo quedó corregido antes de la ejecución verde.
 
+Commits de cierre:
+
+- `b411e20` controles de Sprint 2;
+- `742835a` falso positivo de Gitleaks;
+- `62e152c` validación de la contraseña PostgreSQL de CI;
+- `0040c5d`, `7c77093` fixtures HTTP con familia de producto;
+- `ee86d4a`, `60e0b2f` expectativas del shell sin roles.
+
+El suite HTTP sigue sin ejecutarse localmente en Windows porque el launcher rechaza la ruta de servicios `win32`; CI es la ejecución autoritativa.
 ---
 
 ## 4. Estado de la demo
@@ -160,9 +172,9 @@ No se declara CI verde hasta que exista autorización para commit y push. El sui
 2. **P2-11 — backups:** falta cifrado y copia off-site; no se ejecutaron cambios operativos.
 3. **Dependencias:** quedan 5 avisos moderados; el gate de CI solo falla en `high`. Revisar en el próximo ciclo.
 4. **Gitleaks:** el workflow escanea el último commit (`--log-opts=-1`), no todo el historial. Los literales `ci-*` históricos son valores de test no productivos y no se reescribió historia.
-5. **Integración HTTP local:** bloqueada en Windows por la ruta de servicios; no se ejecutó el suite completo. CI remoto queda pendiente.
+5. **Integración HTTP local:** el launcher sigue bloqueado en Windows por la ruta de servicios; CI cubre el suite completo (125 pruebas, 3 omitidas).
 6. **Rate limit en proceso:** no se comparte entre réplicas. La demo usa una sola instancia; un despliegue multi-réplica necesita almacenamiento compartido.
 7. **Confianza de proxy:** `X-Real-IP` es confiable solo mientras Caddy sea la única entrada al backend. Mantener el puerto `9000` sin publicar.
 8. **CTA externas:** se permite cualquier HTTPS válido; la allowlist de hosts queda como decisión de negocio. Los esquemas ejecutables y las rutas protocol-relative están bloqueados.
 9. **P3-12:** TLS, CSP, HSTS, XFO y cookies `Secure` siguen siendo riesgos de producción; la demo opera en HTTP local.
-10. **Sin commit ni push:** los cambios de Sprint 2 están solo en el árbol de trabajo. El único cambio ajeno es `docs/.obsidian/workspace.json`, que no forma parte de esta remediación.
+10. **Cambios publicados:** Sprint 2 quedó en `dev` hasta `60e0b2f`. El único cambio ajeno sin incluir es `docs/.obsidian/workspace.json`.
