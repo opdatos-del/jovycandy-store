@@ -11,6 +11,7 @@ const RUNS_DIRECTORY = path.join("JovyCandy", "integration-runs")
 const MARKER_FILE = "run.json"
 const CI_SERVICE_MARKER = "JOVY_CI_POSTGRES_SERVICE"
 const CI_SERVICE_DATABASE_MARKER = "JOVY_CI_POSTGRES_DATABASE"
+const CI_POSTGRES_PASSWORD = "postgres_ci_password"
 const EPHEMERAL_MARKER = "JOVY_EPHEMERAL_POSTGRES"
 const TEST_TYPES = new Set(["unit", "integration:http", "integration:modules"])
 const CI_DATABASE_BY_TEST_TYPE = {
@@ -304,7 +305,7 @@ function validateCiServiceEnvironment(env = process.env, { platform = process.pl
     env.DB_HOST !== LOOPBACK_HOST ||
     env.DB_PORT !== "5432" ||
     env.DB_USERNAME !== "postgres" ||
-    env.DB_PASSWORD !== "postgres"
+    env.DB_PASSWORD !== CI_POSTGRES_PASSWORD
   ) {
     throw new Error("Las variables del servicio PostgreSQL CI no corresponden a la suite")
   }
@@ -320,7 +321,7 @@ function validateCiServiceEnvironment(env = process.env, { platform = process.pl
     url.hostname !== LOOPBACK_HOST ||
     url.port !== "5432" ||
     decodeURIComponent(url.username) !== "postgres" ||
-    decodeURIComponent(url.password) !== "postgres" ||
+    decodeURIComponent(url.password) !== CI_POSTGRES_PASSWORD ||
     url.pathname !== `/${expectedDatabase}` ||
     url.search ||
     url.hash

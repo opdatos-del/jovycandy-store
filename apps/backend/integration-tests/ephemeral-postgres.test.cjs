@@ -6,11 +6,14 @@ const os = require("node:os")
 const path = require("node:path")
 const test = require("node:test")
 const {
+  CI_SERVICE_DATABASE_MARKER,
+  CI_SERVICE_MARKER,
   assertRunRoot,
   createRunDirectory,
   createRunIdentity,
   getRunRoot,
   redactSecrets,
+  validateCiServiceEnvironment,
 } = require("./ephemeral-postgres.cjs")
 const {
   assertNoResidualDatabases,
@@ -18,6 +21,26 @@ const {
   createPassword,
   parseTestCommand,
 } = require("./run-ephemeral-postgres.cjs")
+
+test("valida el servicio PostgreSQL de CI con la contraseña dedicada", () => {
+  const base = {
+    TEST_TYPE: "integration:http",
+    [CI_SERVICE_MARKER]: "1",
+    [CI_SERVICE_DATABASE_MARKER]: "medusa_ci_http",
+    CI: "true",
+    DB_HOST: "localhost",
+    DB_PORT: "5432",
+    DB_USERNAME: "postgres",
+    DB_PASSWORD: "postgres_ci_password",
+    DATABASE_URL: "postgres://postgres:postgres_ci_password@localhost:5432/medusa_ci_http",
+  }
+  assert.doesNotThrow(() => validateCiServiceEnvironment(base, { platform: "linux" }))
+  assert.throws(() => validateCiServiceEnvironment({
+    ...base,
+    DB_PASSWORD: "postgres",
+    DATABASE_URL: "postgres://postgres:postgres@localhost:5432/medusa_ci_http",
+  }, { platform: "linux" }))
+})
 
 test("crea un directorio nuevo y nunca reutiliza una ejecución anterior", (t) => {
   const localAppData = fs.mkdtempSync(path.join(os.tmpdir(), "jovycandy-it-run-"))
