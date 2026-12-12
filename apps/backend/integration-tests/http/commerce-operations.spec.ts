@@ -43,6 +43,7 @@ medusaIntegrationTestRunner({
     let stockLocationId: string
     let shippingOptionId: string
     let shippingProfileId: string
+    let familyId: string
     let stamp = 0
 
         const adminConfig = () => ({
@@ -276,6 +277,7 @@ medusaIntegrationTestRunner({
           status: "published",
           thumbnail: `https://example.test/${handle}.png`,
           shipping_profile_id: shippingProfileId,
+          additional_data: { family_id: familyId },
           options: [{ title: "Presentación", values: ["Única"] }],
           variants: [
             {
@@ -463,6 +465,28 @@ medusaIntegrationTestRunner({
     beforeAll(async () => {
       publishableApiKey = await createPublishableApiKey(getContainer())
       adminToken = await createAdminSession(getContainer(), api)
+
+      // El alta HTTP exige una familia activa; el fixture usa categoría y
+      // familia propias para no depender de datos sembrados por otra suite.
+      const familySuffix = unique("familia")
+      const familyCategory = await api.post(
+        "/admin/product-categories",
+        { name: `DEMO Categoría ${familySuffix}`, handle: unique("demo-categoria"), is_active: true },
+        adminConfig(),
+      )
+      expect(familyCategory.status).toBe(200)
+      const family = await api.post(
+        "/admin/jovy/catalogue/families",
+        {
+          name: `DEMO Familia ${familySuffix}`,
+          slug: unique("demo-familia"),
+          medusa_category_id: familyCategory.data.product_category.id,
+        },
+        adminConfig(),
+      )
+      expect(family.status).toBe(201)
+      familyId = family.data.family.id
+
       const region = await ensureRegion()
       regionId = region.id
       currencyCode = region.currency_code
@@ -1198,6 +1222,7 @@ medusaIntegrationTestRunner({
             handle,
             status: "published",
             shipping_profile_id: shippingProfileId,
+            additional_data: { family_id: familyId },
             options: [{ title: "Presentación", values: ["Única"] }],
             variants: [
               {
@@ -1252,6 +1277,7 @@ medusaIntegrationTestRunner({
             handle: key,
             status: "published",
             shipping_profile_id: shippingProfileId,
+            additional_data: { family_id: familyId },
             categories: [{ id: category.data.product_category.id }],
             collection_id: collection.data.collection.id,
             options: [{ title: "Presentación", values: ["Única"] }],

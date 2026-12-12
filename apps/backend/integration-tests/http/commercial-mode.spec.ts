@@ -42,6 +42,7 @@ medusaIntegrationTestRunner({
     let publishableApiKey: string
     let regionId: string
     let regionCurrencyCode: string
+    let familyId: string
     let salesChannelId: string
     let jovyKeyId: string
     let stamp = 0
@@ -112,6 +113,7 @@ medusaIntegrationTestRunner({
           handle,
           status: "published",
           thumbnail: `https://example.test/${handle}.png`,
+          additional_data: { family_id: familyId },
           options: [{ title: "Presentación", values: ["Única"] }],
           variants: [
             {
@@ -200,6 +202,27 @@ medusaIntegrationTestRunner({
 
     beforeAll(async () => {
       adminToken = await createAdminSession(getContainer(), api)
+
+      // El alta HTTP exige una familia activa; se crea con categoría propia
+      // para que la suite no dependa del orden de otras pruebas.
+      const familySuffix = unique("familia")
+      const familyCategory = await api.post(
+        "/admin/product-categories",
+        { name: `DEMO Categoría ${familySuffix}`, handle: unique("demo-categoria"), is_active: true },
+        adminConfig(),
+      )
+      expect(familyCategory.status).toBe(200)
+      const family = await api.post(
+        "/admin/jovy/catalogue/families",
+        {
+          name: `DEMO Familia ${familySuffix}`,
+          slug: unique("demo-familia"),
+          medusa_category_id: familyCategory.data.product_category.id,
+        },
+        adminConfig(),
+      )
+      expect(family.status).toBe(201)
+      familyId = family.data.family.id
 
       const region = await ensureRegion()
       regionId = region.id
