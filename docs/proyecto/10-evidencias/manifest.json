@@ -1,6 +1,6 @@
 {
-  "version": "2.0",
-  "fecha": "2026-12-03",
+  "version": "2.1",
+  "fecha": "2026-12-12",
   "estado": "Documentado para revisión",
   "alcance": "Evidencia del corte B2C",
   "referencias": [
@@ -9,7 +9,8 @@
   "limitaciones": "Los resultados históricos no representan una reejecución y los soportes temporales no son archivo institucional.",
   "historial": [
     "1.0 — primer registro",
-    "2.0 ? evidencias visuales de Admin y Jovy Rings, con hashes por PNG"
+    "2.0 ? evidencias visuales de Admin y Jovy Rings, con hashes por PNG",
+    "2.1 — evidencias 2026-12-12, Sprint 2 y capturas saneadas"
   ],
   "evidencias": [
     {
@@ -366,6 +367,174 @@
         {
           "ruta": "../12-revision-visual/capturas/checkout-confirmacion.png",
           "sha256": "305ad80b27100222e69fd1be521cefdc67648732dd8d12fa8561b3b8325d1634"
+        }
+      ]
+    },
+    {
+      "id": "EV-018",
+      "titulo": "Storefront actual: home, catálogo, ficha y carrito",
+      "descripcion": "Capturas reales de la demo LAN con datos DEMO: portada, catálogo filtrado por familia Rings, ficha de Ositos Surtidos y carrito con una presentación de 250 g.",
+      "fecha": "2026-12-12",
+      "ambiente": "Demo LAN http://10.110.110.19:8080 · OpenCode Browse MCP · Brave",
+      "commitSha": "cf44962b84034e2af37fe9022e683d339c688d39",
+      "fase": "F05",
+      "tarea": "F05-T01",
+      "requerimiento": "RF-005",
+      "casoPrueba": "CP-002",
+      "tipo": "Captura real",
+      "ruta": "actual-2026-12-12/INVENTARIO.md",
+      "resultadoObservado": "Home, catálogo con filtro activo, ficha y carrito renderizados sin overflow horizontal en 1440 px.",
+      "limitaciones": "No acredita compra ni pago; el carrito se vació después. Datos DEMO.",
+      "reproduccion": "Abrir /es, /es/catalogo?familia=Rings, /es/productos/jovy-ositos-surtidos y /es/carrito en la demo.",
+      "archivos": [
+        {
+          "ruta": "actual-2026-12-12/home-1440.png",
+          "sha256": "a1461cb70c7f7c319057ec7c2a824ed6a818e64368585baf415de37677a9746e"
+        },
+        {
+          "ruta": "actual-2026-12-12/catalogo-filtros-1440.png",
+          "sha256": "401a685e13b069364305e21d4b1f60602189f26147d4fe4089bc3257ab2e4958"
+        },
+        {
+          "ruta": "actual-2026-12-12/producto-1440.png",
+          "sha256": "9aeab5c015cfc995d3738c568e87645896c6f87cb99c7112442b0f20970099a2"
+        },
+        {
+          "ruta": "actual-2026-12-12/carrito-1440.png",
+          "sha256": "f77ab3484c41fdf824c13b32b3ff984fee1a6dfd5ce3141907fd040cec0a01d2"
+        }
+      ]
+    },
+    {
+      "id": "EV-019",
+      "titulo": "Pedido invitado y recuperación",
+      "descripcion": "Detalle del pedido #40 con token saneado en la URL y formulario de recuperación. El pedido muestra estado, pago, fulfillment, productos e importes sin correo ni dirección.",
+      "fecha": "2026-12-12",
+      "ambiente": "Demo LAN · OpenCode Browse MCP · token sintético no expuesto",
+      "commitSha": "cf44962b84034e2af37fe9022e683d339c688d39",
+      "fase": "F07",
+      "tarea": "F07-T02",
+      "requerimiento": "RF-006",
+      "casoPrueba": "CP-006",
+      "tipo": "Captura real",
+      "ruta": "actual-2026-12-12/INVENTARIO.md",
+      "resultadoObservado": "Pedido #40 visible sin PII; recuperación con respuesta genérica.",
+      "limitaciones": "No se envió correo real; el token se generó para la captura y no se publica.",
+      "reproduccion": "Abrir el enlace firmado de #40 y /es/pedido/recuperar.",
+      "archivos": [
+        {
+          "ruta": "actual-2026-12-12/pedido-invitado-1440.png",
+          "sha256": "ac4d1c26a3937fa0da4664f933e940f77f48e9322d1703c7cc69b273d476a81a"
+        },
+        {
+          "ruta": "actual-2026-12-12/pedido-recuperar-1440.png",
+          "sha256": "27f6a57b2221f7f65ef85477c96f06e3abeb096db3b1107b245c638ac80d1db8"
+        }
+      ]
+    },
+    {
+      "id": "EV-020",
+      "titulo": "Admin actual: login, accesos, welcome y productos",
+      "descripcion": "Capturas del Admin con el superadministrador sintético: login, página de accesos con 10 roles y 3 usuarios, welcome con módulos y listado de productos.",
+      "fecha": "2026-12-12",
+      "ambiente": "Demo LAN · OpenCode Browse MCP · sesión de laboratorio",
+      "commitSha": "cf44962b84034e2af37fe9022e683d339c688d39",
+      "fase": "F04",
+      "tarea": "F04-T01",
+      "requerimiento": "RF-004",
+      "casoPrueba": "CP-010",
+      "tipo": "Captura real",
+      "ruta": "actual-2026-12-12/INVENTARIO.md",
+      "resultadoObservado": "Login nativo, accesos y welcome renderizados; el sidebar no se presenta como frontera de seguridad.",
+      "limitaciones": "No se creó un usuario restringido nuevo; la captura no prueba cada rol. MFA no está activa.",
+      "reproduccion": "Abrir /app/login, autenticar con el superadministrador de laboratorio y visitar /app/settings/access, /app/welcome y /app/products.",
+      "archivos": [
+        {
+          "ruta": "actual-2026-12-12/admin-login-1440.png",
+          "sha256": "b6019d79642fe712cef11e94bee9ed6c899b380a91078512be9f97093d0851ca"
+        },
+        {
+          "ruta": "actual-2026-12-12/admin-accesos-1440.png",
+          "sha256": "ee8a6f797c454fe2c7323f6bd982e9426ba67fe620bfdfb65dbbfa361ff12179"
+        },
+        {
+          "ruta": "actual-2026-12-12/admin-welcome-1440.png",
+          "sha256": "acd6191bf879f74e47fb55631b571aa06d912f9cfd31c575a3480e6abf50c167"
+        },
+        {
+          "ruta": "actual-2026-12-12/admin-productos-1440.png",
+          "sha256": "3f6f37c732988d7ea454f164962fb52f4415cfe2143912d2486e8fcf7adae3f4"
+        }
+      ]
+    },
+    {
+      "id": "EV-021",
+      "titulo": "Plantillas transaccionales renderizadas",
+      "descripcion": "Plantillas reales de verificación, reset de cliente, invitación Admin, confirmación de pedido y pago fallido, renderizadas con datos sintéticos y enlaces saneados.",
+      "fecha": "2026-12-12",
+      "ambiente": "Backend demo · plantillas del código · enlaces saneados",
+      "commitSha": "cf44962b84034e2af37fe9022e683d339c688d39",
+      "fase": "F07",
+      "tarea": "F07-T02",
+      "requerimiento": "RF-007",
+      "casoPrueba": "CP-006",
+      "tipo": "Plantilla renderizada",
+      "ruta": "actual-2026-12-12/INVENTARIO.md",
+      "resultadoObservado": "Cinco plantillas HTML/texto y capturas; logo cargado y enlaces sin token válido.",
+      "limitaciones": "No hubo entrega SMTP/Resend real ni prueba de rebote. No se capturaron reset Admin ni cambio de contraseña.",
+      "reproduccion": "Renderizar customer-email.ts, admin-email.ts y customer-verification-email.ts con datos sintéticos; abrir el HTML saneado.",
+      "archivos": [
+        {
+          "ruta": "actual-2026-12-12/correo-verificacion.png",
+          "sha256": "2882e2a7d3e40cba1f0301c02b17eacef8fd9e232545f4c540113463e95fe789"
+        },
+        {
+          "ruta": "actual-2026-12-12/correo-reset-cliente.png",
+          "sha256": "f6b86ccb453a146834a8935a5d50e7fae306973c16f07c0d3c910695f6318d9e"
+        },
+        {
+          "ruta": "actual-2026-12-12/correo-invitacion-admin.png",
+          "sha256": "5ea5bac6aa0643a7c5e0fa613f6db8307238a6ab1bb6bb629af34450015dc4f7"
+        },
+        {
+          "ruta": "actual-2026-12-12/correo-confirmacion-pedido.png",
+          "sha256": "1e675959b9761376e0d0cf90859ce32e9d4237cc7a0f0156c14407b20cf8dc44"
+        },
+        {
+          "ruta": "actual-2026-12-12/correo-pago-fallido.png",
+          "sha256": "975acd2a043ceae01c9f8e49c3b9c2b3342692751a3b206adf4e4d2c5a975bf9"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/verificacion.html",
+          "sha256": "23a0647e958e8c5facafd2d3bdcc4a46602849aebeddee7f6c743fce72c59407"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/reset-cliente.html",
+          "sha256": "c1ffb0f2b12d50a919be3abbcc3a025c689c02bb04053f5a8cdce49ca96d8b81"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/invitacion-admin.html",
+          "sha256": "3be71104c53434a6082864b1591e6b66106d1e85ef61d969ec755fd9dc1b78d3"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/confirmacion-pedido.html",
+          "sha256": "2596441a8a451ef6f22cf16723e734f654c3233003358236fecd7e2f12cbc2ad"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/pago-fallido.html",
+          "sha256": "dd6484557e74153fc46ddf38632ec86ec85ae6c275ef54d860387ba5dc394e34"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/password-cambiada.html",
+          "sha256": "e2a0e451ba52f9a4176b21bdc49ffe1dcf2b7b69b0bb6dd20d6efbf0444db033"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/reset-admin.html",
+          "sha256": "8bc99914232114725e1b830f949a33d1d5bce450ed2fda6d4339389cd8eac96e"
+        },
+        {
+          "ruta": "actual-2026-12-12/correos/recuperacion-pedido.html",
+          "sha256": "c82c3a21e921c70c33447c65db31ee2dc02b290c26f3c384bc546f177c659d35"
         }
       ]
     }

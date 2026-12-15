@@ -1,7 +1,7 @@
 # Revisión semántica de la colección V3
 
-**Versión 3.1 · 4 de diciembre de 2026 · Estado:** revisión de fuentes y límites
-**Alcance:** 21 diagramas vigentes, todos generados desde fuente V3, y su vínculo con el código.
+**Versión 3.1.1 · 12 de diciembre de 2026 · Estado:** revisión de fuentes y límites
+**Alcance:** 28 diagramas vigentes, todos generados desde fuente V3, y su vínculo con el código.
 **Referencias:** [galería](galeria.html), [auditoría](AUDITORIA-V3.md), [sistema visual](SISTEMA-VISUAL.md).
 **Limitaciones:** el ER es un extracto de modelos/migraciones, no un volcado del esquema nativo completo de Medusa.
 **Historial:** v3.0 — fichas por diagrama; v3.1 — D14/D25/D27/D28 reconstruidos y verificación estricta.
@@ -42,3 +42,15 @@ Cada diagrama se contrasta con su fuente y con el verificador: anclaje de conect
 - No se dibuja staging como desplegado ni S3 como activo en el compose actual.
 - No se dibuja un checkout único que mezcle éxito, rechazo e incertidumbre: D17/D19/D22 separan esos caminos.
 - No se dibuja la UI Admin como autorización: D09 exige decisión del servidor.
+
+## Incremento 2026-12-12
+
+| ID | Objetivo | Fuente / evidencia | Límite |
+|---|---|---|---|
+| D34 | Pedido invitado: token, recuperación y proyección | `order-access.ts`, `order-recovery.ts`, `guest-order-payload.ts`, D34 | Token no es sesión; no se publican tokens. |
+| D35 | Correo: SMTP/Resend, plantillas y dedup | `mailer.ts`, subscribers, D35 | Sin entrega real ni reintento durable. |
+| D36 | Identidad del cliente | `customer-session.ts`, rutas de verificación/reset, D36 | Token largo, no OTP de 6 dígitos. |
+| D37 | Permisos efectivos | `authz/route-policy.ts`, `middleware.ts`, D37 | Sidebar no es frontera; MFA no activa. |
+| D38 | Producto, familia y publicación | hooks, workflow, D07/D29/D38 | Una familia por workflow, no FK física. |
+| D39 | Demo LAN | compose/share/Caddy, D39 | No es staging ni producción. |
+| D40 | Causa 504 del runner | `campaign-logged-process.cjs`, D40 | Solo runner local; regresión actual pendiente. |

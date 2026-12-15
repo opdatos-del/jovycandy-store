@@ -295,10 +295,10 @@ function manifestChecks() {
   }
   manifestChecks()
   const result = {
-    fecha: "2026-12-04",
-    version: "3.1",
-    baseVisual: "24a35656478993bb759001cf196ddfa5c93f4d83",
-    commitDocumental: "e9573e58965377ae5d262fdba3c693c245a21145",
+    fecha: "2026-12-12",
+    version: "3.1.1",
+    baseVisual: "cf44962b84034e2af37fe9022e683d339c688d39",
+    commitDocumental: "cf44962b84034e2af37fe9022e683d339c688d39",
     diagrams: catalog.length,
     retained: retained.length,
     checks: report.length,

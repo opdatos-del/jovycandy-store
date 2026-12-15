@@ -47,7 +47,7 @@ const d11 = (() => {
       ${arrow([[685, 440], [685, 500], [555, 500], [555, 560]], "", { tone: "front" })}
       ${arrow([[865, 446], [865, 500], [555, 500], [555, 560]], "", { tone: "front" })}
       ${group({ id: "evidence", x: 960, y: 180, w: 320, h: 220, title: "EVIDENCIA, NO APROBACIÓN", tone: "bad" })}
-      ${put({ id: "accept", x: 985, y: 225, w: 270, h: 70, title: "Aceptación E2E", lines: ["11/14 · 504 abierto"], tone: "bad", tag: "Gate abierto", inGroup: "evidence", standalone: true })}
+      ${put({ id: "accept", x: 985, y: 225, w: 270, h: 70, title: "Aceptación E2E", lines: ["504 local cerrado; regresión pendiente"], tone: "bad", tag: "Gate abierto", inGroup: "evidence", standalone: true })}
       ${put({ id: "commercial", x: 985, y: 310, w: 270, h: 75, title: "Aprobación comercial", lines: ["precio, stock, envío y fiscal"], tone: "pending", tag: "Negocio", inGroup: "evidence", standalone: true })}
       ${group({ id: "staging", x: 960, y: 420, w: 320, h: 740, title: "STAGING.YML · MANUAL, MAIN", tone: "pending" })}
       ${put({ id: "gate", x: 985, y: 460, w: 270, h: 84, title: "Condición de entrada", lines: ["CI success del mismo SHA", "refs/heads/main + dispatch"], tone: "pending", tag: "Gate", inGroup: "staging" })}

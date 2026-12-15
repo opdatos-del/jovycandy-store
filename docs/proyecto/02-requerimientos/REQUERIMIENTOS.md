@@ -1,10 +1,10 @@
 # Requerimientos y trazabilidad B2C
 
-**Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** línea base propuesta
+**Versión:** 1.1 · **Fecha:** 2026-12-12 · **Estado:** línea base propuesta, incrementada con el corte `cf44962`
 **Alcance:** capacidades actuales y prerrequisitos futuros B2C.
 **Referencias:** [casos funcionales](../05-documentacion-funcional/FUNCIONAL.md), [QA](../08-pruebas-calidad/QA.md), [evidencias](../10-evidencias/INDICE-EVIDENCIAS.md).
 **Limitaciones:** criterios propuestos salvo controles observados y mandato de alcance; no representan aprobación de negocio.
-**Historial:** 1.0 — matriz inicial.
+**Historial:** 1.0 — matriz inicial. · 1.1 — pedido invitado, correo transaccional, identidad de cliente, familia obligatoria, autorización Admin por roles y política responsive.
 
 | ID | Requerimiento y aceptación verificable | Tarea | Caso | Evidencia y nivel |
 |---|---|---|---|---|
@@ -24,3 +24,9 @@
 | RNF-004 | Desplegar solo con autorización, paridad de configuración, TLS, métricas y restore/rollback ensayados | F10-T01, F10-T02 | CP-012 | EV-003; sin staging |
 | RNF-005 | Validar teclado, foco, viewport y rendimiento contra umbrales por aprobar | F11-T02 | CP-013 | EV-003; cobertura incompleta |
 | RNF-006 | Escanear secretos y dependencias por SHA; justificar visibilidad y excepciones | F04-T02 | CP-014 | EV-002, EV-004, EV-006 |
+| RF-011 | Solicitar pedido como invitado y consultarlo mediante enlace/token propio (90 días) con proyección pública sin PII; 404 real ante enlace inválido | F07-T02 | CP-005 | `ACCESO-PEDIDOS-INVITADOS.md`, D34; capturas `pedido-invitado-1440.png` y `pedido-recuperar-1440.png` |
+| RF-012 | Enviar correo transaccional con transporte SMTP o Resend, plantillas saneadas y deduplicación; sin proveedor configurado no hay envío | F07-T02 | CP-005, CP-006 | `CORREOS-TRANSACCIONALES.md`, D35; plantillas renderizadas y capturas de laboratorio; entrega real no demostrada |
+| RF-013 | Registrar y verificar identidad del cliente; verificación, cookie pendiente, restablecimiento y backfill | F07-T02 | CP-006 | `CICLO-IDENTIDAD-CLIENTE.md`, D36 |
+| RF-014 | Exigir familia en alta y edición de producto, con vínculo y compensación del workflow | F06-T01 | CP-003 | `MODELO-COMERCIAL-PRODUCTO.md`, D38 |
+| RNF-007 | Autorizar Admin server-side por roles y permisos efectivos; la navegación filtrada no es frontera de seguridad | F04-T01 | CP-010 | `GESTION-ACCESOS-ADMIN.md`, D37; capturas accesos/welcome; usuario restringido nuevo pendiente |
+| RNF-008 | Sostener storefront 320–1920 px y Admin desktop-first según la matriz responsive | F11-T02 | CP-013 | `POLITICA-RESPONSIVE.md`; revisión manual a 1440/390; suite E2E responsive y smoke físico pendientes |

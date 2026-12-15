@@ -1,10 +1,10 @@
 # Inventario de variables de las plantillas
 
-**Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** extraído del corte `24a3565`
+**Versión:** 1.1 · **Fecha:** 2026-12-12 · **Estado:** extraído de las plantillas versionadas en `cf44962`
 **Alcance:** nombres de variables declarados en plantillas versionadas.
 **Referencias:** [perfiles y preparación](INFRAESTRUCTURA.md), `apps/backend/src/lib/jovy/runtime-preflight.ts`.
 **Limitaciones:** una clave en plantilla no demuestra que esté configurada; una clave de código puede no aparecer en plantilla. No incluye valores.
-**Historial:** 1.0 — inventario por plantilla.
+**Historial:** 1.0 — inventario por plantilla. · 1.1 — variables de demo, MFA y correo transaccional (SMTP/Resend). · 1.1 — variables de identidad, demo, MFA y correo transaccional (SMTP/Resend).
 
 ## apps/backend/.env.example
 
@@ -18,6 +18,11 @@
 | AUTH_CORS | Declarada |
 | JWT_SECRET | Declarada |
 | COOKIE_SECRET | Declarada |
+| AUTH_MFA_ENCRYPTION_KEY | Declarada |
+| JOVY_DEMO_MODE | Declarada |
+| JOVY_COMMERCE_SECRET | Declarada |
+| JOVY_REVALIDATION_SECRET | Declarada |
+| JOVY_MANUAL_CHECKOUT_FOR_E2E | Declarada |
 | WORKER_MODE | Declarada |
 | FILE_STORAGE_PROVIDER | Declarada |
 | FILE_BACKEND_URL | Comentada |
@@ -46,6 +51,16 @@
 | STRIPE_API_KEY | Comentada |
 | STRIPE_WEBHOOK_SECRET | Comentada |
 | STRIPE_PAYMENT_METHOD_CONFIGURATION | Comentada |
+| JOVY_ORDER_RECOVERY_PREVIEW | Comentada |
+| JOVY_MAIL_FROM | Comentada |
+| RESEND_API_KEY | Comentada |
+| SMTP_HOST | Comentada |
+| SMTP_PORT | Comentada |
+| SMTP_SECURE | Comentada |
+| SMTP_USER | Comentada |
+| SMTP_PASS | Comentada |
+
+Bloque de correo y recuperación de pedidos invitados: sin `RESEND_API_KEY` o `SMTP_HOST` configurados no se envía correo; para desarrollo local `pnpm dev:mail` levanta SMTP en `127.0.0.1:1025` con bandeja Mailpit en `http://localhost:8025`. Esto es coherente con el inventario de evidencias: se acreditan plantillas renderizadas y capturas de laboratorio, no entrega real mediante proveedor externo.
 
 ## apps/backend/.env.template
 

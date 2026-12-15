@@ -1,5 +1,7 @@
 # Manuales técnicos y operativos
 
+> **Actualización 2026-12-12:** operación Docker/WSL/LAN y recuperación en [OPERACION-DOCKER-WSL-LAN.md](../07-infraestructura-devops/OPERACION-DOCKER-WSL-LAN.md) y [VALIDACION-BACKUP-RESTORE.md](../07-infraestructura-devops/VALIDACION-BACKUP-RESTORE.md).
+
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** guía local; procesos futuros marcados
 **Alcance:** desarrollo, Admin y soporte de laboratorio.
 **Referencias:** [evidencias](../10-evidencias/INDICE-EVIDENCIAS.md), [configuración](../../02-CONFIGURACION-LOCAL.md), [QA](../08-pruebas-calidad/QA.md).

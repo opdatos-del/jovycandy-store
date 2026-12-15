@@ -1,7 +1,7 @@
 # Informe consolidado de refinamiento V3.1
 
-**Versión 3.1 · 4 de diciembre de 2026 · Estado:** expediente revisado; release **NO-GO**
-**Línea base visual:** `24a35656478993bb759001cf196ddfa5c93f4d83` (capturas y campañas).
+**Versión 3.1.1 · 12 de diciembre de 2026 · Estado:** expediente revisado; release **NO-GO**
+**Línea base funcional:** `cf44962b84034e2af37fe9022e683d339c688d39` (capturas y campañas históricas).
 **Commit documental:** `e9573e58965377ae5d262fdba3c693c245a21145`.
 **Alcance:** JovyCandy 3.0 exclusivamente B2C.
 **Referencias:** [entrada V3](../13-refinamiento-v3/README.md), [galería](../13-refinamiento-v3/galeria.html), [auditoría](../13-refinamiento-v3/AUDITORIA-V3.md), [revisión semántica](../13-refinamiento-v3/REVISION-SEMANTICA.md), [validación](../13-refinamiento-v3/RESULTADOS-VALIDACION.md), [comparativa](../13-refinamiento-v3/reportes/comparativa-antes-despues.md).
@@ -10,7 +10,7 @@
 
 ## Resultado ejecutivo
 
-La colección V3.1 conserva una sola galería vigente, pero ya no mezcla recursos V2 con V3: **21 diagramas se generan desde fuente V3**, incluidos D14, D25, D27 y D28. Las 10 láminas UX se sustituyeron por wireflows con pantallas independientes. Las capturas reales EV-014 a EV-017 se conservan sin recreaciones.
+La colección V3.1 conserva una sola galería vigente, pero ya no mezcla recursos V2 con V3: **28 diagramas se generan desde fuente V3**, incluidos D14, D25, D27 y D28. Las 14 láminas UX se sustituyeron por wireflows con pantallas independientes. Las capturas reales EV-014 a EV-017 se conservan sin recreaciones.
 
 | Elemento | Resultado |
 |---|---:|
@@ -55,17 +55,17 @@ Las 19 tareas existentes se conservan; no se inventaron tareas sólo para alojar
 
 ## Validación
 
-- **21 diagramas + 10 wireflows** abiertos a tamaño completo, además de las capturas reales.
+- **28 diagramas + 14 wireflows** abiertos a tamaño completo, además de las capturas reales.
 - El verificador usa `getBBox()` y `getScreenCTM()`; comprueba anclaje declarado, cruces sobre nodos/notas, texto sobre conectores, superposición de textos/nodos/notas/grupos, pertenencia, IDs HTML duplicados, enlaces, imágenes, consistencia fuente/exportación y hashes.
-- **25 recursos; 0 fallos.** El proceso devuelve error ante cualquier defecto; no hay excepciones.
-- Se revisaron individualmente los 21 SVG y las 10 láminas UX. No se asigna una calificación numérica.
+- **32 recursos; 0 fallos.** El proceso devuelve error ante cualquier defecto; no hay excepciones.
+- Se revisaron individualmente los 28 SVG y las 14 láminas UX. No se asigna una calificación numérica.
 - Las capturas reales mandan sobre los wireframes. No se usa una captura de borrador como persistencia.
 
 ## Estado y bloqueos
 
 **NO-GO para staging desplegado y producción.** Siguen abiertos:
 
-1. 504 post-orden y campaña comercial 11/14.
+1. 504 post-orden: causa local cerrada; campaña histórica 11/14; regresión actual pendiente.
 2. Autorización documentada de la visibilidad pública del repositorio.
 3. Cierre formal del hallazgo histórico de Gitleaks.
 4. Stripe B2 vigente, 3DS visual y reconciliación actual.

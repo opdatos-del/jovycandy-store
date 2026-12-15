@@ -30,7 +30,7 @@ const d29 = canvas({
   width: 1320, height: 880,
   legendItems: [["data", "Entidad / módulo"], ["pending", "Link o referencia"]],
   body: `${entity({ id: "family", x: 60, y: 205, w: 300, title: "jovy_product_family", fields: [["id", "PK"], ["slug", "UK"], ["name"], ["card_preset", "nullable"], ["active"]], note: "La familia puede heredar preset visual." })}
-    ${entity({ id: "product", x: 430, y: 205, w: 300, title: "product · Medusa", fields: [["id", "PK"], ["handle", "UK"], ["variants", "0..N"], ["prices", "por variante"]], note: "Autoridad de precio y disponibilidad." })}
+    ${entity({ id: "product", x: 430, y: 205, w: 300, title: "product · Medusa", fields: [["id", "PK"], ["handle", "UK"], ["variants", "1..N"], ["prices", "por variante"]], note: "Autoridad de precio y disponibilidad." })}
     ${entity({ id: "editorial", x: 800, y: 205, w: 300, title: "jovy_product_editorial", fields: [["id", "PK"], ["product_id", "UK"], ["editorial_status"], ["commercial_mode", "nullable"]], note: "0..1 ficha por producto; no copia título ni SKU." })}
     ${entity({ id: "hero", x: 60, y: 430, w: 300, title: "jovy_hero_item", fields: [["id", "PK"], ["status"], ["enabled"], ["media_file_id", "nullable"], ["cta_url", "nullable"]], note: "Módulo Marketing; no es un producto." })}
     ${entity({ id: "file", x: 430, y: 430, w: 300, title: "File Module", fields: [["URL", "archivo"], ["provider", "local / S3"], ["bucket", "si S3"]], note: "Almacén de medios; la referencia es por ID o URL." })}

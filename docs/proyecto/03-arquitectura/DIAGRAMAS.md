@@ -1,5 +1,7 @@
 # Diagramas de JovyCandy 3.0
 
+> **Actualización 2026-12-12:** la selección vigente es la [galería V3.1](../13-refinamiento-v3/galeria.html), con 28 diagramas; esta página conserva el inventario histórico V1.
+
 **Inventario original V1 conservado.** Para lectura, presentación y evidencia nueva, preferir la [galería V2](../12-revision-visual/galeria.html#arquitectura) y su [matriz antes/después](../12-revision-visual/AUDITORIA-VISUAL.md). Los SVG de esta página conservan sus identificadores y rutas históricas.
 
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** fuentes editables de auditoría

@@ -13,8 +13,15 @@ const diagrams = [
   { id: "D16", n: "Visual Manager: arquitectura", group: "Procesos", file: "diagramas/procesos/D16.svg", state: "AS-IS · flujo de datos", task: "F06-T02", doc: "../04-diseno-ux-ui/UX-UI.md", source: "fuentes/procesos.cjs", note: "Admin, metadata, File Module, Store API, resolver y tarjeta." },
   { id: "D16A", n: "Visual Manager: resolución", group: "Procesos", file: "diagramas/procesos/D16A.svg", state: "AS-IS · algoritmo", task: "F06-T02", doc: "../04-diseno-ux-ui/UX-UI.md", source: "fuentes/procesos.cjs", note: "Cuatro modos, fallback de resolución y fallback de carga distintos." },
   { id: "D17", n: "Compra B2C", group: "Procesos", file: "diagramas/procesos/D17.svg", state: "AS-IS · flujo LAB", task: "F07-T01", doc: "../05-documentacion-funcional/FUNCIONAL.md", source: "fuentes/procesos-compras.cjs", note: "Producto, carrito, dirección, envío, pago, completion y duplicados." },
-  { id: "D19", n: "Incidencia 504 post-orden", group: "Procesos", file: "diagramas/procesos/D19.svg", state: "FALLO OBSERVADO", task: "F11-T01", doc: "../08-pruebas-calidad/RESULTADOS.md", source: "fuentes/procesos.cjs", note: "Secuencia observada y panel de hechos/faltantes/cierre; sin causa demostrada." },
+  { id: "D19", n: "Incidencia 504 post-orden", group: "Procesos", file: "diagramas/procesos/D19.svg", state: "CERRADO LOCAL · causa runner", task: "F11-T01", doc: "../08-pruebas-calidad/ANALISIS-CAUSA-RAIZ-504.md", source: "fuentes/procesos.cjs", note: "Incidente histórico; causa local del runner cerrada y regresión actual pendiente." },
   { id: "D22", n: "Stripe sandbox", group: "Procesos", file: "diagramas/procesos/D22.svg", state: "TO-BE / histórico", task: "F09-T01", doc: "../../97-MATRIZ-STRIPE-CHECKOUT-CUENTA.md", source: "fuentes/procesos.cjs", note: "Autorización, rechazo, 3DS, incierto, duplicado y conciliación." },
+  { id: "D34", n: "Pedido invitado", group: "Procesos", file: "diagramas/procesos/D34.svg", state: "AS-IS · seguridad", task: "F07-T02", doc: "../05-documentacion-funcional/ACCESO-PEDIDOS-INVITADOS.md", source: "fuentes/incremento-2026-12.cjs", note: "Enlace firmado, recuperación genérica y proyección pública sin PII." },
+  { id: "D35", n: "Correo transaccional", group: "Procesos", file: "diagramas/procesos/D35.svg", state: "AS-IS · operación", task: "F07-T02", doc: "../05-documentacion-funcional/CORREOS-TRANSACCIONALES.md", source: "fuentes/incremento-2026-12.cjs", note: "SMTP, Resend, plantillas, marca previa y límite de reintento." },
+  { id: "D40", n: "Causa raíz 504", group: "Procesos", file: "diagramas/procesos/D40.svg", state: "CERRADO LOCAL · comparativa", task: "F11-T01", doc: "../08-pruebas-calidad/ANALISIS-CAUSA-RAIZ-504.md", source: "fuentes/incremento-2026-12.cjs", note: "Pipes sin lector frente a descriptor de archivo; sin deadlock SQL." },
+  { id: "D36", n: "Identidad del cliente", group: "Seguridad", file: "diagramas/seguridad/D36.svg", state: "AS-IS · estados", task: "F07-T02", doc: "../05-documentacion-funcional/CICLO-IDENTIDAD-CLIENTE.md", source: "fuentes/incremento-2026-12.cjs", note: "Registro, verificación pendiente, sesión, reset y backfill." },
+  { id: "D37", n: "Permisos efectivos", group: "Seguridad", file: "diagramas/seguridad/D37.svg", state: "AS-IS · autorización", task: "F04-T01", doc: "../06-seguridad/GESTION-ACCESOS-ADMIN.md", source: "fuentes/incremento-2026-12.cjs", note: "Snapshot, ruta y permiso; el sidebar no es la frontera." },
+  { id: "D38", n: "Producto y familia", group: "Datos", file: "diagramas/datos/D38.svg", state: "AS-IS · ciclo", task: "F06-T01", doc: "../05-documentacion-funcional/MODELO-COMERCIAL-PRODUCTO.md", source: "fuentes/incremento-2026-12.cjs", note: "Product Module, Module Link, familia y gate editorial." },
+  { id: "D39", n: "Demo LAN", group: "Infraestructura", file: "diagramas/infraestructura/D39.svg", state: "VALIDADO DEMO · topología", task: "F10-T01", doc: "../07-infraestructura-devops/OPERACION-DOCKER-WSL-LAN.md", source: "fuentes/incremento-2026-12.cjs", note: "Solo gateway publicado; servicios y volúmenes internos." },
   { id: "D26", n: "Fases y gates", group: "Planificación", file: "diagramas/planificacion/D26.svg", state: "PROPUESTA", task: "F01-T02", doc: "../01-gestion/FASES-Y-TAREAS.md", source: "fuentes/planificacion.cjs", note: "Dependencias de alto nivel; no inventa fechas ni capacidad." },
 ]
 const legacy = [
@@ -32,10 +39,14 @@ const ux = [
   ["UX08", "Recuperación TO-BE", "Storefront", "F07-T02"],
   ["UX09", "Pedido confirmado", "Storefront", "F07-T01"],
   ["UX10", "Acceso y registro", "Storefront", "F07-T02"],
+  ["UX11", "Pedido invitado y recuperación", "Storefront", "F07-T02"],
+  ["UX12", "Identidad y verificación", "Storefront", "F07-T02"],
+  ["UX13", "Admin: accesos y welcome", "Medusa Admin", "F04-T01"],
+  ["UX14", "Alta de producto y familia", "Medusa Admin", "F06-T01"],
   ["UX06", "Producto y editorial", "Medusa Admin", "F03-T01"],
   ["UX07", "Visual Manager", "Medusa Admin", "F06-T02"],
 ].map(([id, n, group, task]) => {
-  const kind = id === "UX04" || id === "UX07" ? "Captura real" : id === "UX09" ? "Captura real + wireflow" : id === "UX08" ? "Wireflow TO-BE" : "Wireflow AS-IS"
+  const kind = id === "UX04" || id === "UX07" || id === "UX13" ? "Captura real" : (id === "UX09" || id === "UX11") ? "Captura real + wireflow" : id === "UX08" ? "Wireflow TO-BE" : "Wireflow AS-IS"
   return {
     id, n, group, task, kind,
     image: `mockups/${id}.png`,

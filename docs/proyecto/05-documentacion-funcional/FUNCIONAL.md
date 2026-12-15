@@ -1,5 +1,7 @@
 # Historias, casos de uso y reglas de negocio
 
+> **Actualización 2026-12-12:** reglas y flujos de [pedido invitado](ACCESO-PEDIDOS-INVITADOS.md), [identidad](CICLO-IDENTIDAD-CLIENTE.md), [correo](CORREOS-TRANSACCIONALES.md) y [producto/familia](MODELO-COMERCIAL-PRODUCTO.md).
+
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** consolidado para revisión
 **Alcance:** recorrido comprador y administración B2C.
 **Referencias:** [requerimientos](../02-requerimientos/REQUERIMIENTOS.md), [promociones y pedidos](../../79-PROMOCIONES-Y-OPERACION-PEDIDOS.md), [cuentas](../../69-CUENTAS-CLIENTE-B2C.md).

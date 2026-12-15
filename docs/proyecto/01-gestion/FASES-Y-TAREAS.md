@@ -1,10 +1,10 @@
 # Fases y tareas
 
-**Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** propuesto
+**Versión:** 1.1 · **Fecha:** 2026-12-12 · **Estado:** propuesto, conciliado con el corte `cf44962`
 **Alcance:** importación tentativa al gestor B2C.
 **Referencias:** [acta](GESTION.md), [cronograma](CRONOGRAMA.md), [evidencias](../10-evidencias/INDICE-EVIDENCIAS.md).
 **Limitaciones:** esquemas de intercambio provisionales; responsable provisional y fechas sin ratificación.
-**Historial:** 1.0 — primer plan exportable.
+**Historial:** 1.0 — primer plan exportable. · 1.1 — estados conciliados con [ACTUALIZACION-JOVYPROJECTS](ACTUALIZACION-JOVYPROJECTS.md); los identificadores `F01-T01`…`F12-T01` se conservan y el mapeo a las 11 fases reales del gestor está en su tabla de equivalencias.
 
 [JSON completo](plan-proyecto.json) · [Fases UTF-8](fases.csv) · [Tareas UTF-8](tareas.csv). El ID de fase se deriva de su campo Orden: 1 → F01. Todos los campos del gestor están en el CSV/JSON. Las fechas previas al corte son aproximadas; cierre estimado por definir. El responsable provisional de cada fase y propuesto para cada tarea es **Analista De Operaciones y Datos Jr**.
 
@@ -34,7 +34,7 @@
 | F05-T01 | Paridad visual corporativa | Implementada | 3–5 DP | F02-T01 | EV-003, EV-008, EV-009, EV-010 |
 | F06-T01 | Elegibilidad y catálogo | Validada en laboratorio | 2–4 DP | F02-T01 | EV-003, EV-004, EV-011 |
 | F06-T02 | Medios y presentación | Implementada | 2–4 DP | F06-T01 | EV-003, EV-015, EV-016 |
-| F07-T01 | Integridad de compra y bloqueo post-orden | Bloqueada | 3–7 DP | F06-T01, F04-T01 | EV-004, EV-005, EV-012, EV-017 |
+| F07-T01 | Integridad de compra y bloqueo post-orden | Parcialmente implementada | 3–7 DP | F06-T01, F04-T01 | EV-004, EV-005, EV-012, EV-017; causa 504 cerrada, regresión 14/14 sobre `cf44962` pendiente |
 | F07-T02 | Cuenta y posventa | Parcialmente implementada | 2–4 DP | F07-T01 | EV-005 |
 | F08-T01 | Pedido e inventario | Parcialmente implementada | 3–6 DP | F06-T01 | EV-003, EV-004 |
 | F09-T01 | Pagos sandbox conectados | Bloqueada | 3–6 DP | F07-T01 | EV-005 |

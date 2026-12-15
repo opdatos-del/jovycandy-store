@@ -1,5 +1,7 @@
 # Sistema de diseño, pantallas y evidencia visual
 
+> **Actualización 2026-12-12:** wireflows UX11–UX14 y capturas nuevas en [13-refinamiento-v3](../13-refinamiento-v3/README.md) y [evidencias](../10-evidencias/actual-2026-12-12/INVENTARIO.md).
+
 La [galería vigente V3.1](../13-refinamiento-v3/galeria.html#storefront) reúne 10 **wireflows V3.1** con pantallas independientes y anotaciones numeradas. UX04, UX07 y UX09 usan capturas reales; el resto son wireframes de estructura. La evidencia ejecutada manda.
 
 **Versión:** 1.2 · **Fecha:** 2026-12-04 · **Estado:** inventario y representaciones para revisión

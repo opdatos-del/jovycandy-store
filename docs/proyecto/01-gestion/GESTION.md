@@ -1,5 +1,7 @@
 # Acta de constitución y gobierno
 
+> **Actualización 2026-12-12:** el plan de 12 fases se mapea a las 11 fases reales de JovyProjects en [ACTUALIZACION-JOVYPROJECTS.md](ACTUALIZACION-JOVYPROJECTS.md); no se modificó el gestor.
+
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** propuesta de formalización
 **Alcance:** gestión de reconstrucción corporativa y comercio B2C.
 **Referencias:** [auditoría](../11-seguimiento/AUDITORIA.md), [plan](FASES-Y-TAREAS.md), [requerimientos](../02-requerimientos/REQUERIMIENTOS.md).

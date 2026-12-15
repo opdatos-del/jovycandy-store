@@ -81,9 +81,9 @@ const d16a = (() => {
 
 const d19 = (() => {
   const note = {
-    id: "D19", title: "Checkout 200 y consulta posterior 504", state: "FALLO OBSERVADO · dos laboratorios",
-    question: "¿Qué se observó realmente y qué falta para diagnosticar la consulta lenta?",
-    noteText: "Las dos corridas terminaron 11/14. El 504 ocurrió a los 12.5 s y 12.1 s. No se capturó pool, locks ni workflow; por tanto no se afirma deadlock ni causa interna. El periodo sin respuesta se dibuja como ausencia de información, no como un mensaje interno observado.",
+    id: "D19", title: "Checkout 200 y consulta posterior 504", state: "CERRADO LOCAL · causa en runner",
+    question: "¿Qué se observó y cuál fue la causa local del bloqueo?",
+    noteText: "Las dos corridas históricas terminaron 11/14; el 504 ocurrió a los 12.5 s y 12.1 s. La causa local fue el runner: pipes de stdout/stderr sin lector mientras el padre ejecutaba Playwright con spawnSync. Redirigir los logs a archivo permitió tres campañas 14/14. No fue un deadlock de PostgreSQL; la regresión sobre la nueva línea base sigue pendiente.",
   }
   const rows = [
     [270, 170, 480, "1 POST /api/checkout/complete", "front"],
@@ -94,19 +94,19 @@ const d19 = (() => {
   ]
   return canvas({
     ...{ id: note.id, title: note.title, state: note.state, question: note.question }, note: note.noteText, width: 1320, height: 1200,
-    legendItems: [["front", "Cliente / BFF"], ["back", "Store API"], ["bad", "504"], ["pending", "Zona no instrumentada"]],
+    legendItems: [["front", "Cliente / BFF"], ["back", "Store API"], ["bad", "504 histórico"], ["pending", "Causa en runner"]],
     body: `${lifeline({ x: 170, top: 185, bottom: 700, name: "Navegador", sub: "cuenta", tone: "front" })}
       ${lifeline({ x: 480, top: 185, bottom: 700, name: "Next BFF", sub: "/api/account/orders", tone: "front" })}
       ${lifeline({ x: 800, top: 185, bottom: 700, name: "Medusa Store API", sub: "GET /store/orders", tone: "back" })}
       ${lifeline({ x: 1110, top: 185, bottom: 700, name: "Zona interna", sub: "sin instrumentación", tone: "pending" })}
       ${rows.map(([y, a, b, label, tone]) => seqRow({ y, fromX: a, toX: b, label, tone })).join("")}
       ${seqRow({ y: 500, fromX: 800, toX: 1110, label: "6 consulta enviada", tone: "back" })}
-      <g data-note="sin-respuesta" data-box="1010,540,210,150"><rect x="1010" y="540" width="210" height="150" rx="8" fill="#f3f0e6" fill-opacity="0.8" stroke="#78510d" stroke-dasharray="6 4"/><text x="1025" y="565" class="noteTitle" fill="#78510d" data-owner="sin-respuesta">SIN RESPUESTA OBSERVADA</text><text x="1025" y="588" class="noteText" data-owner="sin-respuesta">12.1–12.5 s sin estado</text><text x="1025" y="607" class="noteText" data-owner="sin-respuesta">final ni mensaje interno.</text><text x="1025" y="626" class="noteText" data-owner="sin-respuesta">No se infiere bloqueo.</text></g>
+      <g data-note="sin-respuesta" data-box="1010,540,210,150"><rect x="1010" y="540" width="210" height="150" rx="8" fill="#f3f0e6" fill-opacity="0.8" stroke="#78510d" stroke-dasharray="6 4"/><text x="1025" y="565" class="noteTitle" fill="#78510d" data-owner="sin-respuesta">BLOQUEO DEL RUNNER</text><text x="1025" y="588" class="noteText" data-owner="sin-respuesta">12.1–12.5 s sin estado</text><text x="1025" y="607" class="noteText" data-owner="sin-respuesta">pipes de log sin lector.</text><text x="1025" y="626" class="noteText" data-owner="sin-respuesta">No fue deadlock SQL.</text></g>
       ${seqRow({ y: 700, fromX: 480, toX: 170, label: "7 504 · 12.5 s / 12.1 s", tone: "bad" })}
-      ${noteBox(60, 760, 390, 190, "HECHOS OBSERVADOS", ["Checkout HTTP 200 antes de la consulta.", "Dos clústeres: 11/14 en cada uno.", "BFF: 504 a 12.5 s y 12.1 s.", "Store API: sin estado final capturado."], "bad", "facts")}
-      ${noteBox(470, 760, 390, 190, "INFORMACIÓN FALTANTE", ["Estado de pool, locks y transacciones.", "Estado del workflow y de la conexión.", "Correlación request-id BFF ↔ Medusa.", "Tiempo de la consulta SQL, si existió."], "pending", "missing")}
-      ${noteBox(880, 760, 380, 190, "HIPÓTESIS Y CIERRE", ["Pool, transacción, workflow o socket: no confirmado.", "No usar 'deadlock' como diagnóstico.", "Cerrar con traza concurrente y dos corridas 14/14."], "neutral", "closure")}
-      ${noteBox(60, 980, 1200, 70, "Alcance de esta campaña", ["No se corrige el defecto funcional. D19 documenta el fallo y el criterio de cierre; D17 separa checkout exitoso de la lectura posterior."], "neutral", "scope")}`,
+      ${noteBox(60, 760, 390, 190, "HECHOS OBSERVADOS", ["Checkout HTTP 200 antes de la consulta.", "Dos clústeres: 11/14 en cada uno.", "BFF: 504 a 12.5 s y 12.1 s.", "Endpoint variable al acumular logs."], "bad", "facts")}
+      ${noteBox(470, 760, 390, 190, "CAUSA LOCAL", ["Pipes stdout/stderr sin lector.", "Padre bloqueado por spawnSync.", "Buffer lleno: el hijo deja de escribir.", "No hubo deadlock SQL demostrado."], "pending", "cause")}
+      ${noteBox(880, 760, 380, 190, "CIERRE Y LÍMITE", ["Logs directos a archivo.", "Tres campañas 14/14 y limpieza.", "Regresión nueva línea base pendiente.", "No generalizar a servidores remotos."], "ok", "closure")}
+      ${noteBox(60, 980, 1200, 70, "Alcance de esta campaña", ["D19 conserva el incidente histórico. D40 explica la causa local; la regresión funcional sobre la línea base vigente se comprueba por separado."], "neutral", "scope")}`,
   })
 })()
 

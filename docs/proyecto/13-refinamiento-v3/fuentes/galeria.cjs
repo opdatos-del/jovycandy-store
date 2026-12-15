@@ -40,17 +40,17 @@ const sections = groups.map((group) => {
 const blockers = `<section class="chapter" id="bloqueos"><div class="section-head"><p class="eyebrow">Límites de la colección</p><h2>Bloqueos y material no promovido</h2><p>Estos recursos se conservan para trazabilidad, no como evidencia de una capacidad aprobada.</p></div><div class="notes">
 <p><b>D23 logística y D24 fiscal:</b> dependen de proveedor y contrato; permanecen como propuesta histórica.</p>
 <p><b>D30 y D31:</b> D30 es redundante con D19; D31 queda sustituido por D32/D33 y la distinción de entornos.</p>
-<p><b>Admin sin captura actual:</b> inventario, hero, eventos, galería, contactos, roles y preparación de pedidos.</p>
+<p><b>Admin observado:</b> login, accesos, welcome y productos. Inventario, hero, eventos, galería, contactos y preparación de pedidos siguen sin captura actual.</p>
 <p><b>Visual Manager pendiente:</b> swap/zoom/none en storefront, herencia persistida, fallback por overlay y movimiento reducido medido.</p>
-<p><b>Release:</b> 11/14 en dos laboratorios; 504 post-orden sin causa demostrada. El dictamen sigue siendo NO-GO.</p>
+<p><b>Release:</b> el 504 del runner local tiene causa y cierre documentados; la regresión 14/14 sobre la línea base actual sigue pendiente. El dictamen sigue siendo NO-GO.</p>
 </div></section>`
 const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JovyCandy 3.0 · Galería vigente V3</title><link rel="stylesheet" href="galeria.css"></head><body>
-<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3.1</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3.1. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones">${groups.map(g => `<a href="#${g.toLowerCase().replaceAll(" ", "-")}">${esc(g)}</a>`).join("")}<a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
-<main class="wrap">${sections}${blockers}<footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base visual 24a3565 · V3.1 · commit documental e9573e5</span></footer></main>
+<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3.1</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3.1.1. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones">${groups.map(g => `<a href="#${g.toLowerCase().replaceAll(" ", "-")}">${esc(g)}</a>`).join("")}<a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
+<main class="wrap">${sections}${blockers}<footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base funcional cf44962 · V3.1.1 · incremento 2026-12-12</span></footer></main>
 </body></html>`
 fs.writeFileSync(path.join(root, "galeria.html"), html, "utf8")
 const manifest = {
-  version: "3.1", fecha: "2026-12-04", baseVisual: "24a35656478993bb759001cf196ddfa5c93f4d83", commitDocumental: "e9573e58965377ae5d262fdba3c693c245a21145",
+  version: "3.1.1", fecha: "2026-12-12", baseVisual: "cf44962b84034e2af37fe9022e683d339c688d39", commitDocumental: "cf44962b84034e2af37fe9022e683d339c688d39",
   seleccion: "vigente", diagramas: all.map(d => ({ ...d, sha256: hash(d.file) })), ux: ux.map(u => ({ ...u, sha256: hash(u.image) })), evidencias: evidence.map(e => ({ ...e, sha256: hash(e.file) })),
   bloqueos: ["D23", "D24", "D30", "D31", "admin-inventario", "admin-hero", "admin-eventos", "admin-galeria", "admin-contactos", "admin-roles", "admin-pedidos", "visual-manager-storefront", "staging-remoto"]
 }

@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JovyCandy 3.0 · Galería vigente V3</title><link rel="stylesheet" href="galeria.css"></head><body>
-<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3.1</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3.1. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones"><a href="#arquitectura">Arquitectura</a><a href="#procesos">Procesos</a><a href="#datos">Datos</a><a href="#seguridad">Seguridad</a><a href="#infraestructura">Infraestructura</a><a href="#planificación">Planificación</a><a href="#storefront">Storefront</a><a href="#medusa-admin">Medusa Admin</a><a href="#evidencias">Evidencias</a><a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
+<header class="mast"><div class="wrap"><div><p class="eyebrow">Expediente B2C · Colección vigente V3.1</p><h1>JovyCandy 3.0<br>lectura visual verificable</h1><p class="lead">Arquitectura, procesos, datos, infraestructura y evidencia real. Una sola entrada: V3.1.1. Las colecciones V1 y V2 quedan como historial, no como selección recomendada.</p><nav class="jump" aria-label="Secciones"><a href="#arquitectura">Arquitectura</a><a href="#procesos">Procesos</a><a href="#datos">Datos</a><a href="#seguridad">Seguridad</a><a href="#infraestructura">Infraestructura</a><a href="#planificación">Planificación</a><a href="#storefront">Storefront</a><a href="#medusa-admin">Medusa Admin</a><a href="#evidencias">Evidencias</a><a href="#bloqueos">Bloqueos</a></nav></div><img src="../../../apps/storefront/public/assets/brand/logo/jovy-logo-240.webp" alt="Jovy" width="150" height="75"></div></header>
 <main class="wrap"><section class="chapter" id="arquitectura"><div class="section-head"><p class="eyebrow">Colección vigente / Arquitectura</p><h2>Arquitectura</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D02">
   <header><span class="id">D02</span><span class="badge ok">AS-IS · C4</span><h3>Contenedores</h3><p>Store y Admin son interfaces del mismo proceso Medusa; PostgreSQL compartido.</p></header>
   <a class="preview" href="diagramas/arquitectura/D02.svg" aria-label="Abrir D02 a tamaño completo"><img src="diagramas/arquitectura/D02.svg" alt="D02 · Contenedores" loading="lazy"></a>
@@ -30,13 +30,25 @@
   <a class="preview" href="diagramas/procesos/D17.svg" aria-label="Abrir D17 a tamaño completo"><img src="diagramas/procesos/D17.svg" alt="D17 · Compra B2C" loading="lazy"></a>
   <footer><span>F07-T01</span><a href="diagramas/procesos/D17.svg">SVG / ampliar</a><a href="fuentes/procesos-compras.cjs">Fuente</a><a href="../05-documentacion-funcional/FUNCIONAL.md">Documento</a></footer>
 </article><article class="card diagram" id="D19">
-  <header><span class="id">D19</span><span class="badge warn">FALLO OBSERVADO</span><h3>Incidencia 504 post-orden</h3><p>Secuencia observada y panel de hechos/faltantes/cierre; sin causa demostrada.</p></header>
+  <header><span class="id">D19</span><span class="badge ok">CERRADO LOCAL · causa runner</span><h3>Incidencia 504 post-orden</h3><p>Incidente histórico; causa local del runner cerrada y regresión actual pendiente.</p></header>
   <a class="preview" href="diagramas/procesos/D19.svg" aria-label="Abrir D19 a tamaño completo"><img src="diagramas/procesos/D19.svg" alt="D19 · Incidencia 504 post-orden" loading="lazy"></a>
-  <footer><span>F11-T01</span><a href="diagramas/procesos/D19.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../08-pruebas-calidad/RESULTADOS.md">Documento</a></footer>
+  <footer><span>F11-T01</span><a href="diagramas/procesos/D19.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../08-pruebas-calidad/ANALISIS-CAUSA-RAIZ-504.md">Documento</a></footer>
 </article><article class="card diagram" id="D22">
   <header><span class="id">D22</span><span class="badge warn">TO-BE / histórico</span><h3>Stripe sandbox</h3><p>Autorización, rechazo, 3DS, incierto, duplicado y conciliación.</p></header>
   <a class="preview" href="diagramas/procesos/D22.svg" aria-label="Abrir D22 a tamaño completo"><img src="diagramas/procesos/D22.svg" alt="D22 · Stripe sandbox" loading="lazy"></a>
   <footer><span>F09-T01</span><a href="diagramas/procesos/D22.svg">SVG / ampliar</a><a href="fuentes/procesos.cjs">Fuente</a><a href="../../97-MATRIZ-STRIPE-CHECKOUT-CUENTA.md">Documento</a></footer>
+</article><article class="card diagram" id="D34">
+  <header><span class="id">D34</span><span class="badge ok">AS-IS · seguridad</span><h3>Pedido invitado</h3><p>Enlace firmado, recuperación genérica y proyección pública sin PII.</p></header>
+  <a class="preview" href="diagramas/procesos/D34.svg" aria-label="Abrir D34 a tamaño completo"><img src="diagramas/procesos/D34.svg" alt="D34 · Pedido invitado" loading="lazy"></a>
+  <footer><span>F07-T02</span><a href="diagramas/procesos/D34.svg">SVG / ampliar</a><a href="fuentes/incremento-2026-12.cjs">Fuente</a><a href="../05-documentacion-funcional/ACCESO-PEDIDOS-INVITADOS.md">Documento</a></footer>
+</article><article class="card diagram" id="D35">
+  <header><span class="id">D35</span><span class="badge ok">AS-IS · operación</span><h3>Correo transaccional</h3><p>SMTP, Resend, plantillas, marca previa y límite de reintento.</p></header>
+  <a class="preview" href="diagramas/procesos/D35.svg" aria-label="Abrir D35 a tamaño completo"><img src="diagramas/procesos/D35.svg" alt="D35 · Correo transaccional" loading="lazy"></a>
+  <footer><span>F07-T02</span><a href="diagramas/procesos/D35.svg">SVG / ampliar</a><a href="fuentes/incremento-2026-12.cjs">Fuente</a><a href="../05-documentacion-funcional/CORREOS-TRANSACCIONALES.md">Documento</a></footer>
+</article><article class="card diagram" id="D40">
+  <header><span class="id">D40</span><span class="badge ok">CERRADO LOCAL · comparativa</span><h3>Causa raíz 504</h3><p>Pipes sin lector frente a descriptor de archivo; sin deadlock SQL.</p></header>
+  <a class="preview" href="diagramas/procesos/D40.svg" aria-label="Abrir D40 a tamaño completo"><img src="diagramas/procesos/D40.svg" alt="D40 · Causa raíz 504" loading="lazy"></a>
+  <footer><span>F11-T01</span><a href="diagramas/procesos/D40.svg">SVG / ampliar</a><a href="fuentes/incremento-2026-12.cjs">Fuente</a><a href="../08-pruebas-calidad/ANALISIS-CAUSA-RAIZ-504.md">Documento</a></footer>
 </article><article class="card diagram" id="D14">
   <header><span class="id">D14 · V3.1</span><span class="badge ok">Reconstruido V3.1 · secuencia alt</span><h3>Publicación CMS</h3><p>Ramas alternativas de publicación autorizada y rechazo.</p></header>
   <a class="preview" href="diagramas/procesos/D14.svg" aria-label="Abrir D14 a tamaño completo"><img src="diagramas/procesos/D14.svg" alt="D14 · Publicación CMS" loading="lazy"></a>
@@ -50,6 +62,10 @@
   <header><span class="id">D29</span><span class="badge ok">AS-IS · dominios</span><h3>Editorial y catálogo</h3><p>Familia, ficha editorial, producto nativo y File Module.</p></header>
   <a class="preview" href="diagramas/datos/D29.svg" aria-label="Abrir D29 a tamaño completo"><img src="diagramas/datos/D29.svg" alt="D29 · Editorial y catálogo" loading="lazy"></a>
   <footer><span>F03-T01</span><a href="diagramas/datos/D29.svg">SVG / ampliar</a><a href="fuentes/datos.cjs">Fuente</a><a href="../03-arquitectura/ARQUITECTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D38">
+  <header><span class="id">D38</span><span class="badge ok">AS-IS · ciclo</span><h3>Producto y familia</h3><p>Product Module, Module Link, familia y gate editorial.</p></header>
+  <a class="preview" href="diagramas/datos/D38.svg" aria-label="Abrir D38 a tamaño completo"><img src="diagramas/datos/D38.svg" alt="D38 · Producto y familia" loading="lazy"></a>
+  <footer><span>F06-T01</span><a href="diagramas/datos/D38.svg">SVG / ampliar</a><a href="fuentes/incremento-2026-12.cjs">Fuente</a><a href="../05-documentacion-funcional/MODELO-COMERCIAL-PRODUCTO.md">Documento</a></footer>
 </article><article class="card diagram" id="D28">
   <header><span class="id">D28 · V3.1</span><span class="badge ok">Reconstruido V3.1 · matriz</span><h3>Propiedad de datos</h3><p>Módulos Jovy y autoridades de datos.</p></header>
   <a class="preview" href="diagramas/datos/D28.svg" aria-label="Abrir D28 a tamaño completo"><img src="diagramas/datos/D28.svg" alt="D28 · Propiedad de datos" loading="lazy"></a>
@@ -63,6 +79,14 @@
   <header><span class="id">D12</span><span class="badge ok">AS-IS · zonas</span><h3>Fronteras de confianza</h3><p>Internet, BFF, Medusa y datos; controles que deben revalidarse en proxy.</p></header>
   <a class="preview" href="diagramas/seguridad/D12.svg" aria-label="Abrir D12 a tamaño completo"><img src="diagramas/seguridad/D12.svg" alt="D12 · Fronteras de confianza" loading="lazy"></a>
   <footer><span>F04-T02</span><a href="diagramas/seguridad/D12.svg">SVG / ampliar</a><a href="fuentes/seguridad-v3.cjs">Fuente</a><a href="../06-seguridad/SEGURIDAD.md">Documento</a></footer>
+</article><article class="card diagram" id="D36">
+  <header><span class="id">D36</span><span class="badge ok">AS-IS · estados</span><h3>Identidad del cliente</h3><p>Registro, verificación pendiente, sesión, reset y backfill.</p></header>
+  <a class="preview" href="diagramas/seguridad/D36.svg" aria-label="Abrir D36 a tamaño completo"><img src="diagramas/seguridad/D36.svg" alt="D36 · Identidad del cliente" loading="lazy"></a>
+  <footer><span>F07-T02</span><a href="diagramas/seguridad/D36.svg">SVG / ampliar</a><a href="fuentes/incremento-2026-12.cjs">Fuente</a><a href="../05-documentacion-funcional/CICLO-IDENTIDAD-CLIENTE.md">Documento</a></footer>
+</article><article class="card diagram" id="D37">
+  <header><span class="id">D37</span><span class="badge ok">AS-IS · autorización</span><h3>Permisos efectivos</h3><p>Snapshot, ruta y permiso; el sidebar no es la frontera.</p></header>
+  <a class="preview" href="diagramas/seguridad/D37.svg" aria-label="Abrir D37 a tamaño completo"><img src="diagramas/seguridad/D37.svg" alt="D37 · Permisos efectivos" loading="lazy"></a>
+  <footer><span>F04-T01</span><a href="diagramas/seguridad/D37.svg">SVG / ampliar</a><a href="fuentes/incremento-2026-12.cjs">Fuente</a><a href="../06-seguridad/GESTION-ACCESOS-ADMIN.md">Documento</a></footer>
 </article></div></section>
 <section class="chapter" id="infraestructura"><div class="section-head"><p class="eyebrow">Colección vigente / Infraestructura</p><h2>Infraestructura</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D10">
   <header><span class="id">D10</span><span class="badge warn">AS-IS / TO-BE · matriz</span><h3>Ambientes y evidencia</h3><p>Dev, LAB, Docker local, CI, staging y producción con distinto nivel de prueba.</p></header>
@@ -80,6 +104,10 @@
   <header><span class="id">D33</span><span class="badge warn">TO-BE · no desplegado</span><h3>Staging preparado</h3><p>Caddy, rutas /api/medusa, TLS interno, Redis y GHCR; sin deploy remoto.</p></header>
   <a class="preview" href="diagramas/infraestructura/D33.svg" aria-label="Abrir D33 a tamaño completo"><img src="diagramas/infraestructura/D33.svg" alt="D33 · Staging preparado" loading="lazy"></a>
   <footer><span>F10-T01</span><a href="diagramas/infraestructura/D33.svg">SVG / ampliar</a><a href="fuentes/infraestructura-local.cjs">Fuente</a><a href="../07-infraestructura-devops/INFRAESTRUCTURA.md">Documento</a></footer>
+</article><article class="card diagram" id="D39">
+  <header><span class="id">D39</span><span class="badge ok">VALIDADO DEMO · topología</span><h3>Demo LAN</h3><p>Solo gateway publicado; servicios y volúmenes internos.</p></header>
+  <a class="preview" href="diagramas/infraestructura/D39.svg" aria-label="Abrir D39 a tamaño completo"><img src="diagramas/infraestructura/D39.svg" alt="D39 · Demo LAN" loading="lazy"></a>
+  <footer><span>F10-T01</span><a href="diagramas/infraestructura/D39.svg">SVG / ampliar</a><a href="fuentes/incremento-2026-12.cjs">Fuente</a><a href="../07-infraestructura-devops/OPERACION-DOCKER-WSL-LAN.md">Documento</a></footer>
 </article></div></section>
 <section class="chapter" id="planificación"><div class="section-head"><p class="eyebrow">Colección vigente / Planificación</p><h2>Planificación</h2><p>Fuentes editables y SVG revisados; cada tarjeta indica su documento y límite.</p></div><div class="grid"><article class="card diagram" id="D26">
   <header><span class="id">D26</span><span class="badge warn">PROPUESTA</span><h3>Fases y gates</h3><p>Dependencias de alto nivel; no inventa fechas ni capacidad.</p></header>
@@ -122,8 +150,24 @@
   <header><span class="id">UX10 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Acceso y registro</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
   <a class="preview" href="mockups/UX10.html" aria-label="Abrir lámina UX10"><img src="mockups/UX10.png" alt="UX10 · Acceso y registro" loading="lazy"></a>
   <footer><span>Storefront · F07-T02</span><a href="mockups/UX10.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX11">
+  <header><span class="id">UX11 · V3.1</span><span class="badge ok">Captura real + wireflow</span><h3>Pedido invitado y recuperación</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX11.html" aria-label="Abrir lámina UX11"><img src="mockups/UX11.png" alt="UX11 · Pedido invitado y recuperación" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="mockups/UX11.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX12">
+  <header><span class="id">UX12 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Identidad y verificación</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX12.html" aria-label="Abrir lámina UX12"><img src="mockups/UX12.png" alt="UX12 · Identidad y verificación" loading="lazy"></a>
+  <footer><span>Storefront · F07-T02</span><a href="mockups/UX12.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
 </article></div></section>
-<section class="chapter" id="medusa-admin"><div class="section-head"><p class="eyebrow">Colección vigente / Medusa Admin</p><h2>Medusa Admin</h2><p>Wireflows V3.1 con pantallas independientes; las capturas reales mandan.</p></div><div class="grid"><article class="card ux" id="UX06">
+<section class="chapter" id="medusa-admin"><div class="section-head"><p class="eyebrow">Colección vigente / Medusa Admin</p><h2>Medusa Admin</h2><p>Wireflows V3.1 con pantallas independientes; las capturas reales mandan.</p></div><div class="grid"><article class="card ux" id="UX13">
+  <header><span class="id">UX13 · V3.1</span><span class="badge ok">Captura real</span><h3>Admin: accesos y welcome</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX13.html" aria-label="Abrir lámina UX13"><img src="mockups/UX13.png" alt="UX13 · Admin: accesos y welcome" loading="lazy"></a>
+  <footer><span>Medusa Admin · F04-T01</span><a href="mockups/UX13.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX14">
+  <header><span class="id">UX14 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Alta de producto y familia</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
+  <a class="preview" href="mockups/UX14.html" aria-label="Abrir lámina UX14"><img src="mockups/UX14.png" alt="UX14 · Alta de producto y familia" loading="lazy"></a>
+  <footer><span>Medusa Admin · F06-T01</span><a href="mockups/UX14.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
+</article><article class="card ux" id="UX06">
   <header><span class="id">UX06 · V3.1</span><span class="badge ok">Wireflow AS-IS</span><h3>Producto y editorial</h3><p>Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.</p></header>
   <a class="preview" href="mockups/UX06.html" aria-label="Abrir lámina UX06"><img src="mockups/UX06.png" alt="UX06 · Producto y editorial" loading="lazy"></a>
   <footer><span>Medusa Admin · F03-T01</span><a href="mockups/UX06.html">Lámina / wireflow</a><a href="../04-diseno-ux-ui/UX-UI.md">Documento</a></footer>
@@ -179,8 +223,8 @@
 </article></div></section><section class="chapter" id="bloqueos"><div class="section-head"><p class="eyebrow">Límites de la colección</p><h2>Bloqueos y material no promovido</h2><p>Estos recursos se conservan para trazabilidad, no como evidencia de una capacidad aprobada.</p></div><div class="notes">
 <p><b>D23 logística y D24 fiscal:</b> dependen de proveedor y contrato; permanecen como propuesta histórica.</p>
 <p><b>D30 y D31:</b> D30 es redundante con D19; D31 queda sustituido por D32/D33 y la distinción de entornos.</p>
-<p><b>Admin sin captura actual:</b> inventario, hero, eventos, galería, contactos, roles y preparación de pedidos.</p>
+<p><b>Admin observado:</b> login, accesos, welcome y productos. Inventario, hero, eventos, galería, contactos y preparación de pedidos siguen sin captura actual.</p>
 <p><b>Visual Manager pendiente:</b> swap/zoom/none en storefront, herencia persistida, fallback por overlay y movimiento reducido medido.</p>
-<p><b>Release:</b> 11/14 en dos laboratorios; 504 post-orden sin causa demostrada. El dictamen sigue siendo NO-GO.</p>
-</div></section><footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base visual 24a3565 · V3.1 · commit documental e9573e5</span></footer></main>
+<p><b>Release:</b> el 504 del runner local tiene causa y cierre documentados; la regresión 14/14 sobre la línea base actual sigue pendiente. El dictamen sigue siendo NO-GO.</p>
+</div></section><footer class="foot"><a href="../README.md">Volver al expediente</a><a href="AUDITORIA-V3.md">Auditoría V3</a><a href="REVISION-SEMANTICA.md">Revisión semántica</a><a href="RESULTADOS-VALIDACION.md">Validación</a><span>Base funcional cf44962 · V3.1.1 · incremento 2026-12-12</span></footer></main>
 </body></html>

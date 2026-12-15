@@ -6,6 +6,26 @@
 **Limitaciones:** suites sin cobertura instrumental no acreditan porcentaje de cobertura; local no equivale a staging.
 **Historial:** 1.0 — plan, ejecución y gates.
 
+## Corte 2026-12-12 — Sprint 2
+
+**Línea base:** `cf44962`. **CI remoto:** run [`49007711632`](https://github.com/opdatos-del/jovycandy-store/actions/runs/49007711632), **5/5 jobs exitosos**.
+
+| Comprobación | Resultado |
+|---|---|
+| Unitarias backend | 70 suites / 596 pruebas |
+| Scripts storefront | 18/18 |
+| Integración de módulos | 50 pruebas |
+| Integración HTTP | 15 suites / 125 aprobadas / 3 omitidas / 128 |
+| Build backend y storefront | Correctos |
+| `pnpm audit --prod --audit-level high` | Exit 0; 5 moderadas restantes |
+| Typecheck backend/storefront | Correctos |
+
+Las 3 pruebas HTTP omitidas son el bloque `Campaña de laboratorio` de `commerce-operations.spec.ts`, omitido cuando `JOVY_CI_POSTGRES_SERVICE=1`: el servicio CI usa el puerto protegido 5432 y no es un clúster efímero verificable. El flujo se cubre en unitarias y E2E aislado; no se contabiliza como aprobado.
+
+El suite HTTP local no se ejecutó en Windows porque el launcher rechaza la ruta de servicios `win32`; CI es la ejecución autoritativa. Los resultados de diciembre 3 se conservan como históricos y no se suman a este corte. El workflow responsive es opcional por configuración y no se trata como gate obligatorio.
+
+Referencias: [resultados](RESULTADOS.md), [504](ANALISIS-CAUSA-RAIZ-504.md), [matriz AppSec](../06-seguridad/MATRIZ-REMEDIACION-APPSEC.md).
+
 ## Estrategia e inventario
 
 | Capa | Suites / comando efectivo | Condición |

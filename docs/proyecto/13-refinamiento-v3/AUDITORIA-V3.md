@@ -1,8 +1,8 @@
 # Auditoría V3 y registro de correcciones
 
-**Versión 3.1 · 4 de diciembre de 2026 · Estado:** auditoría ejecutada; release NO-GO
-**Base visual:** `24a3565` · **Commit documental:** `e9573e5`
-**Alcance:** 21 diagramas V3.1, 10 wireflows UX y 11 capturas reales.
+**Versión 3.1.1 · 12 de diciembre de 2026 · Estado:** auditoría ejecutada; release NO-GO
+**Base funcional:** `cf44962b84034e2af37fe9022e683d339c688d39` · **Incremento:** 2026-12-12
+**Alcance:** 28 diagramas V3.1, 14 wireflows UX y 11 capturas reales.
 **Referencias:** [revisión semántica](REVISION-SEMANTICA.md), [validación](RESULTADOS-VALIDACION.md), [galería](galeria.html).
 **Limitaciones:** no se ejecutaron nuevas campañas funcionales ni staging.
 **Historial:** v3.0 — corrección dirigida; v3.1 — revisión externa, verificador estricto y reconstrucción de D14/D25/D27/D28.
@@ -38,7 +38,7 @@
 ## Evidencia y UX
 
 - Las capturas **EV-014 a EV-017** se conservan: son la evidencia real y no se recrearon.
-- Las 10 láminas V2 se revisaron. No se vuelven a presentar como “alta fidelidad”: son **wireframes/referencias estructurales**. La evidencia ejecutada prioriza capturas reales.
+- Las 14 láminas V2 se revisaron. No se vuelven a presentar como “alta fidelidad”: son **wireframes/referencias estructurales**. La evidencia ejecutada prioriza capturas reales.
 - Pantallas Admin sin observación actual (inventario, hero, eventos, galería, contactos, roles, pedidos) siguen bloqueadas.
 - El Visual Manager pendiente de prueba completa: swap/zoom/none en storefront, herencia familiar persistida, fallback por overlay y movimiento reducido medido.
 - El fallback de carga no cambia `data-visual`; sólo retira la capa fallida. El fallback de resolución sí cambia a zoom cuando falta URL obligatoria.
@@ -50,7 +50,7 @@ Se eliminaron textos fuera del lienzo, solapamientos de título/etiqueta, conect
 
 ## Revisi?n externa V3.1
 
-La revisi?n externa rechaz? la aprobaci?n global anterior. Los defectos se?alados se corrigieron uno por uno y se volvieron a abrir los 21 SVG y las 10 l?minas:
+La revisi?n externa rechaz? la aprobaci?n global anterior. Los defectos se?alados se corrigieron uno por uno y se volvieron a abrir los 28 SVG y las 10 l?minas:
 
 - D02: superposici?n Admin/nota, File API sin destino, SQL y almacenamiento mezclados.
 - D03: avisos de cliente encadenados a revalidaci?n CMS.
@@ -66,4 +66,8 @@ La revisi?n externa rechaz? la aprobaci?n global anterior. Los defectos se?alado
 - D32/D33: one-shot flotantes, superadmin en la cadena obligatoria, vol?menes y l?mites de red mal conectados.
 - UX01?UX10: estados mezclados y encabezados V2; se sustituyeron por wireflows con pantallas separadas.
 
-El verificador dej? de registrar advertencias para un reporte favorable: ahora trata cruces, anclajes, solapamientos, IDs duplicados y hashes inv?lidos como fallos. El resultado vigente es **0 fallos** en 25 recursos; la evidencia y los bloqueos siguen siendo los mismos.
+El verificador dej? de registrar advertencias para un reporte favorable: ahora trata cruces, anclajes, solapamientos, IDs duplicados y hashes inv?lidos como fallos. El resultado vigente es **0 fallos** en 32 recursos; la evidencia y los bloqueos siguen siendo los mismos.
+
+## Incremento 2026-12-12
+
+Se añadieron D34 pedido invitado, D35 correo, D36 identidad, D37 permisos, D38 producto/familia, D39 demo LAN y D40 causa 504. Los siete pasaron el verificador estricto con 32 recursos y 0 fallos. La colección sigue siendo V3.1.1; no se creó una carpeta V4.

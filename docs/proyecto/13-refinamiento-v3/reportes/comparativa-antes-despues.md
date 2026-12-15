@@ -2,7 +2,7 @@
 
 **Fecha:** 4 de diciembre de 2026
 **Base de comparación:** publicación `e9573e5` y recursos V3.0 auditados.
-**Alcance:** 21 diagramas, 10 láminas UX y verificador.
+**Alcance:** 28 diagramas, 14 láminas UX y verificador.
 **Limitaciones:** la comparación es documental; no se ejecutaron campañas funcionales nuevas.
 
 ## Diagramas
@@ -55,4 +55,4 @@
 
 ## Evidencia
 
-Las capturas EV-014 a EV-017 no se recrearon. Los bloqueos funcionales y comerciales no cambiaron: 504 post-orden, 11/14, staging no desplegado, Stripe actual no revalidado, Gitleaks y visibilidad pública abiertos.
+Las capturas EV-014 a EV-017 no se recrearon. Los bloqueos funcionales y comerciales no cambiaron: 504 del runner local cerrado, campaña histórica 11/14, staging no desplegado, Stripe actual no revalidado, Gitleaks y visibilidad pública abiertos.

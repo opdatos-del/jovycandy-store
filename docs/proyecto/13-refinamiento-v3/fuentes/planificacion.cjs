@@ -16,7 +16,7 @@ const d26 = (() => {
       ${put({ id: "infra", x: 900, y: 220, w: 220, h: 90, title: "F10 · Infraestructura", lines: ["Staging, restore y", "rollback por ensayar"], tone: "pending", tag: "Gate" })}
       ${put({ id: "qa", x: 340, y: 420, w: 220, h: 90, title: "F11 · Calidad", lines: ["14/14 dos veces,", "UX y accesibilidad"], tone: "pending", tag: "Gate" })}
       ${put({ id: "release", x: 900, y: 420, w: 220, h: 90, title: "F12 · Salida", lines: ["Go/no-go, ventana", "y estabilización"], tone: "ok", tag: "Cierre" })}
-      ${noteBox(60, 420, 220, 110, "Bloqueo vigente", ["El 504 post-orden y la aceptación de cuenta siguen abiertos."], "bad", "note-blocked")}
+      ${noteBox(60, 420, 220, 110, "Bloqueo vigente", ["504 local cerrado.", "Regresión 14/14 actual y", "aceptación de cuenta", "siguen abiertas."], "bad", "note-blocked")}
       ${link("base", "platform", { label: "base", labelAt: [310, 205], tone: "neutral" })}
       ${link("platform", "commerce", { label: "habilita", labelAt: [590, 205], tone: "neutral" })}
       ${link("platform", "qa", { from: "bottom", to: "top", label: "regresión", labelAt: [450, 365], tone: "pending" })}

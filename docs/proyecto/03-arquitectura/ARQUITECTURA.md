@@ -1,5 +1,7 @@
 # Arquitectura verificada y objetivo
 
+> **Actualización 2026-12-12:** el incremento agrega D34–D40 (pedido invitado, correo, identidad, permisos, producto/familia, demo LAN y causa 504) en la [galería V3.1](../13-refinamiento-v3/galeria.html).
+
 La [galería vigente V3](../13-refinamiento-v3/galeria.html#arquitectura) corrige contenedores, componentes, datos y ambientes. El [inventario original](DIAGRAMAS.md) y la [colección V2](../12-revision-visual/galeria.html) se conservan para trazabilidad.
 
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** AS-IS verificado en código; TO-BE propuesto

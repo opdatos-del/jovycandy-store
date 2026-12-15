@@ -1,5 +1,7 @@
 # Seguridad, exposición y matriz de riesgos
 
+> **Actualización 2026-12-12:** matriz consolidada en [MATRIZ-REMEDIACION-APPSEC.md](MATRIZ-REMEDIACION-APPSEC.md) y autorización Admin en [GESTION-ACCESOS-ADMIN.md](GESTION-ACCESOS-ADMIN.md).
+
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** revisión defensiva; gates abiertos
 **Alcance:** fronteras web, API, datos, GitHub y supply chain.
 **Referencias:** [modelo de amenazas histórico](../../41-MODELO-AMENAZAS-ADMIN-MEDUSA.md), [matriz histórica](../../43-MATRIZ-PRUEBAS-SEGURIDAD.md), [infraestructura](../07-infraestructura-devops/INFRAESTRUCTURA.md).

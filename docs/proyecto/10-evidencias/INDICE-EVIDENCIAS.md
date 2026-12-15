@@ -4,7 +4,9 @@
 
 **Refinamiento V3, 2026-12-04:** [validación geométrica y perceptiva](../13-refinamiento-v3/RESULTADOS-VALIDACION.md) · [galería vigente](../13-refinamiento-v3/galeria.html) · [manifest V3](../13-refinamiento-v3/manifest-v3.json). No añade una captura funcional nueva; corrige semántica y presentación.
 
-**Versión:** 1.1 · **Fecha:** 2026-12-03 · **Estado:** registro de auditoría
+**Evidencias 2026-12-12:** [EV-018 storefront](actual-2026-12-12/home-1440.png) · [EV-019 pedido invitado](actual-2026-12-12/pedido-invitado-1440.png) · [EV-020 Admin](actual-2026-12-12/admin-accesos-1440.png) · [EV-021 correos](actual-2026-12-12/correo-verificacion.png) · [inventario con SHA-256](actual-2026-12-12/INVENTARIO.md).
+
+**Versión:** 1.2 · **Fecha:** 2026-12-12 · **Estado:** registro de auditoría
 **Alcance:** corte de repositorio, CI, QA, arquitectura y visuales.
 **Referencias:** [manifest](manifest.json), [resultados QA](../08-pruebas-calidad/RESULTADOS.md).
 **Limitaciones:** rutas temporales no son archivo institucional; validar y transferir a un almacenamiento autorizado antes de eliminar recursos de auditoría.
@@ -29,5 +31,9 @@
 | EV-015 | Configuración y persistencia del Visual Manager | Captura real | [Ficha V2](../12-revision-visual/fichas/EV-015.html) |
 | EV-016 | Jovy Rings: reposo, hover y móvil | Captura real comparativa | [Ficha V2](../12-revision-visual/fichas/EV-016.html) |
 | EV-017 | Checkout invitado con pedido LAB | Captura real secuencial | [Ficha V2](../12-revision-visual/fichas/EV-017.html) |
+| EV-018 | Storefront actual: home, catálogo, ficha y carrito | Captura real | [Inventario 2026-12-12](actual-2026-12-12/INVENTARIO.md) |
+| EV-019 | Pedido invitado y recuperación | Captura real | [Inventario 2026-12-12](actual-2026-12-12/INVENTARIO.md) |
+| EV-020 | Admin: login, accesos, welcome y productos | Captura real | [Inventario 2026-12-12](actual-2026-12-12/INVENTARIO.md) |
+| EV-021 | Plantillas transaccionales renderizadas | Plantilla real saneada | [Inventario 2026-12-12](actual-2026-12-12/INVENTARIO.md) |
 
 Cada fila del manifest declara ambiente, SHA, alcance y reproducción. Una evidencia puede contribuir a una tarea sin cumplir todos sus criterios; el plan no propone ninguna tarea como «Terminada» en este corte. No se distribuyen trazas con cuerpos de petición ni logs completos.

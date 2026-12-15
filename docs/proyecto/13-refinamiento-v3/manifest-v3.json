@@ -1,8 +1,8 @@
 {
-  "version": "3.1",
-  "fecha": "2026-12-04",
-  "baseVisual": "24a35656478993bb759001cf196ddfa5c93f4d83",
-  "commitDocumental": "e9573e58965377ae5d262fdba3c693c245a21145",
+  "version": "3.1.1",
+  "fecha": "2026-12-12",
+  "baseVisual": "cf44962b84034e2af37fe9022e683d339c688d39",
+  "commitDocumental": "cf44962b84034e2af37fe9022e683d339c688d39",
   "seleccion": "vigente",
   "diagramas": [
     {
@@ -88,7 +88,7 @@
       "doc": "../03-arquitectura/ARQUITECTURA.md",
       "source": "fuentes/datos.cjs",
       "note": "Familia, ficha editorial, producto nativo y File Module.",
-      "sha256": "ddc7f40565b1185ab0fa156724bef7835b63396e1c4c0e44ed5586c35480af18"
+      "sha256": "14a1eac23e722d8228cdc9f867042f511033edd52fbc14b9ca3a368d4e457a27"
     },
     {
       "id": "D10",
@@ -112,7 +112,7 @@
       "doc": "../08-pruebas-calidad/RESULTADOS.md",
       "source": "fuentes/infraestructura.cjs",
       "note": "Cinco jobs, build→static, gates humanos, staging manual en main.",
-      "sha256": "9a6700b639bdf57944eaf3b20a721b4b487440d733c4ddf218c4043b1a3d588e"
+      "sha256": "edfce890d5e13614b71069757bb4d85d256d5172f69d23ae208f31f2ae97cb72"
     },
     {
       "id": "D32",
@@ -179,12 +179,12 @@
       "n": "Incidencia 504 post-orden",
       "group": "Procesos",
       "file": "diagramas/procesos/D19.svg",
-      "state": "FALLO OBSERVADO",
+      "state": "CERRADO LOCAL · causa runner",
       "task": "F11-T01",
-      "doc": "../08-pruebas-calidad/RESULTADOS.md",
+      "doc": "../08-pruebas-calidad/ANALISIS-CAUSA-RAIZ-504.md",
       "source": "fuentes/procesos.cjs",
-      "note": "Secuencia observada y panel de hechos/faltantes/cierre; sin causa demostrada.",
-      "sha256": "fb22d91294cae4568b35d3f0586193375abfd29b32064c5e9dd524d55475f46e"
+      "note": "Incidente histórico; causa local del runner cerrada y regresión actual pendiente.",
+      "sha256": "89c75c8117f3d159cc45d928623517586dda6b1641a620219691c498177dba32"
     },
     {
       "id": "D22",
@@ -199,6 +199,90 @@
       "sha256": "0b1b0f8757bf3082523a2e1b5f9a55e11088274a39b497774283c7f1be88d311"
     },
     {
+      "id": "D34",
+      "n": "Pedido invitado",
+      "group": "Procesos",
+      "file": "diagramas/procesos/D34.svg",
+      "state": "AS-IS · seguridad",
+      "task": "F07-T02",
+      "doc": "../05-documentacion-funcional/ACCESO-PEDIDOS-INVITADOS.md",
+      "source": "fuentes/incremento-2026-12.cjs",
+      "note": "Enlace firmado, recuperación genérica y proyección pública sin PII.",
+      "sha256": "498e15e716b9e1f4f289e866ee208580de8ebdee20762dad22928c955e26b6a1"
+    },
+    {
+      "id": "D35",
+      "n": "Correo transaccional",
+      "group": "Procesos",
+      "file": "diagramas/procesos/D35.svg",
+      "state": "AS-IS · operación",
+      "task": "F07-T02",
+      "doc": "../05-documentacion-funcional/CORREOS-TRANSACCIONALES.md",
+      "source": "fuentes/incremento-2026-12.cjs",
+      "note": "SMTP, Resend, plantillas, marca previa y límite de reintento.",
+      "sha256": "d6c771e8c8bd859c4e6c429648c2c5fba31ac6232e38de49820ed27dd400e778"
+    },
+    {
+      "id": "D40",
+      "n": "Causa raíz 504",
+      "group": "Procesos",
+      "file": "diagramas/procesos/D40.svg",
+      "state": "CERRADO LOCAL · comparativa",
+      "task": "F11-T01",
+      "doc": "../08-pruebas-calidad/ANALISIS-CAUSA-RAIZ-504.md",
+      "source": "fuentes/incremento-2026-12.cjs",
+      "note": "Pipes sin lector frente a descriptor de archivo; sin deadlock SQL.",
+      "sha256": "5d336d6892abd576e7710ecdd5fca8e1d9305bf09a74a7f45fe7d51eb60dee95"
+    },
+    {
+      "id": "D36",
+      "n": "Identidad del cliente",
+      "group": "Seguridad",
+      "file": "diagramas/seguridad/D36.svg",
+      "state": "AS-IS · estados",
+      "task": "F07-T02",
+      "doc": "../05-documentacion-funcional/CICLO-IDENTIDAD-CLIENTE.md",
+      "source": "fuentes/incremento-2026-12.cjs",
+      "note": "Registro, verificación pendiente, sesión, reset y backfill.",
+      "sha256": "2891d70756f4f6a21535291ccaae11f2b871d54ce39c3be4729477bf5a2ecdd8"
+    },
+    {
+      "id": "D37",
+      "n": "Permisos efectivos",
+      "group": "Seguridad",
+      "file": "diagramas/seguridad/D37.svg",
+      "state": "AS-IS · autorización",
+      "task": "F04-T01",
+      "doc": "../06-seguridad/GESTION-ACCESOS-ADMIN.md",
+      "source": "fuentes/incremento-2026-12.cjs",
+      "note": "Snapshot, ruta y permiso; el sidebar no es la frontera.",
+      "sha256": "ff756066d1ca4cabb999205333375c66888f42c10a7905fcf7fba9b9b9c3d5b2"
+    },
+    {
+      "id": "D38",
+      "n": "Producto y familia",
+      "group": "Datos",
+      "file": "diagramas/datos/D38.svg",
+      "state": "AS-IS · ciclo",
+      "task": "F06-T01",
+      "doc": "../05-documentacion-funcional/MODELO-COMERCIAL-PRODUCTO.md",
+      "source": "fuentes/incremento-2026-12.cjs",
+      "note": "Product Module, Module Link, familia y gate editorial.",
+      "sha256": "cb549b7a64783e5985e07aa9b4ddaf86b1177f48992f3bb3b2fbcf288e569b5c"
+    },
+    {
+      "id": "D39",
+      "n": "Demo LAN",
+      "group": "Infraestructura",
+      "file": "diagramas/infraestructura/D39.svg",
+      "state": "VALIDADO DEMO · topología",
+      "task": "F10-T01",
+      "doc": "../07-infraestructura-devops/OPERACION-DOCKER-WSL-LAN.md",
+      "source": "fuentes/incremento-2026-12.cjs",
+      "note": "Solo gateway publicado; servicios y volúmenes internos.",
+      "sha256": "eff7a4c8fc4bad1e9a84db8a67fafa9f89549cf061a82a1f0f4147d37ac273ea"
+    },
+    {
       "id": "D26",
       "n": "Fases y gates",
       "group": "Planificación",
@@ -208,7 +292,7 @@
       "doc": "../01-gestion/FASES-Y-TAREAS.md",
       "source": "fuentes/planificacion.cjs",
       "note": "Dependencias de alto nivel; no inventa fechas ni capacidad.",
-      "sha256": "29ed490c047fce7a7e6d1ec7966c33ee4fc1fa0f443ed993935f672489ee832e"
+      "sha256": "a934e6f3dbe168a383bc0cef9826d9012be7124994279eaeaf62784f7bfbce95"
     },
     {
       "id": "D14",
@@ -367,6 +451,58 @@
       "state": "Wireflow AS-IS",
       "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
       "sha256": "53c883c3c3aa05b317b9fd6c2a1c9ef2d86e9e9ffa92106585433d05faebaa89"
+    },
+    {
+      "id": "UX11",
+      "n": "Pedido invitado y recuperación",
+      "group": "Storefront",
+      "task": "F07-T02",
+      "kind": "Captura real + wireflow",
+      "image": "mockups/UX11.png",
+      "doc": "../04-diseno-ux-ui/UX-UI.md",
+      "source": "mockups/UX11.html",
+      "state": "Captura real + wireflow",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "9375f841bc3638aea06f5d1660bf5a882b244785475987778fcbbb6fc26c64ab"
+    },
+    {
+      "id": "UX12",
+      "n": "Identidad y verificación",
+      "group": "Storefront",
+      "task": "F07-T02",
+      "kind": "Wireflow AS-IS",
+      "image": "mockups/UX12.png",
+      "doc": "../04-diseno-ux-ui/UX-UI.md",
+      "source": "mockups/UX12.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "2936267a1409233fde3a7ddea7b71b068cc68eea04b25904355a49721dbb55fb"
+    },
+    {
+      "id": "UX13",
+      "n": "Admin: accesos y welcome",
+      "group": "Medusa Admin",
+      "task": "F04-T01",
+      "kind": "Captura real",
+      "image": "mockups/UX13.png",
+      "doc": "../04-diseno-ux-ui/UX-UI.md",
+      "source": "mockups/UX13.html",
+      "state": "Captura real",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "d01b3a24c95ae661a77c14bc54e93bf28da3f07b390284903cf59dacfb4ab26b"
+    },
+    {
+      "id": "UX14",
+      "n": "Alta de producto y familia",
+      "group": "Medusa Admin",
+      "task": "F06-T01",
+      "kind": "Wireflow AS-IS",
+      "image": "mockups/UX14.png",
+      "doc": "../04-diseno-ux-ui/UX-UI.md",
+      "source": "mockups/UX14.html",
+      "state": "Wireflow AS-IS",
+      "note": "Pantallas independientes, anotaciones numeradas y navegación. Las capturas reales mandan sobre el wireframe.",
+      "sha256": "1da3bef99dd55438ad4948bacd3c68cb594bccf44ec3e8f14eba1c4da78a3a9f"
     },
     {
       "id": "UX06",

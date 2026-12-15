@@ -1,5 +1,7 @@
 # Infraestructura, ambientes y preparación de staging
 
+> **Actualización 2026-12-12:** perfiles y demo LAN en [OPERACION-DOCKER-WSL-LAN.md](OPERACION-DOCKER-WSL-LAN.md); backup en [VALIDACION-BACKUP-RESTORE.md](VALIDACION-BACKUP-RESTORE.md); Stripe en [VALIDACION-STRIPE-SANDBOX.md](VALIDACION-STRIPE-SANDBOX.md).
+
 **Versión:** 1.0 · **Fecha:** 2026-12-03 · **Estado:** propuesta de habilitación; sin ejecución de staging
 **Alcance:** preflight, CI, ambientes y recuperación.
 **Referencias:** [runbook staging](../../89-DESPLIEGUE-STAGING-GHCR.md), [Redis](../../81-REDIS-SERVER-WORKER.md), [archivos](../../82-FILE-MODULE-STORAGE.md), [observabilidad](../../83-OBSERVABILIDAD-MEDUSA.md).

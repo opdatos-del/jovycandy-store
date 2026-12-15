@@ -36,6 +36,12 @@
     "file": "diagramas/datos/D29.svg"
   },
   {
+    "id": "D38",
+    "group": "datos",
+    "title": "Producto y familia",
+    "file": "diagramas/datos/D38.svg"
+  },
+  {
     "id": "D28",
     "group": "datos",
     "title": "Propiedad de datos",
@@ -52,6 +58,18 @@
     "group": "seguridad",
     "title": "Fronteras de confianza",
     "file": "diagramas/seguridad/D12.svg"
+  },
+  {
+    "id": "D36",
+    "group": "seguridad",
+    "title": "Identidad del cliente",
+    "file": "diagramas/seguridad/D36.svg"
+  },
+  {
+    "id": "D37",
+    "group": "seguridad",
+    "title": "Permisos efectivos",
+    "file": "diagramas/seguridad/D37.svg"
   },
   {
     "id": "D10",
@@ -76,6 +94,12 @@
     "group": "infraestructura",
     "title": "Staging preparado",
     "file": "diagramas/infraestructura/D33.svg"
+  },
+  {
+    "id": "D39",
+    "group": "infraestructura",
+    "title": "Demo LAN",
+    "file": "diagramas/infraestructura/D39.svg"
   },
   {
     "id": "D16",
@@ -106,6 +130,24 @@
     "group": "procesos",
     "title": "Compra B2C",
     "file": "diagramas/procesos/D17.svg"
+  },
+  {
+    "id": "D34",
+    "group": "procesos",
+    "title": "Pedido invitado",
+    "file": "diagramas/procesos/D34.svg"
+  },
+  {
+    "id": "D35",
+    "group": "procesos",
+    "title": "Correo transaccional",
+    "file": "diagramas/procesos/D35.svg"
+  },
+  {
+    "id": "D40",
+    "group": "procesos",
+    "title": "Causa raíz 504",
+    "file": "diagramas/procesos/D40.svg"
   },
   {
     "id": "D14",

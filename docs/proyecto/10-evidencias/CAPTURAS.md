@@ -2,7 +2,11 @@
 
 **Actualización V2:** el [registro de la nueva ejecución](../12-revision-visual/REVISION-FINAL.md) y las [láminas de evidencia](../12-revision-visual/galeria.html#evidencias) sustituyen la selección gráfica. Se seleccionaron **15 capturas reales** en dos clústeres limpios (`54a8f0c3` y `9ddc0047`): dashboard autenticado, configuración/carga/swap del Visual Manager, Rings en reposo/hover/móvil y checkout invitado confirmado. Se excluyeron estados de transición, un fallback no acreditado y la primera compra con medio CDN bloqueado. No se reescriben los resultados V1 descritos abajo.
 
-**Versión:** 1.1 · **Fecha:** 2026-12-03 · **Estado:** evidencia local, revisar antes de difusión
+**Incremento 2026-12-12:** capturas nuevas de la demo LAN y plantillas renderizadas en [actual-2026-12-12](actual-2026-12-12/INVENTARIO.md). Incluye home, catálogo filtrado, ficha, carrito, pedido #40, recuperación, login/accesos/welcome/productos del Admin y cinco correos. No se capturaron datos personales ni tokens válidos.
+
+**Procedencia del Admin:** login, accesos, welcome y productos se observaron en la demo LAN con el usuario demo existente (`Admin Jovy`, rol superadministrador). No se creó ni se reprodujo el flujo con un usuario restringido nuevo: esa prueba permanece bloqueada, por lo que las capturas acreditan navegación y pantallas, no denegaciones para un rol distinto.
+
+**Versión:** 1.2 · **Fecha:** 2026-12-12 · **Estado:** evidencia local, revisar antes de difusión
 **Alcance:** visualización de entorno sintético, mockups y diagramas.
 **Referencias:** [sistema UX/UI](../04-diseno-ux-ui/UX-UI.md), [capturador](capturar-local.cjs), [QA](../08-pruebas-calidad/RESULTADOS.md).
 **Limitaciones:** sólo se consideran publicables las tomas revisadas; fallos visuales y reportes internos se mantienen fuera de Git.

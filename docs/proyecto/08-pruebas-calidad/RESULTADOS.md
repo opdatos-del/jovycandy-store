@@ -29,6 +29,21 @@ Soporte local: `%TEMP%\opencode\jovy-audit-24a3565`. Base de código extraída c
 | 2026-12-03 | Checkout de invitado / clúster `9ddc0047` | Formulario, envío, pago manual y **pedido confirmado $139.00**; limpieza verificada | 4 PNG seleccionados en EV-017. Intento previo `cbac30f3` completó pero sus capturas se excluyeron por miniatura CDN y transiciones. |
 | 2026-12-03 | Intento de fallback / clúster `e38f0457` | Fallo antes de confirmar rebote de overlay/base; no se promueve como evidencia | Limpieza verificada; se documenta el límite, no un resultado. |
 
+## Corte 2026-12-12 — cierre Sprint 2
+
+| Fecha | Comando / ambiente | Resultado | Evidencia / límite |
+|---|---|---|---|
+| 2026-12-12 | CI `49007711632`, commit `cf44962` | **5/5 jobs**; HTTP 15 suites/125 aprobadas/3 omitidas; módulos 50; unitarias 596; scripts 18 | [Run](https://github.com/opdatos-del/jovycandy-store/actions/runs/49007711632); no acredita staging ni producción. |
+| 2026-12-12 | `pnpm audit --prod --audit-level high` | Exit 0; 5 moderadas | CI job “Secretos y dependencias”. |
+| 2026-12-12 | Typecheck backend/storefront, builds | Correctos | Cache local y CI. |
+| 2026-12-12 | Revisión incremental `570cda1..cf44962` | 48 archivos; sin cambios de runtime después de `b411e20` | Diff documental. |
+
+Las 3 pruebas omitidas corresponden a `commerce-operations.spec.ts` con `JOVY_CI_POSTGRES_SERVICE=1`: el servicio CI usa el puerto protegido 5432 y no es un clúster efímero verificable. El flujo se cubre en unitarias y E2E aislado; no se suma como aprobado.
+
+**504:** la causa local del runner quedó cerrada con tres campañas 14/14 (`bdeda3d1`, `54f38845`, `c9b5879d`); la regresión sobre `cf44962` no se ejecutó. Ver [análisis de causa raíz](ANALISIS-CAUSA-RAIZ-504.md).
+
+**Histórico:** las ejecuciones del 3 de diciembre (61 suites/552 unitarias, HTTP local 128/128, campañas 11/14) se conservan abajo; no se suman a este corte ni se presentan como porcentaje de cobertura.
+
 ## Desglose HTTP local
 
 Además de las cinco suites seleccionadas de la copia limpia, se ejecutó la matriz HTTP completa por archivo, en clústeres independientes con PostgreSQL 18: **15 suites exitosas, 128/128 casos, limpieza confirmada en todas**. El lote local y CI tienen condiciones de ejecución distintas; no se contabilizan juntos ni se trasladan los omitidos de CI al resultado local.

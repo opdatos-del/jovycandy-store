@@ -1,8 +1,8 @@
 # Resultados de validación V3.1
 
-**Versión 3.1 · 4 de diciembre de 2026 · Estado:** 21 diagramas y 10 láminas revisados; release **NO-GO**
-**Base visual:** `24a35656478993bb759001cf196ddfa5c93f4d83` · **Commit documental:** `e9573e58965377ae5d262fdba3c693c245a21145`
-**Alcance:** 21 SVG vigentes, 10 wireflows UX y 11 capturas reales.
+**Versión 3.1.1 · 12 de diciembre de 2026 · Estado:** 28 diagramas y 14 láminas revisados; release **NO-GO**
+**Base funcional:** `cf44962b84034e2af37fe9022e683d339c688d39` · **Incremento:** 2026-12-12
+**Alcance:** 28 SVG vigentes, 14 wireflows UX y 11 capturas reales.
 **Referencias:** [galería](galeria.html), [manifest](manifest-v3.json), [reporte JSON](reportes/validacion.json), [comparativa](reportes/comparativa-antes-despues.md).
 **Limitaciones:** no se ejecutaron nuevas campañas funcionales, staging ni Stripe actual.
 **Historial:** v3.1 — verificador estricto, corrección de cruces y separación de ramas.
@@ -31,7 +31,7 @@ El verificador abre cada SVG en Chromium, obtiene la geometría con `getBBox()` 
 | Fuente y exportación desincronizadas | 0 |
 | Hashes de manifest inválidos | 0 |
 
-El reporte crudo está en [`reportes/validacion.json`](reportes/validacion.json). La comprobación cubre los 21 diagramas vigentes, no sólo los 17 iniciales: D14, D25, D27 y D28 también se reconstruyeron y validaron.
+El reporte crudo está en [`reportes/validacion.json`](reportes/validacion.json). La comprobación cubre los 28 diagramas vigentes, no sólo los 17 iniciales: D14, D25, D27 y D28 también se reconstruyeron y validaron.
 
 ## Controles aplicados
 
@@ -72,7 +72,7 @@ No se asignan calificaciones numéricas. Un recurso se considera aceptado sólo 
 
 | Bloqueo | Estado verificable |
 |---|---|
-| 504 post-orden | Abierto; dos corridas 11/14; sin pool, locks ni workflow capturados. |
+| 504 post-orden | Causa local del runner cerrada (3×14/14); regresión sobre cf44962 pendiente. |
 | Admin inventario/hero/eventos/galería/contactos/roles/pedidos | Sin captura actual. |
 | Visual Manager swap/zoom/none en tienda, herencia persistida, fallback por overlay y reduced motion medido | Pendiente. |
 | Stripe B2 vigente, 3DS visual y webhook actual | Pendiente/no autorizado. |

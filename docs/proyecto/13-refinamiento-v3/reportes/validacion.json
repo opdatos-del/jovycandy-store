@@ -1,11 +1,11 @@
 {
-  "fecha": "2026-12-04",
-  "version": "3.1",
-  "baseVisual": "24a35656478993bb759001cf196ddfa5c93f4d83",
-  "commitDocumental": "e9573e58965377ae5d262fdba3c693c245a21145",
-  "diagrams": 21,
+  "fecha": "2026-12-12",
+  "version": "3.1.1",
+  "baseVisual": "cf44962b84034e2af37fe9022e683d339c688d39",
+  "commitDocumental": "cf44962b84034e2af37fe9022e683d339c688d39",
+  "diagrams": 28,
   "retained": 0,
-  "checks": 25,
+  "checks": 32,
   "summary": {
     "failures": 0,
     "byCheck": []
@@ -114,7 +114,7 @@
       "id": "D19",
       "nodes": 0,
       "groups": 0,
-      "texts": 45,
+      "texts": 47,
       "connectors": 0
     },
     {
@@ -125,10 +125,59 @@
       "connectors": 14
     },
     {
+      "id": "D34",
+      "nodes": 0,
+      "groups": 0,
+      "texts": 27,
+      "connectors": 0
+    },
+    {
+      "id": "D35",
+      "nodes": 5,
+      "groups": 0,
+      "texts": 29,
+      "connectors": 4
+    },
+    {
+      "id": "D40",
+      "nodes": 6,
+      "groups": 2,
+      "texts": 37,
+      "connectors": 4
+    },
+    {
+      "id": "D36",
+      "nodes": 8,
+      "groups": 0,
+      "texts": 43,
+      "connectors": 7
+    },
+    {
+      "id": "D37",
+      "nodes": 5,
+      "groups": 0,
+      "texts": 29,
+      "connectors": 4
+    },
+    {
+      "id": "D38",
+      "nodes": 7,
+      "groups": 0,
+      "texts": 40,
+      "connectors": 6
+    },
+    {
+      "id": "D39",
+      "nodes": 6,
+      "groups": 0,
+      "texts": 34,
+      "connectors": 5
+    },
+    {
       "id": "D26",
       "nodes": 6,
       "groups": 0,
-      "texts": 45,
+      "texts": 46,
       "connectors": 7
     },
     {
@@ -163,25 +212,25 @@
       "id": "galeria-390",
       "viewport": 390,
       "document": 390,
-      "images": 43
+      "images": 54
     },
     {
       "id": "galeria-768",
       "viewport": 768,
       "document": 768,
-      "images": 43
+      "images": 54
     },
     {
       "id": "galeria-1440",
       "viewport": 1440,
       "document": 1440,
-      "images": 43
+      "images": 54
     },
     {
       "id": "galeria-1920",
       "viewport": 1920,
       "document": 1920,
-      "images": 43
+      "images": 54
     }
   ]
 }

@@ -5,6 +5,7 @@ const outDir = path.join(root, "mockups")
 
 const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 const capture = (file) => `../../12-revision-visual/capturas/${file}`
+const captureNew = (file) => `../../10-evidencias/actual-2026-12-12/${file}`
 const chrome = (kind, url) => kind === "admin"
   ? `<div class="chrome admin"><span class="dots">● ● ●</span><span class="url">Medusa Admin · ${esc(url)}</span></div>`
   : `<div class="chrome"><span class="dots">● ● ●</span><span class="url">${esc(url)}</span></div>`
@@ -58,6 +59,27 @@ const screens = {
     { step: 1, title: "Acceso", state: "AS-IS · pantalla propia", chrome: "browser", url: "/es/account", body: wf(`${bar("Mi cuenta", "title")}<div class="panel">${field("Correo electrónico")}${field("Contraseña")}${button("Entrar")}${button("Crear cuenta", false)}</div>`) },
     { step: 2, title: "Registro", state: "AS-IS · pantalla propia", chrome: "browser", url: "/es/account/register", body: wf(`${bar("Crear cuenta", "title")}<div class="panel">${field("Nombre")}${field("Correo electrónico")}${field("Contraseña")}${button("Registrarme")}${button("Ya tengo cuenta", false)}</div>`) },
   ],
+  UX11: [
+    { step: 1, title: "Pedido invitado", state: "CAPTURA REAL", chrome: "browser", url: "/es/pedido/order_...", image: captureNew("pedido-invitado-1440.png") },
+    { step: 2, title: "Recuperar pedido", state: "CAPTURA REAL", chrome: "browser", url: "/es/pedido/recuperar", image: captureNew("pedido-recuperar-1440.png") },
+    { step: 3, title: "Enlace inválido", state: "AS-IS — alternativo", chrome: "browser", url: "/es/pedido/no-disponible", body: wf(`<div class="empty"><b>No pudimos abrir este pedido</b><p>El enlace no es válido o venció.</p>${button("Volver al catálogo")}</div><p class="hint">La respuesta es 404 real; no revela si el pedido existe.</p>`) },
+  ],
+  UX12: [
+    { step: 1, title: "Registro", state: "AS-IS — wireframe", chrome: "browser", url: "/es/cuenta", body: wf(`${bar("Crear cuenta", "title")}<div class="panel">${field("Nombre")}${field("Apellidos")}${field("Correo electrónico")}${field("Contraseña")}${button("Registrarme")}</div>`) },
+    { step: 2, title: "Verificación pendiente", state: "AS-IS — sin sesión", chrome: "browser", url: "/es/verificar", body: wf(`<div class="empty"><b>Verifica tu correo</b><p>Enviamos un enlace de un solo uso. Caduca en 15 minutos.</p>${button("Reenviar enlace")}</div>`) },
+    { step: 3, title: "Confirmación", state: "AS-IS — acción explícita", chrome: "browser", url: "/es/verificar?token=...", body: wf(`<div class="empty"><b>Confirma tu correo</b><p>La página no consume el enlace al abrir; espera tu acción.</p>${button("Confirmar mi correo")}</div>`) },
+  ],
+  UX13: [
+    { step: 1, title: "Login Admin", state: "CAPTURA REAL", chrome: "admin", url: "/app/login", image: captureNew("admin-login-1440.png") },
+    { step: 2, title: "Accesos y permisos", state: "CAPTURA REAL", chrome: "admin", url: "/app/settings/access", image: captureNew("admin-accesos-1440.png") },
+    { step: 3, title: "Welcome", state: "CAPTURA REAL", chrome: "admin", url: "/app/welcome", image: captureNew("admin-welcome-1440.png") },
+  ],
+  UX14: [
+    { step: 1, title: "Lista de productos", state: "AS-IS — Admin", chrome: "admin", url: "/app/products", body: wf(`<div class="admin-split"><div class="side">Productos<br>Pedidos<br>Catálogo<br>Accesos</div><div class="panel"><b>Productos</b><div class="line"><span>Ositos Surtidos</span><b>Publicado</b></div><div class="line"><span>Rings Durazno</span><b>Publicado</b></div>${button("Crear producto")}</div></div>`) },
+    { step: 2, title: "Alta con familia", state: "AS-IS — validación", chrome: "admin", url: "/app/products/create", body: wf(`<div class="split"><div class="panel"><b>Datos nativos</b>${field("Título")}${field("Variante")}${field("Precio MXN")}</div><div class="panel"><b>Familia / línea</b>${field("Familia obligatoria")}<p class="hint">Sin familia el alta se rechaza.</p>${button("Guardar producto")}</div></div>`) },
+    { step: 3, title: "Ficha editorial", state: "AS-IS — gate", chrome: "admin", url: "/app/products/.../editorial", body: wf(`<div class="split"><div class="panel"><b>Producto nativo</b><p>SKU, precio, stock e imágenes.</p></div><div class="panel"><b>Ficha editorial</b>${field("Gramaje")}${field("Estado editorial")}${button("Publicar")}<p class="hint">Exige familia activa e imagen principal.</p></div></div>`) },
+  ],
+
 }
 
 const meta = {
@@ -71,6 +93,11 @@ const meta = {
   UX08: { title: "Recuperación de acceso", kind: "Wireflow TO-BE", summary: "Solicitud y confirmación separadas; propuesta de diseño, no implementación.", notes: ["Solicitud por correo.", "Confirmación sin revelar si la cuenta existe.", "El envío de correo no está implementado."] },
   UX09: { title: "Pedido confirmado", kind: "Captura real + wireflow", summary: "Confirmación real del pedido LAB y siguiente paso documentado.", notes: ["Pedido LAB por $139.00.", "Sin cobro ni despacho.", "El detalle posterior depende de D19."] },
   UX10: { title: "Acceso y registro", kind: "Wireflow AS-IS", summary: "Acceso y registro en pantallas separadas; no se mezclan formularios.", notes: ["Acceso con correo y contraseña.", "Registro con nombre y correo.", "Cada pantalla tiene su propia acción."] },
+  UX11: { title: "Pedido invitado y recuperación", kind: "Captura real + wireflow", summary: "Detalle real del pedido #40, recuperación real y estado alternativo de enlace inválido.", notes: ["El detalle no muestra correo ni dirección.", "La recuperación no confirma existencia.", "El enlace inválido usa 404 real."] },
+  UX12: { title: "Identidad y verificación", kind: "Wireflow AS-IS", summary: "Registro, verificación pendiente y confirmación como pantallas separadas.", notes: ["El token no es sesión.", "La cookie de verificación dura 15 minutos.", "La confirmación exige un POST."] },
+  UX13: { title: "Admin: accesos y welcome", kind: "Captura real", summary: "Login, accesos y welcome observados con el superadministrador de la demo.", notes: ["10 roles y 3 usuarios.", "El sidebar no es la frontera.", "MFA no está activa."] },
+  UX14: { title: "Alta de producto y familia", kind: "Wireflow AS-IS", summary: "Alta nativa, familia obligatoria y ficha editorial con gate de publicación.", notes: ["El alta HTTP exige familia.", "La ficha no duplica precio/SKU.", "Publicar exige familia e imagen."] },
+
 }
 
 const css = `
