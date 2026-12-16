@@ -21,6 +21,7 @@ import {
   storeSearchRestrictions,
 } from "./middlewares/filter-restricted-product-relations"
 import { filterRestrictedProductVariants } from "./middlewares/filter-restricted-product-variants"
+import { normalizeMediaUrls } from "./middlewares/normalize-media-urls"
 import multer from "multer"
 import {
   CONTENT_REVALIDATION_EVENT,
@@ -377,7 +378,7 @@ export default defineMiddlewares({
     // Reautenticar por duplicado rompía las lecturas del shell del Admin.
     {
       matcher: '/admin/*',
-      middlewares: [authorizeJovyAdmin, notifyContentChange],
+      middlewares: [authorizeJovyAdmin, normalizeMediaUrls, notifyContentChange],
     },
     {
       method: ["POST"],

@@ -47,9 +47,28 @@ La demo usa one-shots ordenados en el arranque normal:
 4. `backend` y `storefront` healthy.
 5. `gateway` healthy.
 
-**Base vacía (inicialización explícita, perfil `seed`):** `docker compose ... --profile seed up -d` ejecuta `seed-initial` (store/canal/región base), `bootstrap-key`, `seed` (comercio de laboratorio y catálogo Jovy) y luego la aplicación. El seed inicial es idempotente y se omite si ya existen entidades comerciales base. En arranques normales posteriores el perfil `seed` no se ejecuta. No depender de `docker start` como sustituto del arranque normal.
+**Base vacía (inicialización explícita, perfil `seed`):** `docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml --profile seed up -d --build` ejecuta `migrate` (solo esquema/search), `bootstrap-key`, `seed-initial`, `seed` (comercio de laboratorio y catálogo Jovy) y luego la aplicación. Medusa 2.22.6 ejecuta `createDefaultsWorkflow` al cargar la app y crea store/canal/publishable key si faltan; `seed-initial` clasifica el estado (`empty`/`defaults`/`initialized`/`partial`/`inconsistent`), omite sin escribir en `defaults`/`initialized` y aborta con error en `partial`/`inconsistent`. El catálogo comercial lo crean los seeds explícitos del perfil `seed`. No depender de `docker start` como sustituto del arranque normal.
 
 Healthchecks: `pg_isready`, `/health/ready` del backend, `/` del storefront y `/health` del gateway. `restart: unless-stopped` en servicios de aplicación; one-shots `restart: "no"`.
+
+## Inicialización, seed y recuperación (2026-12-16)
+
+Procedimiento oficial validado en proyecto aislado (`auditoria-lab/validate-compose-flow.sh`):
+
+| Escenario | Comando | Resultado esperado |
+|---|---|---|
+| Primer arranque de base vacía | `docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml --profile seed up -d --build` | One-shots `migrate`, `bootstrap-key`, `seed-initial`, `seed` exit 0; backend/storefront/gateway healthy; 1 store, 1 canal, 2 keys, 1 región, 25 productos. |
+| Arranque normal posterior | `docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml up -d` | Re-ejecuta `migrate`/`bootstrap-key` de forma idempotente (sin cambios de datos); `seed-initial`/`seed` del perfil no se re-ejecutan. |
+| Migraciones posteriores | `docker compose ... up -d` o `run --rm migrate` | Solo esquema y search; `db:migrate` ×2 con snapshot idéntico; nunca ejecuta seeds. |
+| Seed inicial explícito | `docker compose ... --profile seed run --rm seed-initial` | `empty` siembra; `defaults`/`initialized` omite con log `Initial seed omitted`; `partial`/`inconsistent` sale con error sin escribir. |
+| Seed comercial de demo | `docker compose ... --profile seed run --rm seed` | `seed-commerce-lab` + `seed-jovy-catalog` (depende de `seed-initial` y `bootstrap-key`); re-ejecutable sin cambios lógicos. |
+| Recreación de aplicación | `docker compose ... up -d --no-deps --force-recreate backend storefront` | Healthy, datos y seeds intactos. |
+| Recuperación tras one-shot fallido | Revisar `docker compose ps -a`; re-ejecutar `docker compose ... up -d migrate` (o el servicio fallido) hasta `exited 0` y luego `up -d` | El one-shot se reinicia y completa; backend arranca; datos intactos. Si el contenedor quedó `Created`/inconsistente con la config, inspeccionar antes de recrearlo; no usar `docker start` como procedimiento. |
+
+- **Estado actual de la demo compartida:** los one-shots inertes del incidente del 2026-12-15 (`migrate` Exited 1, `seed`/`bootstrap-key` Created) siguen presentes y no se tocaron; el backend se actualizó con `up -d --no-deps --no-build backend`. Evaluar su limpieza/recreación antes de un `up -d` completo sobre ese proyecto.
+- **Salvaguarda:** sobre una base ya inicializada no ejecutar `--profile seed` sin revisar antes el log de `seed-initial`; ante `partial`/`inconsistent`, detenerse y revisar entidades base.
+
+## Respaldo persistente
 
 ## Cierre y contingencias
 
@@ -66,6 +85,8 @@ Healthchecks: `pg_isready`, `/health/ready` del backend, `/` del storefront y `/
 - Medios locales en `media-data`; el storefront no accede directo al volumen.
 - La publishable key se guarda en `demo-data`; no se versiona.
 - La base de demo contiene pedidos #39/#40 y datos sintéticos; no se modificó en esta campaña.
+- **Respaldo persistente:** `/home/opdatos/jovy-backups/jovycandy_demo_2026-12-16.sql` (WSL home, directorio `700`, archivo `600`, 5,416,638 B, SHA-256 `66040535c6eb49e0f75adcd2e587523c3f71830da9752342e43bf142140f3d97`). La copia `/tmp/jovy-backups/` se conserva. Restauración probada en PostgreSQL aislado con snapshot idéntico a la demo (`verify-backup-restore.sh`). Si el respaldo contuviera datos reales de clientes: cifrar en reposo, acceso restringido y política de retención; no subir a servicios externos.
+- **Medios persistidos (AUD-10-R):** la API Admin normaliza URLs internas a root-relative en la salida (`media-url.ts` + middleware). La limpieza definitiva de las 190 filas con host LAN antiguo (37 `product.thumbnail`, 92 `image.url`, 16 `order_line_item.thumbnail`, 45 `cart_line_item.thumbnail`) tiene script idempotente con dry-run (`pnpm --dir apps/backend media:normalize`); requiere autorización para aplicar (`CONFIRM_NORMALIZE_MEDIA_URLS=normalize-media-urls`; snapshots con `NORMALIZE_MEDIA_SNAPSHOTS=1`) y respaldo verificado previo.
 
 ## Evidencia
 

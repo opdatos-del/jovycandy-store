@@ -28,6 +28,7 @@
     "test:unit": "cross-env TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit",
     "test:e2e": "playwright test",
     "seed:initial": "medusa exec ./src/scripts/seed-initial-data.ts",
+    "media:normalize": "medusa exec ./src/scripts/normalize-media-urls.ts",
     "seed:catalog": "medusa exec ./src/scripts/seed-jovy-catalog.ts",
     "import:legacy": "medusa exec ./src/scripts/migrations/jovycandy-legacy/import-products.ts",
     "import:legacy:preview": "cross-env LEGACY_IMPORT_MODE=preview medusa exec ./src/scripts/migrations/jovycandy-legacy/import-products.ts",
