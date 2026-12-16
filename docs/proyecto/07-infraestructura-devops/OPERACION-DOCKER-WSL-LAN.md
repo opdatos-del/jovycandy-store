@@ -39,14 +39,15 @@ Los scripts invocan `wsl -d Debian -- env DOCKER_HOST=unix:///var/run/docker.soc
 
 ## Arranque y healthchecks
 
-La demo usa one-shots ordenados:
+La demo usa one-shots ordenados en el arranque normal:
 
 1. `postgres` healthy.
-2. `migrate` aplica migraciones y search.
-3. `bootstrap-key` genera/rota la publishable key.
-4. `seed` carga catálogo/comercio.
-5. `backend` y `storefront` healthy.
-6. `gateway` healthy.
+2. `migrate` aplica migraciones de esquema y search (no ejecuta seeds).
+3. `bootstrap-key` asegura la publishable key (requiere base ya inicializada).
+4. `backend` y `storefront` healthy.
+5. `gateway` healthy.
+
+**Base vacía (inicialización explícita, perfil `seed`):** `docker compose ... --profile seed up -d` ejecuta `seed-initial` (store/canal/región base), `bootstrap-key`, `seed` (comercio de laboratorio y catálogo Jovy) y luego la aplicación. El seed inicial es idempotente y se omite si ya existen entidades comerciales base. En arranques normales posteriores el perfil `seed` no se ejecuta. No depender de `docker start` como sustituto del arranque normal.
 
 Healthchecks: `pg_isready`, `/health/ready` del backend, `/` del storefront y `/health` del gateway. `restart: unless-stopped` en servicios de aplicación; one-shots `restart: "no"`.
 
@@ -61,7 +62,7 @@ Healthchecks: `pg_isready`, `/health/ready` del backend, `/` del storefront y `/
 ## Datos y compatibilidad
 
 - PostgreSQL 16.10-alpine en demo.
-- Migraciones append-only; no se reescriben las aplicadas.
+- Migraciones append-only; no se reescriben las aplicadas. Los seeds (`seed-initial-data`, comercio de laboratorio, catálogo Jovy) no forman parte de `db:migrate`; se ejecutan solo por el perfil `seed` o scripts explícitos y son idempotentes.
 - Medios locales en `media-data`; el storefront no accede directo al volumen.
 - La publishable key se guarda en `demo-data`; no se versiona.
 - La base de demo contiene pedidos #39/#40 y datos sintéticos; no se modificó en esta campaña.

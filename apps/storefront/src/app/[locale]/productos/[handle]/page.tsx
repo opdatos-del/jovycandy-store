@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { cache } from "react"
 
 import { ProductDetail } from "@/features/catalog/product-detail"
 import { CatalogError } from "@/features/catalog/catalog-error"
@@ -8,7 +9,6 @@ import { getHomeContentFresh } from "@/lib/cms/client"
 import {
   getCommerceProduct,
   getMexicoRegion,
-  listCommerceProducts,
 } from "@/lib/medusa/store"
 import { getDictionary, isLocale, type Locale } from "@/lib/i18n"
 
@@ -21,10 +21,12 @@ type ProductPageProps = {
 /**
  * La visibilidad se consulta sin caché tanto para la ficha como para metadata:
  * una revocación no debe quedar expuesta hasta el vencimiento del TTL.
+ * `cache()` de React solo deduplica la lectura dentro de la misma solicitud
+ * (metadata y página comparten resultado), sin persistirla entre peticiones.
  */
-async function contentForHandle(locale: Locale) {
+const contentForHandle = cache(async (locale: Locale) => {
   return getHomeContentFresh(locale, false)
-}
+})
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { locale, handle } = await params
@@ -45,7 +47,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const { locale, handle } = await params
   if (!isLocale(locale)) notFound()
   const dictionary = getDictionary(locale)
-  const content = await contentForHandle(locale)
+  const [content, region] = await Promise.all([
+    contentForHandle(locale),
+    getMexicoRegion().catch(() => null),
+  ])
   if (!content.productsAvailable) return <CatalogError />
   const viewableProducts: ViewableProduct[] = content.products.filter(
     (item): item is ViewableProduct => Boolean(item.handle),
@@ -55,23 +60,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const collection = viewableProducts
 
-  const region = await getMexicoRegion().catch(() => null)
-  const [commerce, commerceProducts] = await Promise.all([
-    region
-      ? getCommerceProduct(product.handle, region.id).catch(() => null)
-      : Promise.resolve(null),
-    region ? listCommerceProducts(region.id).catch(() => []) : Promise.resolve([]),
-  ])
-  const categoryName =
-    content.categories.find(
-      (category) =>
-        category.active &&
-        (product.categoryKeys.includes(category.key) ||
-          (category.medusaCategoryId &&
-            commerce?.categories.some((item) => item.id === category.medusaCategoryId))),
-    )?.name ??
-    commerce?.categories[0]?.name ??
-    null
   const relatedByFamily = collection.filter(
     (item) =>
       item.id !== product.id &&
@@ -83,9 +71,32 @@ export default async function ProductPage({ params }: ProductPageProps) {
     : collection.filter((item) => item.id !== product.id)
   ).slice(0, 4)
 
+  // Solo se consultan el producto pedido y los relacionados visibles, en vez
+  // del listado comercial completo del catálogo en cada render de la ficha.
+  const requestedHandles = [product.handle, ...relatedProducts.map((item) => item.handle)]
+  const commerceResults = region
+    ? await Promise.all(
+        requestedHandles.map((itemHandle) =>
+          getCommerceProduct(itemHandle, region.id).catch(() => null),
+        ),
+      )
+    : requestedHandles.map(() => null)
   const commerceByHandle = new Map(
-    commerceProducts.map((item) => [item.handle, item]),
+    commerceResults.map((item, index) => [requestedHandles[index], item]),
   )
+  const commerce = commerceByHandle.get(product.handle) ?? null
+
+  const categoryName =
+    content.categories.find(
+      (category) =>
+        category.active &&
+        (product.categoryKeys.includes(category.key) ||
+          (category.medusaCategoryId &&
+            commerce?.categories.some((item) => item.id === category.medusaCategoryId))),
+    )?.name ??
+    commerce?.categories[0]?.name ??
+    null
+
   const related: CatalogProduct[] = relatedProducts.map((item) => ({
     ...item,
     commerce: commerceByHandle.get(item.handle) ?? null,

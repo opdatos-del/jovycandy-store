@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   ...(distDir ? { distDir } : {}),
   devIndicators: false,
+  // AUD-04: no exponer la tecnología del servidor en cada respuesta.
+  poweredByHeader: false,
   // Desarrollo local por HTTP en Windows: el navegador puede abrir el sitio
   // como localhost o 127.0.0.1 y ambos hosts deben compartir HMR.
   allowedDevOrigins: ["localhost", "127.0.0.1"],

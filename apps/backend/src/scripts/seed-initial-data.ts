@@ -36,6 +36,35 @@ export default async function initial_data_seed({
     ModuleRegistrationName.FULFILLMENT
   );
 
+  // Idempotencia: este seed crea la base comercial de un Medusa vacío
+  // (store, canal, publishable key, región y catálogo de ejemplo). Si ya
+  // existe cualquier entidad base se omite por completo para no duplicar
+  // datos ni alterar una base ya inicializada.
+  const baseEntities = [
+    "store",
+    "sales_channel",
+    "api_key",
+    "region",
+    "product",
+  ];
+  const existing = await Promise.all(
+    baseEntities.map((entity) =>
+      query.graph({
+        entity,
+        fields: ["id"],
+        pagination: { take: 1, skip: 0 },
+      })
+    )
+  );
+  if (
+    existing.some(
+      (result) => ((result.data as Array<{ id?: string }> | undefined)?.length ?? 0) > 0
+    )
+  ) {
+    logger.info("Initial seed omitted: base commercial data already exists.");
+    return;
+  }
+
   const countries = ["gb", "de", "dk", "se", "fr", "es", "it"];
 
   logger.info("Seeding store data...");

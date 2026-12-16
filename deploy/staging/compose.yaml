@@ -197,7 +197,7 @@ services:
     environment:
       <<: *backend-env
       WORKER_MODE: shared
-    command: ["sh", "-lc", "pnpm exec medusa exec ./src/scripts/seed-jovy-catalog.js && pnpm exec medusa exec ./src/scripts/seed-commerce-lab.js"]
+    command: ["sh", "-lc", "pnpm exec medusa exec ./src/scripts/seed-initial-data.js && pnpm exec medusa exec ./src/scripts/seed-jovy-catalog.js && pnpm exec medusa exec ./src/scripts/seed-commerce-lab.js"]
     depends_on:
       postgres:
         condition: service_healthy

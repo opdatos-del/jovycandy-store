@@ -48,10 +48,12 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   if (!isLocale(locale)) notFound()
   const { categoria } = await searchParams
   const dictionary = getDictionary(locale)
-  const content = await getHomeContentFresh(locale, false)
+  const [content, region] = await Promise.all([
+    getHomeContentFresh(locale, false),
+    getMexicoRegion().catch(() => null),
+  ])
   if (!content.productsAvailable) return <CatalogError />
 
-  const region = await getMexicoRegion().catch(() => null)
   const [commerceProducts, nativeCategories] = await Promise.all([
     region ? listCommerceProducts(region.id).catch(() => []) : Promise.resolve([]),
     listCommerceCategories().catch(() => []),

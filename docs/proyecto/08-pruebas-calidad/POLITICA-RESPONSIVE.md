@@ -76,6 +76,18 @@ pnpm --filter storefront test:e2e:responsive
 Si faltan credenciales, los casos del Admin se omiten; la matriz pública del
 storefront se ejecuta igual.
 
+Contra la demo compartida publicada a través del gateway Caddy (`localhost:8080`
+o la URL LAN), el Admin se sirve en `/app` por ese mismo origen: usar
+`JOVY_ADMIN_URL=http://localhost:8080` (el valor por defecto `:9000` corresponde
+al desarrollo nativo del backend). Ejemplo para un entorno ya levantado:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL="http://localhost:8080"
+$env:JOVY_ADMIN_URL="http://localhost:8080"
+$env:JOVY_E2E_EXTERNAL="true"
+pnpm --filter storefront test:e2e:responsive
+```
+
 ## Integración continua
 
 La matriz está disponible en el workflow opcional `Responsive E2E`
