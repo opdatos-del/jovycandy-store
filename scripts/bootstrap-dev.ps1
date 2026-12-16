@@ -140,6 +140,9 @@ if ($CheckOnly) {
 Push-Location $root
 try {
   Invoke-PnpmStep -Label "Migraciones Medusa" -Arguments @("--dir", "apps/backend", "exec", "medusa", "db:migrate")
+  # Seed inicial de base vacía (store/canal/región por defecto). Es idempotente:
+  # se omite si ya existen entidades comerciales base.
+  Invoke-PnpmStep -Label "Seed inicial base (idempotente)" -Arguments @("--dir", "apps/backend", "seed:initial")
   # seed:commerce registra la identidad Jovy solo si JOVY_IDENTITY_INIT_AUTHORIZED=1
   # (flujo efímero autorizado). En una base existente sin identidad aborta con
   # diagnóstico; no se ejecuta Init sobre DEV persistente por accidente.

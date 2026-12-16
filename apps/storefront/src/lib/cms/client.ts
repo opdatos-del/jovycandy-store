@@ -520,7 +520,7 @@ async function loadHomeContent(locale: Locale, includeEvents = true): Promise<Ho
         description: heroTranslation?.description ?? null,
         ctaLabel: heroTranslation?.cta_label ?? null,
         ctaUrl: rawHero.cta_url ?? null,
-        image: rawHero.media_url ?? null,
+        image: mediaUrl(rawHero.media_url) || null,
         backgroundColor: rawHero.background_color ?? null,
       }
     : null
@@ -569,7 +569,7 @@ async function loadHomeContent(locale: Locale, includeEvents = true): Promise<Ho
       id: item.id,
       title: item.title ?? "Casa Jovy",
       description: item.description ?? null,
-      image: item.media_url as string,
+      image: mediaUrl(item.media_url),
     }))
 
   return {
@@ -620,8 +620,8 @@ async function loadHomeContent(locale: Locale, includeEvents = true): Promise<Ho
 
 export function mediaUrl(value: string | null | undefined) {
   if (!value) return ""
-  const publicValue = publicMediaUrl(value)
-  if (/^https?:\/\//.test(publicValue)) return publicValue
-  return `${BACKEND}${publicValue.startsWith("/") ? "" : "/"}${publicValue}`
+  // La política central devuelve rutas root-relative cuando storefront y
+  // backend comparten gateway, y absolutas en desarrollo nativo o CDN externa.
+  return publicMediaUrl(value)
 }
 

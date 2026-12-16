@@ -225,6 +225,28 @@ function normalizeSpecs(value: unknown): Array<{ label: string; value: string }>
   )
 }
 
+function normalizeCardVisualMetadata(metadata: unknown): unknown {
+  if (!metadata || typeof metadata !== "object") return metadata
+  const data = metadata as Record<string, unknown>
+  const keys = [
+    "card_hover_swap_url",
+    "card_hover_overlay_url",
+    "card_hover_full_url",
+  ]
+  let changed = false
+  const copy: Record<string, unknown> = { ...data }
+  for (const key of keys) {
+    const current = copy[key]
+    if (typeof current !== "string") continue
+    const resolved = publicMediaUrl(current)
+    if (resolved !== current) {
+      copy[key] = resolved
+      changed = true
+    }
+  }
+  return changed ? copy : metadata
+}
+
 /**
  * Proyección pública de `product.metadata` para el visual de tarjetas.
  * La validación vive en `lib/commerce/card-visual`; aquí solo se normaliza el
@@ -306,7 +328,7 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
         : null,
     variants,
     cardVisual: (() => {
-      const visual = parseCardVisualOverrides(raw.metadata)
+      const visual = parseCardVisualOverrides(normalizeCardVisualMetadata(raw.metadata))
       if (!visual) return null
       return {
         ...visual,
