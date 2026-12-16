@@ -168,7 +168,7 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 - **Política central** en `apps/storefront/src/lib/media/public-url.ts`: si storefront y backend público comparten origen (`SITE_URL` == `PUBLIC_MEDUSA_URL`), las rutas `/static/...` o `/uploads/...` y las URLs absolutas con host interno (backend/localhost/127/::1/hosts configurados) se devuelven como rutas root-relative (`/static/...` o `<base>/static/...` según el path de `PUBLIC_MEDUSA_URL`). Con orígenes distintos (desarrollo nativo) se conserva la URL absoluta de `PUBLIC_MEDUSA_URL`. CDN externas, `data:` y `//host` no se reescriben. El canonical sigue usando `SITE_URL` configurado (`lib/site.ts`), nunca el host de la petición.
 - **Normalización completa:** `mediaUrl` de `cms/client.ts` ya no prefija `http://backend:9000`; `hero.image` y `gallery.image` pasan por la política; `card_hover_*` se normaliza en `store.ts` antes de `parseCardVisualOverrides` (se preserva la pureza de `card-visual.ts`).
 - **Antes/después:** antes, ficha 27 imgs / 21 ok / 6 rotas y home con URLs `10.110.110.19`; tras el arreglo, verificación HTTP determinista de todas las `src` referenciadas: `/es` 40 refs, `/es/catalogo` 29, ficha 23, carrito 1, `/en` 40 → **0 rotas, 0 refs con host LAN**, `requestfailed` de imágenes vacío; canonical de ficha `http://10.110.110.19:8080/es/productos/jovy-ositos-surtidos` (origen público configurado). `/videos/JOVY-CALIDAD.webm` responde 200 (el fallo puntual fue una petición multimedia cancelada al navegar).
-- **Residual:** Admin/Medusa API siguen sirviendo `product.thumbnail`/`public.image` con URLs absolutas LAN almacenadas en BD (92 imágenes + 38 thumbnails); desde `localhost` fallarían en el Admin. No se hicieron reemplazos masivos en PostgreSQL; propuesta: normalizar en serialización de API o migración autorizada a rutas relativas. Validación LAN sigue bloqueada por AUD-01 (portproxy), no se declara validada.
+- **Residual:** Admin/Medusa API siguen sirviendo `product.thumbnail`/`public.image` con URLs absolutas LAN almacenadas en BD (92 imágenes + 37 thumbnails al conteo exacto del 2026-12-16); desde `localhost` fallarían en el Admin. No se hicieron reemplazos masivos en PostgreSQL; propuesta: normalizar en serialización de API o migración autorizada a rutas relativas. Validación LAN sigue bloqueada por AUD-01 (portproxy), no se declara validada.
 
 ### H.3 AUD-04 — Revisión de robustez del filtro (reforzado)
 
@@ -186,3 +186,68 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 - Docker: 4 servicios `jovycandy-share` healthy, `/health/ready` 200, 0 errores recientes en backend; base persistente con conteos esperados y pedidos #39/#40 intactos; sin contenedores/redes temporales residuales.
 - Archivos modificados en esta ronda (rama local, sin commit/push): `apps/backend/src/scripts/seed-initial-data.ts` (movido), `apps/backend/src/migration-scripts/initial-data-seed.ts` (eliminado del árbol), `apps/backend/src/lib/jovy/log-redaction.ts` y su test, `apps/backend/src/lib/jovy/__tests__/log-redaction.test.ts`, `apps/backend/medusa-config.ts`, `apps/backend/package.json`, `apps/storefront/next.config.ts`, `apps/storefront/src/lib/media/public-url.ts`, `apps/storefront/src/lib/cms/client.ts`, `apps/storefront/src/lib/medusa/store.ts`, `apps/storefront/src/app/[locale]/catalogo/page.tsx`, `apps/storefront/src/app/[locale]/productos/[handle]/page.tsx`, `compose.yaml`, `deploy/staging/compose.yaml`, `scripts/bootstrap-dev.ps1`, docs (`AUDITORIA-LAB`, `HALLAZGOS-JOVYPROJECTS`, `OPERACION-DOCKER-WSL-LAN`, `POLITICA-RESPONSIVE`) y arneses en `auditoria-lab/` (fuera de Git).
 - **Riesgos pendientes:** AUD-01 LAN/portproxy (elevación), AUD-03 logs NUL, AUD-05 poda de cache (requiere autorización), AUD-06 rutas vacías, AUD-07 pesos, P3-12 cabeceras, AUD-10 residual Admin/BD, validación visual con Browse y accesibilidad manual, caché editorial Nivel 2 no aplicada.
+
+## I. Consolidación 2026-12-16: AUD-09 casos límite, AUD-10-R y flujo Docker (rama local, sin commit)
+
+**Estado:** HEAD `9073e9d` + cambios locales de esta ronda, sin commit ni push. Backend demo recreado con la imagen nueva (`sha256:aeaf0f4ff8bc…`) sin tocar volúmenes; storefront `04591646e1c2…` sin cambios; 4 servicios `jovycandy-share` healthy. Base demo intacta: 1 store, 1 canal, 2 keys, 2 regiones, 60 productos activos, 120 variantes activas, 60 clientes, 40 pedidos; #39/#40 `pending`. Archivos ajenos de Obsidian no tocados.
+
+### I.1 AUD-09 — Casos límite y defaults de Medusa (corregido y validado)
+
+- **Hallazgo adicional:** Medusa 2.22.6 ejecuta `createDefaultsWorkflow` en `loaders/index.js` al cargar la app (también en `medusa exec`), creando store, canal y publishable key si faltan antes de que corra cualquier script. El clasificador distingue ahora: `empty` (0 entidades), `defaults` (1 store + 1 canal + ≥1 key, sin región ni productos → Medusa ya creó la base mínima), `initialized` (todo presente con 1 store/canal), `partial` (mezcla no equivalente a defaults) e `inconsistent` (≥2 stores o canales).
+- **Comportamiento del seed (`seed-initial-data.ts`):** `defaults`/`initialized` → omite sin escribir y registra `Initial seed omitted…`; `partial`/`inconsistent` → registra error y aborta con exit ≠ 0 sin escribir. `cappedSampleCount` obtiene conteos 0/1/2 (2 = ≥2) de muestras `take:2`.
+- **Validación aislada `validate-aud09-edge.sh` (ALL_PASS, PostgreSQL temp; no toca la demo):**
+  - Base vacía: `db:migrate` ×2 exit 0 y 0 entidades; `seed-initial` exit 0 con mensaje de defaults, store=1/canal=1/key≥1, vínculo store→canal y key→canal válidos; segunda ejecución omite y snapshot por tabla idéntico.
+  - Inconsistente (store duplicado): exit ≠ 0, mensaje `inconsistent`, snapshot idéntico (no escribe).
+  - Parcial (región sin productos): exit ≠ 0, mensaje `partially initialized`, snapshot idéntico, sin productos ni canal duplicado.
+  - Clon del dump: relaciones store→canal, key→canal y product→canal válidas; 40 pedidos; `db:migrate` ×2 con snapshot idéntico (no re-ejecuta seed); `seed-initial` omite (`initialized`) y snapshot idéntico; 60 productos y 40 pedidos conservados; `script_migrations` sin `initial-data-seed.js`.
+- **Pruebas unitarias:** `initial-seed-state.test.ts` (clasificación empty/defaults/initialized/partial/inconsistent y conteo acotado).
+- **Nota:** en un laboratorio vacío el catálogo comercial no lo crea `seed-initial` (omite por defaults); lo crean los seeds explícitos `seed-commerce-lab` + `seed-jovy-catalog` bajo perfil `seed`.
+
+### I.2 AUD-10-R — Medios en Admin API (corregido en salida de API; datos persistidos pendientes de autorización)
+
+- **Corrección:** nueva política `apps/backend/src/lib/jovy/media-url.ts` (sin acoplar backend→frontend) y middleware `apps/backend/src/api/middlewares/normalize-media-urls.ts` aplicado a `/admin/*` (después de `authorizeJovyAdmin`). Convierte URLs internas/antiguas (`10.110.110.19`, `backend`, `localhost`, loopback y rangos privados) con ruta `/static/` o `/uploads/` a rutas root-relative con `basePath` del backend (vacío en demo; `/api/medusa` en staging). Conserva CDN externas, `//host`, `data:`, `blob:`; es idempotente y no clona el payload si no hay cambios; si falla la normalización responde el payload original.
+- **Evidencia API (`probe-admin-media.py`):** `/admin/products?limit=100` → 420 referencias de medios, 312 relativas locales, 108 externas intactas, 0 fugas con host interno, 86 URLs locales distintas responden 200; logos 6, galería 6, eventos 3; demás endpoints 0 fugas. `RESULT=ALL_PASS`.
+- **Evidencia navegador (`verify-admin-media.mjs`, Playwright CLI):** Admin → Products, detalle de producto, Logos, Casa Jovy Galería, Marketing, Contenido, Novedades, Categorías: 0 imágenes rotas, 0 refs LAN, 0 `requestfailed` de medios, 0 respuestas 4xx/5xx de medios, 0 errores de consola. `ALL_PASS`. Storefront sigue 0 rotas y 0 refs LAN (`verify-media.mjs`).
+- **Inventario exacto persistido (demo, solo lectura):** `product.thumbnail` 37, `image.url` 92, `order_line_item.thumbnail` 16, `cart_line_item.thumbnail` 45 = **190 filas**. Lista completa en `auditoria-lab/media-normalize-affected-2026-12-16.tsv` (fuera de Git). No se modificó la BD.
+- **Script preparado:** `apps/backend/src/scripts/normalize-media-urls.ts` (`pnpm --dir apps/backend media:normalize`), dry-run por defecto; aplicar requiere `CONFIRM_NORMALIZE_MEDIA_URLS=normalize-media-urls` y snapshots históricos requieren además `NORMALIZE_MEDIA_SNAPSHOTS=1`. Validado sobre clon aislado (`validate-media-normalize.sh`, ALL_PASS): dry-run 190 cambios sin modificar; apply catálogo 129 (37+92) sin tocar snapshots; apply snapshots 61 (16+45); segunda aplicación 0 cambios; 40 pedidos, #39/#40 y vínculo store→canal intactos; 35 imágenes no-LAN/CDN sin cambios. Plan de rollback: restaurar el dump verificado de §I.3 (o re-ejecutar desde respaldo); el dry-run sobre la demo se ejecutó sin cambios.
+
+### I.3 Respaldo persistente (verificado)
+
+- Copia persistente fuera del repo en WSL: `/home/opdatos/jovy-backups/jovycandy_demo_2026-12-16.sql` (directorio `700`, archivo `600`, 5,416,638 B, SHA-256 `66040535c6eb49e0f75adcd2e587523c3f71830da9752342e43bf142140f3d97`); `/tmp/jovy-backups` se conserva sin borrar.
+- `verify-backup-restore.sh` (ALL_PASS): restauración en PostgreSQL aislado exit 0; snapshot por tabla idéntico al de la base demo viva (todas las tablas, excluye `script_migrations`); 1 store, 1 canal, 2 keys, 2 regiones, 60 productos, 120 variantes, 60 clientes, 40 pedidos y #39/#40 `pending`.
+- **Controles:** respaldo local con permisos restringidos; contiene datos sintéticos de demo. Si se usara con datos reales de clientes: cifrar en reposo, política de retención y acceso restringido; no subir a servicios externos.
+
+### I.4 Flujo oficial Docker Compose (aislado `audit-flow`, ALL_PASS)
+
+- `--profile seed up -d --no-build` sobre base vacía: one-shots `migrate`, `bootstrap-key`, `seed-initial`, `seed` exit 0; gateway/health 200, storefront `/es` 200, backend `/health/ready` 200; resultado 1 store, 1 canal, 2 keys, 1 región, 25 productos.
+- `up -d` normal posterior: re-ejecuta los one-shots del perfil por defecto (`migrate`, `bootstrap-key`) de forma idempotente (snapshot de datos idéntico) y **no** re-ejecuta `seed-initial` ni `seed` (StartedAt/ID sin cambios).
+- `up -d --force-recreate --no-deps backend storefront`: healthy y datos idénticos.
+- One-shot fallido (migrate exit 1 simulado): un nuevo `up -d migrate` lo reinicia, completa exit 0 y el backend arranca; snapshot idéntico.
+- Procedimiento documentado en `docs/proyecto/07-infraestructura-devops/OPERACION-DOCKER-WSL-LAN.md`. En la demo compartida persisten los one-shots inertes del incidente (`migrate` Exited 1, `seed`/`bootstrap-key` Created); no se eliminaron ni recrearon en esta ronda.
+
+### I.5 Regresión y estado de AUD-02 / AUD-04
+
+- **Typecheck:** backend y storefront OK. **Unitarias backend focalizadas:** 54/54 (log-redaction, media-url, initial-seed-state, media, order-access, security-policy).
+- **Responsive E2E:** 1.ª corrida con fallo transitorio en `/es/checkout` a 320 px durante streaming del skeleton (`scrollWidth 336` vs `320`); 2.ª corrida **11 passed / 3 skipped / 0 failed**. No se reprodujo; storefront no se modificó en esta ronda (se registra como flake a vigilar).
+- **`verify-ui2.mjs`:** catálogo 12, familia Rings 7, búsqueda 1, orden asc/desc distinto, ficha 3 variantes/precios, carrito añadir/eliminar, 0 errores de consola/página. **`verify-product-handle.sh`:** regiones 2, México MXN con 3 variantes y `calculated_price`, handle inexistente 200, sin región 400, región inválida 400, sin publishable key 400 (ALL_PASS).
+- **Benchmark ficha (20 muestras, contenedores temporales, mismo backend):** previa 410 ms mediana / p95 516 / min 387 / max 670 → actual 347 ms / 379 / 331 / 385; llamadas backend 20→14, CMS 18→9, payload productos 191,422→17,579 B. `/es` y catálogo no concluyentes por varianza (home p95 272→306; catálogo p95 435→359). AUD-02 no revertido; AUD-04 re-sondeado en vivo: 0 apariciones de secretos sintéticos, `path`/`referrer` `[REDACTED]`, diagnóstico intacto y `X-Powered-By` ausente.
+- **Salud demo:** gateway 200, backend ready 200, storefront 200; 4 contenedores healthy, 0 reinicios; backend sin errores recientes. Log del storefront muestra avisos preexistentes de `Date.now()` en prerender (fuera de alcance).
+
+### I.6 Browse MCP
+
+- No expuesto en este arnés (sin herramientas `browse`; `~/.config/opencode` solo contiene `agents`, sin relay/permisos de sitio para el MCP). Se respetó el máximo de intentos razonables; la evidencia de interfaz es Playwright CLI (complementaria). No se declara validación con Browse MCP.
+
+### I.7 Archivos modificados en esta ronda (rama local, sin commit)
+
+- Nuevos: `apps/backend/src/lib/jovy/initial-seed-state.ts`, `__tests__/initial-seed-state.test.ts`, `apps/backend/src/lib/jovy/media-url.ts`, `__tests__/media-url.test.ts`, `apps/backend/src/api/middlewares/normalize-media-urls.ts`, `apps/backend/src/scripts/normalize-media-urls.ts`.
+- Modificados: `apps/backend/src/scripts/seed-initial-data.ts`, `apps/backend/src/api/middlewares.ts`, `apps/backend/package.json` (`media:normalize`), `docs/proyecto/08-pruebas-calidad/AUDITORIA-LAB-2026-12-15.md`, `docs/proyecto/11-seguimiento/HALLAZGOS-JOVYPROJECTS-2026-12-15.md`, `docs/proyecto/07-infraestructura-devops/OPERACION-DOCKER-WSL-LAN.md`.
+- Arneses fuera de Git en `auditoria-lab/`: `validate-aud09-edge.sh`, `validate-media-normalize.sh`, `verify-backup-restore.sh`, `validate-compose-flow.sh`, `probe-admin-media.py`, `verify-admin-media.mjs`, `verify-product-handle.sh`, `media-lan-inventory.sql`, `media-normalize-affected-2026-12-16.tsv`, ajustes de `BASE` en `probe-aud04*.sh`.
+- No se tocaron: datos de la demo, pedidos #39/#40, volúmenes, configuración operativa, secretos, archivos de Obsidian ni `.env`.
+
+### I.8 Riesgos restantes
+
+- AUD-01 LAN/portproxy (requiere elevación Windows/WSL); validación LAN no declarada.
+- AUD-10 datos persistidos: la API ya normaliza en salida; la limpieza definitiva en PostgreSQL queda preparada y probada en clon, pendiente de autorización.
+- Residuos one-shot del incidente en demo compartida sin tocar; evaluar antes de limpiar.
+- AUD-03 logs con byte NUL, AUD-05 poda de caché Docker (autorización), AUD-06 rutas vacías, AUD-07 pesos, P3-12 cabeceras, flake transitorio responsive 320 px en `/es/checkout`, avisos `Date.now()` del storefront, caché editorial Nivel 2 no aplicado, accesibilidad manual y validación visual con Browse MCP pendientes.
+- Sin commit, push ni despliegues de producción; dictamen NO-GO para producción se mantiene.
