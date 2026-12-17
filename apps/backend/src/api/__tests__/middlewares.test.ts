@@ -82,9 +82,20 @@ describe("autorización de las rutas administrativas", () => {
     expect(adminRoute!.methods).toBeUndefined()
     expect(guard).toBeDefined()
     // El observer de revalidación corre después del guardia: una petición no
-    // autorizada no debe emitir eventos editoriales.
-    expect(adminRoute!.middlewares).toHaveLength(2)
+    // autorizada no debe emitir eventos editoriales. La normalización de medios
+    // queda entre ambos para que toda respuesta Admin salga con rutas internas.
+    expect(adminRoute!.middlewares).toHaveLength(3)
+    expect(adminRoute!.middlewares?.[0]).toBe(guard)
     expect(adminRoute!.middlewares?.[1]).toBeDefined()
+    expect(adminRoute!.middlewares?.[2]).toBeDefined()
+  })
+
+  it("normaliza las URLs de medios en las respuestas de /store/*", () => {
+    const storeRoute = middlewares.routes?.find((route) => route.matcher === "/store/*")
+
+    expect(storeRoute?.methods).toBeUndefined()
+    expect(storeRoute?.middlewares).toHaveLength(1)
+    expect(storeRoute?.middlewares?.[0]).toBeDefined()
   })
 
   it("responde 401 sin sesión ni token", async () => {

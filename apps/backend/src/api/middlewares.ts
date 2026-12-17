@@ -290,6 +290,13 @@ export default defineMiddlewares({
     ...customerListMiddlewares,
     ...customerNoticeMiddlewares,
     ...restockSubscriptionMiddlewares,
+    // Toda la API Store comparte la política de medios del Admin: las URLs
+    // internas persistidas salen como rutas root-relative válidas para
+    // cualquier hostname de acceso.
+    {
+      matcher: "/store/*",
+      middlewares: [normalizeMediaUrls],
+    },
     {
       matcher: "/store/products",
       method: ["GET"],
