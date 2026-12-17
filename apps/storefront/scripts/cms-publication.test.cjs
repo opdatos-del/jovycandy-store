@@ -60,9 +60,11 @@ test("separa anuncios publicados por posición y respeta listas vacías", async 
     ] },
   }).getHomeContentFresh("es")
   assert.equal(content.promo[0].id, "modal")
-  assert.equal(content.promo[0].image, "https://medusa.example/uploads/modal.webp")
+  // `client.ts` delega la resolución en `publicMediaUrl`; aquí se sustituye
+  // por identidad, así que la ruta interna se conserva tal cual.
+  assert.equal(content.promo[0].image, "/uploads/modal.webp")
   assert.equal(content.hint[0].id, "logo")
-  assert.equal(content.hint[0].image, "https://medusa.example/uploads/logo.png")
+  assert.equal(content.hint[0].image, "/uploads/logo.png")
   const empty = await loadClient({}).getHomeContentFresh("es")
   assert.equal(empty.promo.length, 0)
   assert.equal(empty.hint.length, 0)
@@ -78,14 +80,14 @@ test("conserva una imagen CMS, su orden y eventos de vídeo", async () => {
   assert.equal(content.gallery[0].image, "/uploads/a.webp")
   assert.equal(content.events[0].title, "Event")
   assert.equal(content.events[0].image, null)
-  assert.equal(content.events[0].video, "https://medusa.example/uploads/a.mp4")
+  assert.equal(content.events[0].video, "/uploads/a.mp4")
 })
 
 test("un GIF publicado conserva su URL de imagen y no se trata como vídeo", async () => {
   const content = await loadClient({
     "/store/jovy/events": { events: [{ id: "gif", title: "Animación", media_type: "gif", media_url: "/uploads/test.gif" }] },
   }).getHomeContentFresh("es")
-  assert.equal(content.events[0].image, "https://medusa.example/uploads/test.gif")
+  assert.equal(content.events[0].image, "/uploads/test.gif")
   assert.equal(content.events[0].video, null)
 })
 
@@ -112,7 +114,7 @@ test("solo muestra lanzamientos vinculados a productos públicos o sin producto"
   }).getHomeContentFresh("es")
   assert.equal(Array.from(content.launches, (item) => item.id).join(","), "l1,l3")
   assert.equal(content.launches[0].handle, "visible")
-  assert.equal(content.launches[0].image, "https://medusa.example/uploads/1.webp")
+  assert.equal(content.launches[0].image, "/uploads/1.webp")
 })
 
 test("respeta categorías del CMS sin reponer categorías o imágenes históricas", async () => {
@@ -123,7 +125,7 @@ test("respeta categorías del CMS sin reponer categorías o imágenes histórica
     ] },
   }).getHomeContentFresh("es")
   assert.equal(Array.from(content.categories, (category) => category.key).join(","), "chamoy,sazonador")
-  assert.equal(content.categories[0].image, "https://medusa.example/uploads/new.webp")
+  assert.equal(content.categories[0].image, "/uploads/new.webp")
   assert.equal(content.categories[0].logo, "/assets/brand/isotypes/isotipo-chamoy.webp")
   assert.equal(content.categories[1].image, null)
   assert.equal(content.categories[1].comingSoon, true)
