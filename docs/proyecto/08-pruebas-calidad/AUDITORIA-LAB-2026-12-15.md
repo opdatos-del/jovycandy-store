@@ -354,3 +354,37 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 - Arneses fuera de Git: `verify-checkout-320.mjs`, `measure-cwv.mjs`, `measure-cls-sources.mjs`, `a11y-audit.mjs`, `verify-skip-link.mjs`, `probe-lan.ps1`, `probe-lan2.ps1`, `run-responsive.sh`, ajustes de `validate-aud09-edge.sh`/`verify-backup-restore.sh`.
 - **Comandos elevados preparados en `auditoria-lab/fix-lan-elevated.ps1`** (selecciona IP LAN/WSL actuales, recrea regla, reinicia `iphlpsvc`, crea regla firewall y verifica listener). La sesión actual no es administrador (`IsInRole Administrator` = False); no se ejecutó.
 - Pendientes: AUD-01 elevación, AUD-15 contraste footer/secciones teal (decisión de diseño), interacción real en CWV tras fix de CLS, exposición nativa MCP de browse en el arnés, 61 snapshots históricos de medios.
+
+## L. Cierre de CI del PR #1 (2026-12-17)
+
+**Estado Git:** rama `fix/aud02-aud04` publicada en `origin`; HEAD `f66df8c` (secuencia sobre `origin/dev` en `ba5618a`: `9073e9d`, `2f08563`, `d2b76f1`, `3422c8c`, `fd90b5a`, `276b903`, `f66df8c`). PR [#1](https://github.com/opdatos-del/jovycandy-store/pull/1) contra `dev`: **CI 5/5 en verde** (Tipos Medusa y build, Tipos/lint/unitarias, Integración de módulos, Integración HTTP, Secretos y dependencias). Archivos ajenos de Obsidian excluidos; sin cambios en datos, volúmenes ni secretos.
+
+### L.1 Fallos de CI corregidos
+
+1. **Unitaria `src/api/__tests__/middlewares.test.ts`:** esperaba 2 middlewares en `/admin/*`; el orden real es `[authorizeJovyAdmin, normalizeMediaUrls, notifyContentChange]`. Test actualizado a longitud 3 y orden explícito (guard primero, normalización antes del observer), más comprobación del middleware de medios en `/store/*`.
+2. **Integración HTTP `events-media.spec.ts`:** el Admin API ya normalizaba URLs internas a rutas root-relative mientras `/store/*` devolvía absolutas con host del backend. Se aplicó `normalizeMediaUrls` también a `/store/*` en `apps/backend/src/api/middlewares.ts`, unificando la política de salida Admin/Store; el spec de integración pasa sin cambios y la suite HTTP completa queda verde.
+3. **Scripts E2E `cms-publication.test.cjs`:** expectativas obsoletas con `https://medusa.example/uploads/...` tras delegar `client.ts` en `publicMediaUrl`; el stub del test es identidad y las expectativas ahora son rutas relativas (`/uploads/...`), coherentes con el gateway same-origin del laboratorio. `pnpm --dir apps/storefront test:scripts`: 18/18.
+
+### L.2 Validación local
+
+- `pnpm --dir apps/backend test:unit src/api/__tests__/middlewares.test.ts src/lib/jovy/__tests__/media-url.test.ts`: 2 suites, 22/22.
+- `pnpm --dir apps/backend typecheck`: OK.
+- `pnpm --dir apps/storefront test:scripts`: 18/18.
+- CI del PR #1 (run de `f66df8c`): 5/5 jobs verdes.
+
+### L.3 Archivos modificados en este cierre
+
+- `apps/backend/src/api/middlewares.ts` (middleware de medios en `/store/*`).
+- `apps/backend/src/api/__tests__/middlewares.test.ts` (orden Admin y cobertura de `/store/*`).
+- `apps/storefront/scripts/cms-publication.test.cjs` (expectativas relativas de medios).
+- `docs/proyecto/08-pruebas-calidad/AUDITORIA-LAB-2026-12-15.md`, `docs/proyecto/11-seguimiento/HALLAZGOS-JOVYPROJECTS-2026-12-15.md`.
+
+### L.4 Riesgos y límites que permanecen
+
+- **NO-GO de producción** se mantiene; alcance exclusivamente B2C y laboratorio.
+- AUD-01 LAN/portproxy: pendiente de ejecutar `auditoria-lab/fix-lan-elevated.ps1` en consola elevada; validación LAN no declarada.
+- AUD-15 contraste footer/secciones `#00AFAA`: requiere decisión de diseño.
+- AUD-10-R: aplicación en PostgreSQL limitada al catálogo (129 filas); 61 referencias históricas en snapshots de carrito/pedido siguen pendientes de aprobación explícita.
+- CWV de campo e INP real: los datos son de laboratorio; la interacción real post-fix de CLS y la exposición nativa de herramientas MCP Browse quedan para la próxima iteración.
+- AUD-03, AUD-06, AUD-07 y residual de AUD-05 (10,7 GB de build cache) sin cambios.
+- Exposición nativa de Browse MCP en el arnés y validación visual con interacción de usuario en navegador real siguen como pendientes de la próxima auditoría focalizada (el runtime `browse` se usó vía CLI sobre navegador real).
