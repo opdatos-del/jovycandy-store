@@ -102,7 +102,9 @@ services:
 
   # Inicialización explícita de una base vacía (perfil `seed`). El seed
   # inicial no se ejecuta en el arranque normal; es idempotente y se omite si
-  # ya existen entidades comerciales base.
+  # ya existen entidades comerciales base. Depende de `bootstrap-key` para que
+  # `createDefaultsWorkflow` de Medusa se ejecute primero en un único proceso y
+  # no se dupliquen store/canal/key cuando backend y seeds arrancan a la vez.
   seed-initial:
     image: jovycandy-demo-backend:local
     profiles: ["seed"]
@@ -118,6 +120,8 @@ services:
       postgres:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      bootstrap-key:
         condition: service_completed_successfully
 
   seed:
@@ -160,6 +164,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      bootstrap-key:
+        condition: service_completed_successfully
 
   backend:
     image: jovycandy-demo-backend:local
@@ -178,6 +184,10 @@ services:
       postgres:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      # Serializa el primer arranque: bootstrap-key crea los defaults de Medusa
+      # antes de levantar backend/seed-initial y evitar duplicados por carrera.
+      bootstrap-key:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
