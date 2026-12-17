@@ -334,11 +334,13 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 | `/es/productos/jovy-ositos-surtidos` | 27 ms / 1 828 ms / 0 | 13 ms / 1 780 ms / 0 | 16 ms (20 eventos; clic variante) |
 | `/es/carrito` | 49 ms / 348 ms / 0.0173 | 17 ms / 188 ms / 0 | — |
 
-- **Hallazgo abierto (AUD-13):** CLS del catálogo por encima de 0.1; fuente principal del desplazamiento medida: `footer.app-footer` (0.09 escritorio). Requiere revisar dimensiones/espacio reservado de fuentes e imágenes/carga de catálogo antes de optimizar. No son métricas de campo ni INP real de usuarios; `maxEvent` es proxy de laboratorio.
+- **Hallazgo abierto (AUD-13):** CLS del catálogo por encima de 0.1 en la medición inicial; fuente principal medida: `footer.app-footer` (0.09 escritorio) al desaparecer el fallback de carga. Requiere revisar dimensiones/espacio reservado de fuentes e imágenes/carga de catálogo antes de optimizar. No son métricas de campo ni INP real de usuarios; `maxEvent` es proxy de laboratorio.
+- **Corrección posterior del CLS inicial:** `CatalogLoading` amplió el skeleton a 15 tarjetas y reserva `min-h-[calc(100svh+4rem)]` para que el footer quede fuera del viewport durante el streaming. Re-medición (`measure-cls-detail.mjs`): CLS **0** en 4/4 (escritorio y móvil). `measure-cwv.mjs` tras interacción programática (`selectOption`) muestra 0.0402 escritorio / 0.1819 móvil, atribuible al cambio de resultados sin marca de `hadRecentInput` del script; pendiente validar con interacción de usuario real en la próxima iteración.
 
 ### K.7 Accesibilidad (AUD-14)
 
 - axe-core en 5 rutas × 2 viewports: única violación `landmark-unique` moderada en `/es/catalogo` (etiqueta repetida entre `.catalog-shop` y `.catalog-results`). Corregido `aria-label` de `.catalog-shop` a `catalogBreadcrumb`; re-ejecución: **0 violaciones** en las 10 combinaciones (40–49 checks pasados, 1 incomplete por ruta que requiere revisión manual).
+- **Revisión manual de incomplete (`a11y-incomplete.mjs`):** todos los incomplete son `color-contrast` por fondos con gradiente/imágenes. Cálculo manual: blanco sobre footer `#00AFAA` = **2.72:1** (insuficiente para texto normal AA); blanco sobre `--color-jovy-teal-deep #007f7b` = **4.86:1**; azul `#0d3b6e` sobre blanco/crema ≈ 10.95:1. Se registra **AUD-15** abierto (requiere decisión de diseño: usar teal profundo o texto oscuro en footer y revisar secciones home con fondo `#00AFAA`).
 - Teclado: primer Tab enfoca «Saltar al contenido» con outline visible; Enter en `/es`, `/es/catalogo` y ficha lleva a `#contenido` con foco en `main`; orden de Tab coherente; menú móvil abre con teclado y cierra con Escape. No se declara conformidad WCAG completa.
 
 ### K.8 Acceso LAN (AUD-01)
@@ -348,6 +350,7 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 
 ### K.9 Archivos de Fase 3
 
-- `apps/storefront/src/app/[locale]/checkout/loading.tsx`, `apps/storefront/src/features/catalog/catalog-page.tsx`, `apps/storefront/src/lib/medusa/store.ts`, `apps/storefront/e2e/responsive.spec.ts`.
+- `apps/storefront/src/app/[locale]/checkout/loading.tsx`, `apps/storefront/src/features/catalog/catalog-page.tsx`, `apps/storefront/src/features/catalog/catalog-loading.tsx`, `apps/storefront/src/lib/medusa/store.ts`, `apps/storefront/e2e/responsive.spec.ts`.
 - Arneses fuera de Git: `verify-checkout-320.mjs`, `measure-cwv.mjs`, `measure-cls-sources.mjs`, `a11y-audit.mjs`, `verify-skip-link.mjs`, `probe-lan.ps1`, `probe-lan2.ps1`, `run-responsive.sh`, ajustes de `validate-aud09-edge.sh`/`verify-backup-restore.sh`.
-- Pendientes: AUD-01 elevación, AUD-13 CLS catálogo, revisión manual de incompletos axe, exposición nativa MCP de browse en el arnés, 61 snapshots históricos de medios.
+- **Comandos elevados preparados en `auditoria-lab/fix-lan-elevated.ps1`** (selecciona IP LAN/WSL actuales, recrea regla, reinicia `iphlpsvc`, crea regla firewall y verifica listener). La sesión actual no es administrador (`IsInRole Administrator` = False); no se ejecutó.
+- Pendientes: AUD-01 elevación, AUD-15 contraste footer/secciones teal (decisión de diseño), interacción real en CWV tras fix de CLS, exposición nativa MCP de browse en el arnés, 61 snapshots históricos de medios.
