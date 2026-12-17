@@ -383,8 +383,17 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 
 - **NO-GO de producción** se mantiene; alcance exclusivamente B2C y laboratorio.
 - AUD-01 LAN/portproxy: pendiente de ejecutar `auditoria-lab/fix-lan-elevated.ps1` en consola elevada; validación LAN no declarada.
-- AUD-15 contraste footer/secciones `#00AFAA`: requiere decisión de diseño.
+- AUD-15 contraste footer/secciones `#00AFAA`: corregido en `b1f392a` (footer y textos teal); validación visual/axe pendiente sobre imagen reconstruida.
 - AUD-10-R: aplicación en PostgreSQL limitada al catálogo (129 filas); 61 referencias históricas en snapshots de carrito/pedido siguen pendientes de aprobación explícita.
 - CWV de campo e INP real: los datos son de laboratorio; la interacción real post-fix de CLS y la exposición nativa de herramientas MCP Browse quedan para la próxima iteración.
 - AUD-03, AUD-06, AUD-07 y residual de AUD-05 (10,7 GB de build cache) sin cambios.
 - Exposición nativa de Browse MCP en el arnés y validación visual con interacción de usuario en navegador real siguen como pendientes de la próxima auditoría focalizada (el runtime `browse` se usó vía CLI sobre navegador real).
+
+## M. Cierre AUD-15 — contraste de texto (2026-12-17)
+
+**Commit:** `b1f392a` · rama `fix/aud02-aud04`.
+
+- **Causa:** textos pequeños sobre teal brillante no alcanzaban AA: blanco sobre footer `#00AFAA` = 2.72:1, eyebrow teal `#00afaa` sobre `#fffaf0` = 2.62:1 y `text-jovy-teal` sobre `bg-jovy-ink #0d3b6e` = 4.13:1.
+- **Cambio:** footer a `#007F7B` (blanco 4.86:1); `contact-dialog` success eyebrow a `text-jovy-teal-deep` (4.67:1 sobre `#fffaf0`); `account-shell` eyebrow sobre navy a `text-jovy-teal-soft` (10.44:1). El resto de usos de `#00AFAA` son tokens/acentos decorativos (oleada, puntos, fondo de hero, iconos `aria-hidden`) sin texto encima.
+- **Validación:** cálculo WCAG con la fórmula de luminancia y `pnpm --filter storefront typecheck` OK. Pendiente medición axe/visual sobre build/demo reconstruida (la demo compartida conserva imagen previa sin autorización para reconstruirla).
+- **NO-GO de producción se mantiene**; alcance exclusivamente B2C/laboratorio.
