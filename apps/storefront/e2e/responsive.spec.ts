@@ -114,6 +114,34 @@ test.describe("interacciones móviles", () => {
   })
 })
 
+test.describe("checkout en carga a 320px", () => {
+  test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
+
+  test("sin desbordamiento durante el streaming del skeleton", async ({ page }) => {
+    await preventAutoPromo(page)
+    await page.goto("/es/checkout", { waitUntil: "commit" })
+
+    let maxOverflow = 0
+    for (let i = 0; i < 80; i++) {
+      const sample = await page
+        .evaluate(() => {
+          const root = document.documentElement
+          const styled = getComputedStyle(document.body).display === "flex"
+          const main = Boolean(document.querySelector("main"))
+          if (!styled || !main) return null
+          return root.scrollWidth - root.clientWidth
+        })
+        .catch(() => null)
+      if (sample && sample > 0) maxOverflow = Math.max(maxOverflow, sample)
+      await page.waitForTimeout(25)
+    }
+
+    await expect(page.locator("main").first()).toBeVisible()
+    expect(maxOverflow, "el skeleton de checkout desborda en 320px").toBe(0)
+    await expectNoHorizontalOverflow(page, "/es/checkout cargado")
+  })
+})
+
 test.describe("login del Admin", () => {
   for (const width of [320, 375, 768]) {
     test(`sin desbordamiento en ${width}px`, async ({ page }) => {

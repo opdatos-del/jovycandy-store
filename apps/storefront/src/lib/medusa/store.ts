@@ -344,7 +344,9 @@ const MEXICO_REGION_TTL_MS = 5 * 60_000
 let mexicoRegionCache: { region: StoreRegion | null; expires: number } | null = null
 
 export async function getMexicoRegion(): Promise<StoreRegion | null> {
-  if (mexicoRegionCache && mexicoRegionCache.expires > Date.now()) {
+  // TTL con reloj monótono: evita `Date.now()` en prerender (Next lo reporta
+  // como valor inestable) y conserva la caché corta entre peticiones.
+  if (mexicoRegionCache && mexicoRegionCache.expires > performance.now()) {
     return mexicoRegionCache.region
   }
   const payload = await storeFetch<{ regions?: StoreRegion[] }>("/regions", {
@@ -355,7 +357,7 @@ export async function getMexicoRegion(): Promise<StoreRegion | null> {
     null
   // La región de laboratorio es estable. Evita repetir una consulta que Medusa
   // puede bloquear en llamadas sucesivas después de completar un pedido.
-  mexicoRegionCache = { region, expires: Date.now() + MEXICO_REGION_TTL_MS }
+  mexicoRegionCache = { region, expires: performance.now() + MEXICO_REGION_TTL_MS }
   return region
 }
 
