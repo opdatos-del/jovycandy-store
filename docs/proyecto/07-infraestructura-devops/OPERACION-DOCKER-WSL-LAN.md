@@ -43,17 +43,29 @@ La demo usa one-shots ordenados en el arranque normal:
 
 1. `postgres` healthy.
 2. `migrate` aplica migraciones de esquema y search (no ejecuta seeds).
-3. `bootstrap-key` asegura la publishable key (requiere base ya inicializada).
-4. `backend` y `storefront` healthy.
-5. `gateway` healthy.
+3. `bootstrap-key` asegura la publishable key en `demo-data`. Es el primer proceso que carga la app Medusa tras `migrate`; en una base vacía `createDefaultsWorkflow` crea el store, sales channel y publishable key por defecto, y ese orden serializa la inicialización.
+4. `backend` depende de `postgres` healthy + `migrate` y `bootstrap-key` completados. `seed-initial` (perfil `seed`) depende de `migrate` + `bootstrap-key`; `seed` depende de `seed-initial` + `bootstrap-key`; `superadmin` (perfil `admin`) depende de `migrate` + `bootstrap-key`.
+5. `storefront` depende de `backend` healthy + `bootstrap-key`; `gateway` de `backend` y `storefront` healthy.
+
+> **Serialización del primer arranque (2026-12-16):** hacer que `backend`/`seed-initial`/`superadmin` dependan de `bootstrap-key` evita que dos procesos Medusa ejecuten `createDefaultsWorkflow` a la vez sobre una base vacía y creen store/canal duplicados (carrera reproducida al construir desde cero).
 
 **Base vacía (inicialización explícita, perfil `seed`):** `docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml --profile seed up -d --build` ejecuta `migrate` (solo esquema/search), `bootstrap-key`, `seed-initial`, `seed` (comercio de laboratorio y catálogo Jovy) y luego la aplicación. Medusa 2.22.6 ejecuta `createDefaultsWorkflow` al cargar la app y crea store/canal/publishable key si faltan; `seed-initial` clasifica el estado (`empty`/`defaults`/`initialized`/`partial`/`inconsistent`), omite sin escribir en `defaults`/`initialized` y aborta con error en `partial`/`inconsistent`. El catálogo comercial lo crean los seeds explícitos del perfil `seed`. No depender de `docker start` como sustituto del arranque normal.
 
 Healthchecks: `pg_isready`, `/health/ready` del backend, `/` del storefront y `/health` del gateway. `restart: unless-stopped` en servicios de aplicación; one-shots `restart: "no"`.
 
+## Reconstrucción desde Git (demo aislada)
+
+1. `git checkout` de la rama/commit a reconstruir en `prototipo/` (no requiere Node ni PostgreSQL en el host; solo Docker Engine con Compose v2 en WSL Debian).
+2. Crear `.env` ignorado en la raíz de `prototipo/` con los secretos y configuración de demo (`scripts/demo/generate-demo-env.ps1` genera valores locales; variables obligatorias: `JOVY_DEMO_MODE`, `POSTGRES_*`, `JWT_SECRET`, `COOKIE_SECRET`, `AUTH_MFA_ENCRYPTION_KEY`, `JOVY_COMMERCE_SECRET`, `JOVY_REVALIDATION_SECRET`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD`, `PUBLIC_BASE_URL`, `PUBLIC_MEDUSA_URL`, `PUBLIC_STOREFRONT_URL`, puertos/bind). No versionar `.env` ni respaldos.
+3. **Base nueva:** `docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml --profile seed up -d --build`. Genera defaults de Medusa, publishable key, región, envíos, inventario, catálogo y fichas editoriales; deja `store=1`, `sales_channel=1`, `api_key=2`, `region=1`, `product=25` y 59 variantes (Medusa de laboratorio).
+4. **Usuario Admin inicial (una sola vez):** `docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml --profile admin run --rm --no-deps superadmin` (requiere `DEMO_ADMIN_EMAIL`/`DEMO_ADMIN_PASSWORD` en `.env`).
+5. **Arranques posteriores:** `docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml up -d`. No ejecuta seeds de perfil; `migrate`/`bootstrap-key` son idempotentes.
+6. **Restaurar datos existentes:** conservar el volumen PostgreSQL y recrear solo apps (`up -d --no-deps --force-recreate backend storefront`) o restaurar el dump verificado (`~/jovy-backups/jovycandy_demo_2026-12-16.sql`, SHA-256 `66040535…40f3d97`) en un PostgreSQL aislado antes de cualquier reemplazo.
+7. **Publicación:** solo gateway en `8080` con `compose.share.yaml`; para LAN usar `scripts/share-demo.ps1` (portproxy requiere elevación y sigue pendiente AUD-01). No usar `down -v` sin autorización.
+
 ## Inicialización, seed y recuperación (2026-12-16)
 
-Procedimiento oficial validado en proyecto aislado (`auditoria-lab/validate-compose-flow.sh`):
+Procedimiento oficial validado en proyecto aislado (`auditoria-lab/validate-compose-flow.sh` y `validate-baseline.sh`):
 
 | Escenario | Comando | Resultado esperado |
 |---|---|---|

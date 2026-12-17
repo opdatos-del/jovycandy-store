@@ -251,3 +251,42 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 - Residuos one-shot del incidente en demo compartida sin tocar; evaluar antes de limpiar.
 - AUD-03 logs con byte NUL, AUD-05 poda de caché Docker (autorización), AUD-06 rutas vacías, AUD-07 pesos, P3-12 cabeceras, flake transitorio responsive 320 px en `/es/checkout`, avisos `Date.now()` del storefront, caché editorial Nivel 2 no aplicado, accesibilidad manual y validación visual con Browse MCP pendientes.
 - Sin commit, push ni despliegues de producción; dictamen NO-GO para producción se mantiene.
+
+## J. Cierre de integración y baseline reproducible (2026-12-16, sin commit)
+
+**Estado Git:** rama `fix/aud02-aud04`, HEAD `2f08563` (sobre `origin/dev` en `ba5618a`; commits de auditoría `9073e9d` + `2f08563`). Diff candidato frente a `origin/dev`: **26 archivos versionados** (18 en `apps/`, `compose.yaml`, `deploy/staging/compose.yaml`, `scripts/bootstrap-dev.ps1` y 5 documentos); 5 de ellos con ajustes de cierre sin commit (`compose.yaml`, `OPERACION-DOCKER-WSL-LAN.md`, `AUDITORIA-LAB-2026-12-15.md`, `HALLAZGOS-JOVYPROJECTS-2026-12-15.md`, `docs/110-DOCKER-PRESENTACION-LOCAL.md`). Archivos ajenos de Obsidian excluidos (`docs/.obsidian/*`). Sin `.env`, `.sql`, respaldos, claves ni binarios entre los candidatos.
+
+### J.1 Reproducibilidad desde árbol actual (proyecto aislado `audit-baseline`)
+
+- `auditoria-lab/validate-baseline.sh` construyó backend (`sha256:5337be5b5eec…`) y storefront (`sha256:6d1dae602107…`) desde el árbol actual y ejecutó el flujo completo; **ALL_PASS**:
+  - Primer arranque con `--profile seed`: `migrate`, `bootstrap-key`, `seed-initial`, `seed` exit 0; `gateway /health` 200, `/es` 200, `/health/ready` 200; **1 store, 1 canal, 1 región, 25 productos, 59 variantes, 61 precios, 6 categorías**; vínculo store→canal correcto; `initial-data-seed.js` ausente en `script_migrations`; Store API responde producto `jovy-ositos-surtidos` con 3 variantes y precios calculados.
+  - Arranque normal posterior: `migrate`/`bootstrap-key` exit 0 idempotentes; `seed-initial`/`seed` del perfil no se re-ejecutan (ID/StartedAt sin cambios); snapshot por tabla idéntico.
+  - Recreación de backend y storefront (`--force-recreate --no-deps`): health 200, snapshot idéntico y seeds no re-ejecutados.
+- **Carrera detectada y corregida en `compose.yaml`:** al construir desde cero, `bootstrap-key`, `seed-initial` y `backend` arrancaban en paralelo tras `migrate`; cada proceso Medusa ejecuta `createDefaultsWorkflow` y la carrera creó **2 stores y 2 canales**, provocando aborto de `seed-initial` y fallo de seeds. Se añadió dependencia `bootstrap-key: service_completed_successfully` a `seed-initial`, `backend` y `superadmin`, serializando el primer arranque antes de levantar otros procesos Medusa. Re-ejecutada la baseline desde árbol actual: **ALL_PASS** sin duplicados. `OPERACION-DOCKER-WSL-LAN.md` refleja el orden resultante.
+
+### J.2 Seguridad y regresión
+
+- **Unitarias focalizadas backend:** 8 suites / **63/63** (log-redaction, media-url, initial-seed-state, media, order-access, security-policy, payment-integrity, cart-channel-transition). **Typecheck backend y storefront:** OK. **Build desde árbol:** OK (backend + storefront).
+- **AUD-04/AUD-10/AUD-09:** redacción de logs, normalización de medios y casos límite de inicialización cubiertos por las suites; `validate-aud09-edge.sh` (casos vacía/defaults/parcial/inconsistente/clon) quedó validada en la ronda previa; sin cambios de código desde `2f08563`; el rerun de cierre en PostgreSQL temporal se interrumpió por bloqueo de disco del host (ver J.4).
+- **Responsive:** misma commit de storefront sin cambios; evidencia de esta sesión: una corrida con fallo transitorio en `/es/checkout` a 320 px durante skeleton de cabecera (`scrollWidth 336` vs `320`) y la siguiente **11 passed / 3 skipped / 0 failed** (3 casos CMS autenticados omitidos sin credenciales exportadas; login Admin 3/3). La comprobación focalizada de `/es/checkout` a 320 px queda en el plan de la próxima auditoría.
+- **Integridad de backup/demo:** respaldo persistente verificado en ronda previa (restauración idéntica a la demo viva; 60 productos/120 variantes/40 pedidos; #39/#40 `pending`). No se tocaron volúmenes ni datos de la base compartida.
+
+### J.3 AUD-10-R — confirmación y decisión separada
+
+- Se mantiene la normalización en la salida de la API Admin (`media-url.ts` + middleware); **no se ejecutó** el script de modificación de PostgreSQL: siguen **190 filas** con host LAN persistido (37 `product.thumbnail` + 92 `image.url` + 16 `order_line_item.thumbnail` + 45 `cart_line_item.thumbnail`).
+- Decisión propuesta (separada, pendiente de autorización): **fase catálogo = 129 referencias** (`product.thumbnail` 37 + `image.url` 92) con `CONFIRM_NORMALIZE_MEDIA_URLS=normalize-media-urls` y **sin** `NORMALIZE_MEDIA_SNAPSHOTS`; **preservar inicialmente las 61 referencias históricas** de `cart_line_item`/`order_line_item` hasta aprobación explícita. Respaldo verificado previo como rollback; aplicar solo en ventana autorizada.
+
+### J.4 Bloqueo de infraestructura al cierre
+
+- Tras el build completo de baseline, la unidad `C:` del host alcanzó **0 bytes disponibles** (`238 GB` usados; 207 MB libres al final) y WSL/Debian empezó a devolver errores de E/S (`/usr/bin/*: Input/output error`, segfaults de binarios) y el gateway de la demo `502`. Por regla de antibucle se detuvieron los intentos de re-ejecución con Docker/WSL en lugar de reiniciar la distro o podar Docker sin autorización. No se modificaron volúmenes ni la base; el bloqueo impidió re-ejecutar en esta pasada la suite responsive y la comprobación focalizada 320 px. El respaldo persistente y los datos de la demo permanecen en la distro WSL y requieren liberar espacio en Windows/compactar Docker con autorización antes del siguiente ciclo.
+
+### J.5 Plan de próxima auditoría (focalizado, no ejecutado)
+
+1. **Recuperar OpenCode Browse MCP:** revisar servidor MCP/relay, extensión en Brave, conexión y permisos de sitio para `http://localhost:8080`; abrir pestañas y validar DOM/consola/red reales; si sigue ausente, documentar cobertura bloqueada.
+2. **Acceso LAN (AUD-01):** confirmar IP actual de WSL/host, regla `portproxy`, listener y firewall; preparar comandos elevados mínimos; validar `/health/ready` desde otro dispositivo; no exponer a Internet.
+3. **Checkout responsive 320 px:** reproducir `/es/checkout` a 320 px con espera de hidratación/streaming, identificar si el desborde viene del skeleton de cabecera (`jovy-skeleton`), corregir si procede con prueba de regresión y repetir suite completa con credenciales Admin.
+4. **Warnings `Date.now()` de prerender:** localizar usos en catálogo/ficha bajo Next 16 `cacheComponents`, sustituir por valores deterministas o estrategia compatible y verificar build sin warnings conservando contenido.
+5. **Core Web Vitals reales:** medir LCP, CLS, INP, TTFB en navegador real (frío/caliente, móvil/escritorio) con interacciones representativas; no extrapolar de laboratorio a usuarios productivos.
+6. **Accesibilidad:** navegación manual con teclado (foco, orden Tab, modales/menú, skip links), contraste y movimiento reducido, complementada con axe/Lighthouse Accessibility sin declarar conformidad solo por herramientas.
+
+- **Pendiente de autorización:** liberar espacio/poda Docker (AUD-05) para recuperar WSL; commit/push de los cambios de cierre (`compose.yaml` + docs); aplicar normalización de 129 referencias de catálogo (y decidir aparte 61 históricas); limpiar one-shots residuales de la demo compartida; reconstruir la demo compartida desde Git con la nueva imagen; PR/merge a `dev`; elevación portproxy LAN.
