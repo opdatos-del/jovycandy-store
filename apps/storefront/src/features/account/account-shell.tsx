@@ -290,7 +290,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                     className="h-11 w-auto object-contain"
                   />
                 </span>
-                <p className="mt-8 text-xs font-semibold uppercase tracking-[0.22em] text-jovy-teal">
+                <p className="mt-8 text-xs font-semibold uppercase tracking-[0.22em] text-jovy-teal-soft">
                   {spanish ? "Tu espacio Jovy" : "Your Jovy space"}
                 </p>
                 <h2 className="mt-3 max-w-xs text-3xl font-semibold leading-tight tracking-tight">
