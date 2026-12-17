@@ -290,3 +290,64 @@ Ninguna corrección de código funcional en esta corrida: no se confirmó un def
 6. **Accesibilidad:** navegación manual con teclado (foco, orden Tab, modales/menú, skip links), contraste y movimiento reducido, complementada con axe/Lighthouse Accessibility sin declarar conformidad solo por herramientas.
 
 - **Pendiente de autorización:** liberar espacio/poda Docker (AUD-05) para recuperar WSL; commit/push de los cambios de cierre (`compose.yaml` + docs); aplicar normalización de 129 referencias de catálogo (y decidir aparte 61 históricas); limpiar one-shots residuales de la demo compartida; reconstruir la demo compartida desde Git con la nueva imagen; PR/merge a `dev`; elevación portproxy LAN.
+
+## K. Auditoría focalizada y normalización aplicada (2026-12-17)
+
+**Estado Git:** rama `fix/aud02-aud04`, commits `9073e9d`, `2f08563`, `d2b76f1` (PR [#1](https://github.com/opdatos-del/jovycandy-store/pull/1) abierto contra `dev`); cambios de Fase 3 pendientes de commit al redactar esta sección.
+
+### K.1 Recuperación del entorno (Fase 0)
+
+- `C:` pasó de 0 bytes reales libres a **40,2 GB libres**: poda controlada de build cache (`30,26 GB`) e imágenes colgantes; VHDX de Debian compactado de `68,5 GB` a `32,3 GB` (`wsl --manage Debian --compact`). Sin tocar volúmenes ni `down -v`.
+- WSL/Docker sanos sin errores E/S; demo healthy con `/health`, `/health/ready` y `/es` = 200; base 1 store, 1 canal, 2 keys, 2 regiones, 60 productos, 120 variantes, 40 pedidos; #39/#40 `pending`; backup 16-dic con SHA-256 intacto.
+- One-shots residuales del incidente eliminados y rehechos por Compose: `migrate` exit 0, `bootstrap-key` exit 0; sin `seed-1` residual; contenedores/red temporales de auditoría limpiados.
+
+### K.2 AUD-10-R aplicado solo a catálogo
+
+- Respaldo fresco previo: `/home/opdatos/jovy-backups/jovycandy_demo_2026-12-17.sql` (5,417,789 B, SHA-256 `2a2d8561a5b77a7f6af4d813eebe34bb2c8678d6191ced83112f333ec31ac1e5`), restauración aislada idéntica a la demo viva (`verify-backup-restore.sh` ALL_PASS).
+- Dry-run sobre demo: 190 cambios totales. Aplicado solo catálogo (`CONFIRM_NORMALIZE_MEDIA_URLS=normalize-media-urls`, sin snapshots): **37 product.thumbnail + 92 image.url = 129 filas** normalizadas a `/static/...`.
+- Resultado: 0 filas LAN en `product.thumbnail`/`image.url`; **61 históricas preservadas** (16 `order_line_item.thumbnail` + 45 `cart_line_item.thumbnail`); 35 URLs no-LAN/CDN intactas; 60 productos, 120 variantes, 40 pedidos y #39/#40 intactos.
+- Evidencia: `probe-admin-media.py` ALL_PASS; `verify-admin-media.mjs` ALL_PASS; `verify-media.mjs` 0 imágenes rotas y 0 refs LAN.
+
+### K.3 Browse MCP / runtime real
+
+- `browse.exe 0.4.0` configurado en `~/.config/opencode/opencode.json` (`mcp.browse`) y con agentes OpenCode; el relay `http://127.0.0.1:19988` arrancó on-demand y la extensión respondió. Las herramientas MCP nativas no aparecen como tools de este arnés; se validó con el mismo runtime vía CLI `browse` sobre el navegador real.
+- Evidencia: `navigate` a `/es` y ficha 200 con título; `snapshot` de home; `eval` en ficha (27 imágenes, 0 rotas, 31 botones, h1 correcto); `emulate` 320 + `navigate /es/checkout` final 320/320; captura de consola 0 errores; red XHR/Fetch: 8 intercambios, todos 200, 0 fallos.
+
+### K.4 Checkout 320 px (AUD-11)
+
+- Causa: `apps/storefront/src/app/[locale]/checkout/loading.tsx` usaba `Skeleton width={320}` dentro de contenedor con `px-4` (16 px); en 320 px el borde derecho queda en 336 (16 px de overflow) durante el streaming.
+- Corrección: `width="min(320px, 100%)"` y test de regresión E2E en `e2e/responsive.spec.ts` que muestrea el streaming solo con CSS y `<main>` aplicados.
+- Evidencia: antes 16 px en 2/3 corridas; tras fix 3/3 con 0 overflow aun con skeleton visible; suite responsive completa **15/15** (incluye Admin autenticado).
+
+### K.5 Warnings `Date.now()` de prerender (AUD-12)
+
+- Causa: TTL de `mexicoRegionCache` en `apps/storefront/src/lib/medusa/store.ts` usado durante prerender de catálogo/ficha.
+- Corrección: reloj monótono `performance.now()` para el TTL del caché de región.
+- Evidencia: build de storefront con `0` apariciones de `Date.now`; logs de runtime `0`; typecheck storefront OK; contenido y precios sin cambios.
+
+### K.6 Core Web Vitals de laboratorio (Chrome real, 2026-12-17)
+
+| Ruta | Escritorio 1440: TTFB / LCP / CLS | Móvil 390: TTFB / LCP / CLS | Evento máx (proxy laboratorio) |
+|---|---|---|---|
+| `/es` | 75 ms / 916 ms / 0 | 26 ms / 520 ms / 0 | — |
+| `/es/catalogo` | 45 ms / 2 608 ms / **0.1303** | 16 ms / 1 820 ms / **0.1819** | — |
+| `/es/productos/jovy-ositos-surtidos` | 27 ms / 1 828 ms / 0 | 13 ms / 1 780 ms / 0 | 16 ms (20 eventos; clic variante) |
+| `/es/carrito` | 49 ms / 348 ms / 0.0173 | 17 ms / 188 ms / 0 | — |
+
+- **Hallazgo abierto (AUD-13):** CLS del catálogo por encima de 0.1; fuente principal del desplazamiento medida: `footer.app-footer` (0.09 escritorio). Requiere revisar dimensiones/espacio reservado de fuentes e imágenes/carga de catálogo antes de optimizar. No son métricas de campo ni INP real de usuarios; `maxEvent` es proxy de laboratorio.
+
+### K.7 Accesibilidad (AUD-14)
+
+- axe-core en 5 rutas × 2 viewports: única violación `landmark-unique` moderada en `/es/catalogo` (etiqueta repetida entre `.catalog-shop` y `.catalog-results`). Corregido `aria-label` de `.catalog-shop` a `catalogBreadcrumb`; re-ejecución: **0 violaciones** en las 10 combinaciones (40–49 checks pasados, 1 incomplete por ruta que requiere revisión manual).
+- Teclado: primer Tab enfoca «Saltar al contenido» con outline visible; Enter en `/es`, `/es/catalogo` y ficha lleva a `#contenido` con foco en `main`; orden de Tab coherente; menú móvil abre con teclado y cierra con Escape. No se declara conformidad WCAG completa.
+
+### K.8 Acceso LAN (AUD-01)
+
+- Host `10.110.110.19`; WSL `172.18.118.109`; Windows alcanza `http://172.18.118.109:8080/health/ready` = 200. La regla `portproxy` existe (`10.110.110.19:8080 → 172.18.118.109:8080`), `iphlpsvc` está Running, pero **no hay listener en `10.110.110.19:8080`** (solo `127.0.0.1:8080` de `wslrelay`) y no hay regla de firewall JovyCandy; `Test-NetConnection` = False.
+- Comandos mínimos preparados para consola elevada: `netsh interface portproxy delete/add v4tov4` con la IP actual de WSL, `Restart-Service iphlpsvc`, `New-NetFirewallRule -DisplayName "JovyCandy Demo 8080" ... -Profile Private,Domain` y validación desde otro dispositivo. No se ejecutaron por requerir elevación.
+
+### K.9 Archivos de Fase 3
+
+- `apps/storefront/src/app/[locale]/checkout/loading.tsx`, `apps/storefront/src/features/catalog/catalog-page.tsx`, `apps/storefront/src/lib/medusa/store.ts`, `apps/storefront/e2e/responsive.spec.ts`.
+- Arneses fuera de Git: `verify-checkout-320.mjs`, `measure-cwv.mjs`, `measure-cls-sources.mjs`, `a11y-audit.mjs`, `verify-skip-link.mjs`, `probe-lan.ps1`, `probe-lan2.ps1`, `run-responsive.sh`, ajustes de `validate-aud09-edge.sh`/`verify-backup-restore.sh`.
+- Pendientes: AUD-01 elevación, AUD-13 CLS catálogo, revisión manual de incompletos axe, exposición nativa MCP de browse en el arnés, 61 snapshots históricos de medios.
