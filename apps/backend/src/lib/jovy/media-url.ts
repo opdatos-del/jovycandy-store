@@ -31,6 +31,7 @@ export type MediaUrlPolicy = {
 }
 
 const ASSET_PREFIXES = ["/static/", "/uploads/"]
+const ASSET_SUFFIXES = ["/static", "/uploads"]
 const INTERNAL_HOSTNAMES = ["backend", "localhost", "127.0.0.1", "::1", "[::1]"]
 
 function firstNonEmpty(...values: Array<string | undefined>): string {
@@ -53,7 +54,16 @@ function parseUrl(value: string): URL | null {
 function normalizeBasePath(value: string): string {
   if (!value) return ""
   try {
-    const pathname = new URL(value).pathname.replace(/\/+$/, "")
+    let pathname = new URL(value).pathname.replace(/\/+$/, "")
+    // `FILE_BACKEND_URL` incluye el segmento del provider (`/static` o
+    // `/uploads`); el prefijo público del gateway termina antes de ese asset.
+    for (const suffix of ASSET_SUFFIXES) {
+      if (pathname === suffix) return ""
+      if (pathname.endsWith(suffix)) {
+        pathname = pathname.slice(0, -suffix.length).replace(/\/+$/, "")
+        break
+      }
+    }
     return pathname === "/" ? "" : pathname
   } catch {
     return ""
@@ -90,11 +100,7 @@ export function createMediaUrlPolicy(env: MediaUrlEnv = process.env): MediaUrlPo
   )
   let basePath = normalizeBasePath(medusaUrl)
   if (!basePath) {
-    const fileUrl = firstNonEmpty(env.FILE_BACKEND_URL)
-    const filePath = normalizeBasePath(fileUrl)
-    if (filePath.endsWith("/static")) {
-      basePath = filePath.slice(0, -"static".length).replace(/\/+$/, "")
-    }
+    basePath = normalizeBasePath(firstNonEmpty(env.FILE_BACKEND_URL))
   }
 
   const internalHosts = new Set<string>(INTERNAL_HOSTNAMES)

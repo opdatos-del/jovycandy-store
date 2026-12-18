@@ -18,6 +18,11 @@ const STAGING_ENV = {
 }
 const STAGING_POLICY = createMediaUrlPolicy(STAGING_ENV)
 
+const STAGING_BACKEND_ONLY_ENV = {
+  FILE_BACKEND_URL: "https://jovy.example/api/medusa/static",
+}
+const STAGING_BACKEND_ONLY_POLICY = createMediaUrlPolicy(STAGING_BACKEND_ONLY_ENV)
+
 describe("createMediaUrlPolicy", () => {
   it("deriva basePath vacío para la demo con gateway en raíz", () => {
     expect(DEMO_POLICY.basePath).toBe("")
@@ -27,6 +32,22 @@ describe("createMediaUrlPolicy", () => {
   it("deriva basePath /api/medusa desde FILE_BACKEND_URL en staging", () => {
     expect(STAGING_POLICY.basePath).toBe("/api/medusa")
     expect(STAGING_POLICY.internalHosts.has("jovy.example")).toBe(true)
+  })
+
+  it("deriva /api/medusa cuando sólo existe FILE_BACKEND_URL", () => {
+    expect(STAGING_BACKEND_ONLY_POLICY.basePath).toBe("/api/medusa")
+    expect(
+      resolvePublicMediaUrl(
+        "/static/a.png",
+        STAGING_BACKEND_ONLY_POLICY,
+      ),
+    ).toBe("/api/medusa/static/a.png")
+    expect(
+      resolvePublicMediaUrl(
+        "/uploads/v.mp4",
+        STAGING_BACKEND_ONLY_POLICY,
+      ),
+    ).toBe("/api/medusa/uploads/v.mp4")
   })
 })
 
@@ -62,6 +83,15 @@ describe("resolvePublicMediaUrl", () => {
     )
     expect(
       resolvePublicMediaUrl("/api/medusa/static/a.png", STAGING_POLICY),
+    ).toBe("/api/medusa/static/a.png")
+    expect(
+      resolvePublicMediaUrl("/api/medusa/static/a.png", STAGING_BACKEND_ONLY_POLICY),
+    ).toBe("/api/medusa/static/a.png")
+    expect(
+      resolvePublicMediaUrl(
+        resolvePublicMediaUrl("/static/a.png", STAGING_POLICY),
+        STAGING_POLICY,
+      ),
     ).toBe("/api/medusa/static/a.png")
   })
 
