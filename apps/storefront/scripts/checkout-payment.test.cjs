@@ -4,8 +4,11 @@
 const assert = require("node:assert/strict")
 const { test } = require("node:test")
 const {
+  checkoutPaymentFailure,
   checkoutPaymentMode,
   matchingStripeSession,
+  PAYMENT_DISABLED_MESSAGE,
+  PAYMENT_PREPARATION_ERROR_MESSAGE,
 } = require("../src/lib/medusa/checkout-payment-contract.ts")
 
 const key = "pk_test_contractfixture"
@@ -50,6 +53,13 @@ test("no hay fallback de pago manual por defecto o ante claves live", () => {
   }), "stripe")
   assert.equal(checkoutPaymentMode({
     JOVY_DEMO_MODE: "true",
+    JOVY_STRIPE_SANDBOX_ENABLED: "true",
+    JOVY_MANUAL_CHECKOUT_FOR_E2E: "true",
+    STRIPE_PUBLISHABLE_KEY: key,
+    JOVY_COMMERCE_SECRET: signingSecret,
+  }), "stripe")
+  assert.equal(checkoutPaymentMode({
+    JOVY_DEMO_MODE: "true",
     JOVY_STRIPE_SANDBOX_ENABLED: "true", STRIPE_PUBLISHABLE_KEY: key,
     MEDUSA_BACKEND_URL: "https://external.example",
     JOVY_COMMERCE_SECRET: signingSecret,
@@ -58,6 +68,29 @@ test("no hay fallback de pago manual por defecto o ante claves live", () => {
     JOVY_DEMO_MODE: "true",
     JOVY_STRIPE_SANDBOX_ENABLED: "true", STRIPE_PUBLISHABLE_KEY: key,
   }), "disabled")
+})
+
+test("el fallo de preparación del pago incluye código de soporte y reintento", () => {
+  assert.deepEqual(
+    checkoutPaymentFailure({ status: 503, message: "unknown_error" }, "PAGO-ABC123"),
+    {
+      status: 503,
+      body: {
+        message: PAYMENT_PREPARATION_ERROR_MESSAGE,
+        supportCode: "PAGO-ABC123",
+        retryable: true,
+      },
+    },
+  )
+  assert.deepEqual(
+    checkoutPaymentFailure({ status: 503, message: PAYMENT_DISABLED_MESSAGE }, "PAGO-X"),
+    {
+      status: 503,
+      body: { message: PAYMENT_DISABLED_MESSAGE, retryable: false },
+    },
+  )
+  assert.equal(checkoutPaymentFailure({ status: 409, message: "conflicto" }, "PAGO-Y"), null)
+  assert.equal(checkoutPaymentFailure(null, "PAGO-Z"), null)
 })
 
 test("solo acepta una sesión Stripe de prueba vinculada y con monto vigente", () => {

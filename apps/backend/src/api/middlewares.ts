@@ -21,6 +21,7 @@ import {
   storeSearchRestrictions,
 } from "./middlewares/filter-restricted-product-relations"
 import { filterRestrictedProductVariants } from "./middlewares/filter-restricted-product-variants"
+import { normalizeMediaUrls } from "./middlewares/normalize-media-urls"
 import multer from "multer"
 import {
   CONTENT_REVALIDATION_EVENT,
@@ -289,6 +290,13 @@ export default defineMiddlewares({
     ...customerListMiddlewares,
     ...customerNoticeMiddlewares,
     ...restockSubscriptionMiddlewares,
+    // Toda la API Store comparte la política de medios del Admin: las URLs
+    // internas persistidas salen como rutas root-relative válidas para
+    // cualquier hostname de acceso.
+    {
+      matcher: "/store/*",
+      middlewares: [normalizeMediaUrls],
+    },
     {
       matcher: "/store/products",
       method: ["GET"],
@@ -377,7 +385,7 @@ export default defineMiddlewares({
     // Reautenticar por duplicado rompía las lecturas del shell del Admin.
     {
       matcher: '/admin/*',
-      middlewares: [authorizeJovyAdmin, notifyContentChange],
+      middlewares: [authorizeJovyAdmin, normalizeMediaUrls, notifyContentChange],
     },
     {
       method: ["POST"],

@@ -5,6 +5,7 @@ import {
   checkoutPaymentMode,
   MANUAL_PROVIDER,
   matchingStripeSession,
+  PAYMENT_DISABLED_MESSAGE,
   STRIPE_PROVIDER,
   type NativePaymentSession,
 } from "./checkout-payment-contract"
@@ -225,6 +226,28 @@ function normalizeSpecs(value: unknown): Array<{ label: string; value: string }>
   )
 }
 
+function normalizeCardVisualMetadata(metadata: unknown): unknown {
+  if (!metadata || typeof metadata !== "object") return metadata
+  const data = metadata as Record<string, unknown>
+  const keys = [
+    "card_hover_swap_url",
+    "card_hover_overlay_url",
+    "card_hover_full_url",
+  ]
+  let changed = false
+  const copy: Record<string, unknown> = { ...data }
+  for (const key of keys) {
+    const current = copy[key]
+    if (typeof current !== "string") continue
+    const resolved = publicMediaUrl(current)
+    if (resolved !== current) {
+      copy[key] = resolved
+      changed = true
+    }
+  }
+  return changed ? copy : metadata
+}
+
 /**
  * Proyección pública de `product.metadata` para el visual de tarjetas.
  * La validación vive en `lib/commerce/card-visual`; aquí solo se normaliza el
@@ -306,7 +329,7 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
         : null,
     variants,
     cardVisual: (() => {
-      const visual = parseCardVisualOverrides(raw.metadata)
+      const visual = parseCardVisualOverrides(normalizeCardVisualMetadata(raw.metadata))
       if (!visual) return null
       return {
         ...visual,
@@ -322,7 +345,9 @@ const MEXICO_REGION_TTL_MS = 5 * 60_000
 let mexicoRegionCache: { region: StoreRegion | null; expires: number } | null = null
 
 export async function getMexicoRegion(): Promise<StoreRegion | null> {
-  if (mexicoRegionCache && mexicoRegionCache.expires > Date.now()) {
+  // TTL con reloj monótono: evita `Date.now()` en prerender (Next lo reporta
+  // como valor inestable) y conserva la caché corta entre peticiones.
+  if (mexicoRegionCache && mexicoRegionCache.expires > performance.now()) {
     return mexicoRegionCache.region
   }
   const payload = await storeFetch<{ regions?: StoreRegion[] }>("/regions", {
@@ -333,7 +358,7 @@ export async function getMexicoRegion(): Promise<StoreRegion | null> {
     null
   // La región de laboratorio es estable. Evita repetir una consulta que Medusa
   // puede bloquear en llamadas sucesivas después de completar un pedido.
-  mexicoRegionCache = { region, expires: Date.now() + MEXICO_REGION_TTL_MS }
+  mexicoRegionCache = { region, expires: performance.now() + MEXICO_REGION_TTL_MS }
   return region
 }
 
@@ -1009,7 +1034,7 @@ async function paymentCart(cartId: string) {
 function paymentProvider(cart: Awaited<ReturnType<typeof paymentCart>>) {
   if (cart.total === 0) return null
   const mode = checkoutPaymentMode(process.env)
-  if (mode === "disabled") throw new StoreApiError("El pago no está habilitado.", 503)
+  if (mode === "disabled") throw new StoreApiError(PAYMENT_DISABLED_MESSAGE, 503)
   return mode === "stripe" ? STRIPE_PROVIDER : MANUAL_PROVIDER
 }
 

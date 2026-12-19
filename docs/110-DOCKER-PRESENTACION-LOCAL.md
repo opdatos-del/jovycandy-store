@@ -26,8 +26,8 @@ Docker Compose
   ├─ backend    :9000  ── PostgreSQL interno + volumen de medios
   ├─ postgres   :5432  ── volumen postgres-data
   ├─ migrate            ── `medusa db:migrate` + `db:migrate:search`
-  ├─ bootstrap-key      ── crea publishable key en demo-data
-  └─ seed               ── comercio de laboratorio + catálogo Jovy
+  ├─ bootstrap-key      ── crea publishable key en demo-data (primer proceso Medusa tras migrate)
+  └─ seed-initial + seed ── perfil `seed`: base inicial + comercio de laboratorio + catálogo Jovy
 ```
 
 El navegador habla con un único origen (`:8080`). Caddy envía `/app`, `/admin`,
@@ -49,8 +49,11 @@ incluye). El repositorio no necesita Node ni PostgreSQL instalados en el host.
 # Opcional: cambiar puertos o secretos de demostración
 Copy-Item .env.demo.example .env
 
-# Construir y levantar todo (la primera vez tarda por el build de Medusa)
-docker compose up -d --build
+# Base nueva: construir y levantar todo con el perfil seed (la primera vez tarda por el build de Medusa)
+docker compose --profile seed up -d --build
+
+# Arranques posteriores de una base ya inicializada (no re-ejecuta seeds de perfil)
+docker compose up -d
 
 # Ver el estado y los logs
 docker compose ps
@@ -73,10 +76,10 @@ Crear el usuario administrador de la demo (una sola vez):
 docker compose --profile admin run --rm --no-deps superadmin
 ```
 
-Credenciales por defecto de la demo: `admin@jovy.local` /
-`jovy-demo-admin-2026`. Cambiarlas con `DEMO_ADMIN_EMAIL` y
-`DEMO_ADMIN_PASSWORD` en `.env` antes de compartir la pantalla. La contraseña
-debe tener al menos 16 caracteres.
+Credenciales de la demo: se configuran con `DEMO_ADMIN_EMAIL` y
+`DEMO_ADMIN_PASSWORD` en `.env` (ignorado por Git). Define una contraseña única
+de al menos 16 caracteres antes de crear el superadmin; no uses valores
+públicos ni la escribas en scripts o documentación.
 
 El servicio imprime un aviso de `ts-node` porque la imagen de producción no
 incluye devDependencies. Es inocuo: el CLI continúa, ejecuta el script y crea
@@ -94,20 +97,18 @@ docker compose down -v       # borra base de datos, medios y publishable key
 | Servicio | Tipo | Función |
 | --- | --- | --- |
 | `postgres` | Largo | PostgreSQL 16 Alpine con volumen y healthcheck. |
-| `migrate` | One-shot | Aplica migraciones de Medusa. |
-| `bootstrap-key` | One-shot | Crea/recupera la publishable key del storefront y la deja en `demo-data`. |
-| `seed` | One-shot | Crea región/tienda MXN, envíos, inventario, catálogo y fichas editoriales. Es idempotente. |
+| `migrate` | One-shot | Aplica migraciones de Medusa (esquema y search; no ejecuta seeds). |
+| `bootstrap-key` | One-shot | Crea/recupera la publishable key del storefront y la deja en `demo-data`. Al cargar la app Medusa en una base vacía crea también los defaults (store/canal/publishable key) en un único proceso. |
+| `seed-initial` | Perfil `seed` | Inicialización explícita e idempotente de una base vacía; clasifica el estado base y omite si ya existen defaults/entidades, o aborta si la base está parcial/inconsistente. |
+| `seed` | Perfil `seed` | Crea región/tienda MXN, envíos, inventario, catálogo y fichas editoriales (depende de `seed-initial` y `bootstrap-key`). Es idempotente. |
 | `superadmin` | Perfil `admin` | Crea el usuario con rol Superadministrador. Solo se ejecuta a mano. |
 | `backend` | Largo | Medusa en build de producción, worker `shared`. |
 | `storefront` | Largo | Next.js standalone; lee la publishable key del volumen en runtime. |
 | `gateway` | Largo | Caddy en `:8080`; unifica storefront y Admin en un solo origen. |
 
-El orden lo garantiza Compose con `service_completed_successfully`; si `seed`
-falla, la aplicación no arranca para evitar una demo a medias.
+El orden lo garantiza Compose con `service_completed_successfully`: `bootstrap-key` completa antes de `backend`, `seed-initial` y `superadmin`, serializando `createDefaultsWorkflow` de Medusa para evitar duplicados por carrera; `seed` espera `seed-initial` y `bootstrap-key`. En arranques normales sin `--profile seed`, los one-shots de inicialización no se ejecutan; si un one-shot falla, la aplicación no arranca para evitar una demo a medias.
 
-El seed crea 25 productos Jovy. Medusa también crea sus cuatro productos de
-ejemplo (`t-shirt`, `sweatshirt`, `sweatpants`, `shorts`) al inicializar la
-tienda; si se quiere un catálogo solo Jovy, archivarlos desde el Admin.
+El seed comercial crea el catálogo Jovy; Medusa también crea sus productos de ejemplo al inicializar la tienda; si se quiere un catálogo solo Jovy, archivarlos desde el Admin.
 
 ## Variables principales
 
@@ -183,7 +184,10 @@ DEMO_DEPLOYMENT_ENV=development
 ```
 
 ```powershell
+# Base existente
 docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml up -d --build
+# Volumen nuevo: añadir --profile seed al primer arranque
+docker compose -p jovycandy-share -f compose.yaml -f compose.share.yaml --profile seed up -d --build
 ```
 
 `DEMO_DEPLOYMENT_ENV=development` desactiva la cookie `Secure` del Admin para
@@ -205,7 +209,7 @@ Los medios se copiaron a `jovycandy-share_media-data`.
 
 - `docker compose down` conserva el contenido.
 - `docker compose down -v` **borra** base de datos, medios y publishable key.
-- Tras un `down -v`, el seed vuelve a crear catálogo y comercio, pero el
+- Tras un `down -v`, el seed del perfil `seed` vuelve a crear catálogo y comercio, pero el
   contenido editorial debe restaurarse desde un respaldo:
 
 ```powershell
@@ -214,8 +218,8 @@ docker exec jovycandy-share-postgres-1 pg_dump -U jovy -d jovycandy_demo -Fc -f 
 docker cp jovycandy-share-postgres-1:/tmp/demo.dump ./demo.dump
 ```
 
-Para una demo nueva, aplicar migraciones, `bootstrap-key`, seed y luego cargar
-el respaldo antes de arrancar backend y storefront.
+Para una demo nueva, aplicar migraciones, `bootstrap-key`, `seed-initial` y `seed`
+(perfil `seed`) y luego cargar el respaldo antes de arrancar backend y storefront.
 
 ## Por qué la configuración es distinta de staging
 
@@ -260,7 +264,8 @@ docker compose build storefront
 
 # Aplicar migraciones o seeds de nuevo
 docker compose run --rm migrate
-docker compose run --rm seed
+docker compose --profile seed run --rm seed-initial
+docker compose --profile seed run --rm seed
 
 # Entrar al contenedor de Medusa
 docker compose exec backend sh
@@ -277,8 +282,8 @@ docker image ls --filter reference=jovycandy-demo-*
 La topología se validó con puertos alternos (`3100`, `9100`, `5433`) para no
 chocar con el stack local del repositorio:
 
-1. `docker compose ... up -d --no-build --wait`: `postgres`, `backend` y
-   `storefront` healthy; `migrate`, `bootstrap-key` y `seed` con exit 0.
+1. `docker compose --profile seed up -d --no-build --wait`: `postgres`, `backend` y
+   `storefront` healthy; `migrate`, `bootstrap-key`, `seed-initial` y `seed` con exit 0.
 2. `GET /health/ready`: `{"status":"ready","checks":{"database":"ok"}}`.
 3. Store API con la publishable key del volumen: 29 productos (25 Jovy).
 4. `GET /es/catalogo` y `/es/productos/jovy-gusanos-gomita`: HTTP 200.

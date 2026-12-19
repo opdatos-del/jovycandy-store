@@ -100,8 +100,33 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Inicialización explícita de una base vacía (perfil `seed`). El seed
+  # inicial no se ejecuta en el arranque normal; es idempotente y se omite si
+  # ya existen entidades comerciales base. Depende de `bootstrap-key` para que
+  # `createDefaultsWorkflow` de Medusa se ejecute primero en un único proceso y
+  # no se dupliquen store/canal/key cuando backend y seeds arrancan a la vez.
+  seed-initial:
+    image: jovycandy-demo-backend:local
+    profiles: ["seed"]
+    restart: "no"
+    environment:
+      <<: *demo-backend-env
+    command:
+      - node
+      - node_modules/@medusajs/cli/cli.js
+      - exec
+      - ./src/scripts/seed-initial-data.js
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      bootstrap-key:
+        condition: service_completed_successfully
+
   seed:
     image: jovycandy-demo-backend:local
+    profiles: ["seed"]
     restart: "no"
     environment:
       <<: *demo-backend-env
@@ -113,6 +138,8 @@ services:
         node node_modules/@medusajs/cli/cli.js exec ./src/scripts/seed-commerce-lab.js &&
         node node_modules/@medusajs/cli/cli.js exec ./src/scripts/seed-jovy-catalog.js
     depends_on:
+      seed-initial:
+        condition: service_completed_successfully
       bootstrap-key:
         condition: service_completed_successfully
 
@@ -135,7 +162,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      seed:
+      migrate:
+        condition: service_completed_successfully
+      bootstrap-key:
         condition: service_completed_successfully
 
   backend:
@@ -154,7 +183,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      seed:
+      migrate:
+        condition: service_completed_successfully
+      # Serializa el primer arranque: bootstrap-key crea los defaults de Medusa
+      # antes de levantar backend/seed-initial y evitar duplicados por carrera.
+      bootstrap-key:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -196,7 +229,7 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-      seed:
+      bootstrap-key:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

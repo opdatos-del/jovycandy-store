@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs"
+
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
 
 const BACKEND = process.env.E2E_BACKEND_URL ?? ""
@@ -14,6 +16,7 @@ let adminHeaders: Record<string, string> = {}
 let productId = ""
 let priceListId = ""
 let automaticPromotionId = ""
+let labLocationId = ""
 
 const money = (amount: number) =>
   new Intl.NumberFormat("es-MX", {
@@ -87,12 +90,127 @@ async function waitForHydratedButton(page: Page, label: string) {
   )
 }
 
+function decodeMailBody(raw: string) {
+  const quotedPrintable = raw
+    .replace(/=\r?\n/g, "")
+    .replace(/=([0-9A-Fa-f]{2})/g, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    )
+  const decodedParts = [quotedPrintable]
+  const base64Part = /Content-Transfer-Encoding:\s*base64\s*\r?\n\r?\n([\s\S]*?)(?=\r?\n--[^\r\n]+|\r?\n\.\r?\n|$)/gi
+  let match: RegExpExecArray | null
+  while ((match = base64Part.exec(raw))) {
+    const cleaned = match[1].replace(/[^A-Za-z0-9+/=]/g, "")
+    decodedParts.push(Buffer.from(cleaned, "base64").toString("utf8"))
+  }
+  return decodedParts.join("\n")
+}
+
+async function verificationCodeFor(email: string) {
+  const logPath = process.env.E2E_MAIL_LOG
+  if (!logPath) throw new Error("E2E_MAIL_LOG no está disponible en la campaña.")
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (existsSync(logPath)) {
+      const lines = readFileSync(logPath, "utf8").split(/\r?\n/).filter(Boolean)
+      for (const line of lines.reverse()) {
+        try {
+          const mail = JSON.parse(line) as { to: string[]; body: string }
+          if (!mail.to.some((address) => address.toLowerCase() === email.toLowerCase())) continue
+          const body = decodeMailBody(mail.body)
+          const match = body.match(/verificar\?token=([A-Za-z0-9_-]{20,200})/)
+          if (match) return match[1]
+        } catch {
+          // Línea incompleta o correo en formato inesperado: se reintenta.
+        }
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  throw new Error(`No llegó el código de verificación para ${email}`)
+}
+
+async function registerAccount(
+  request: APIRequestContext,
+  account: { first_name: string; last_name: string; email: string; password: string },
+) {
+  const registered = await request.post("/api/account/register", { data: account })
+  expect(registered.ok()).toBeTruthy()
+  const registration = await registered.json()
+  if (registration.verificationRequired) {
+    const code = await verificationCodeFor(account.email)
+    const confirmed = await request.post("/api/account/verification/confirm", {
+      data: { code, password: account.password },
+    })
+    expect(confirmed.ok()).toBeTruthy()
+    expect((await confirmed.json()).customer).toBeTruthy()
+  }
+}
+
 async function applyCoupon(page: Page, code: string) {
   const main = page.locator("main")
+  // En checkout el cupón vive dentro de un <details> que se pliega cuando no
+  // hay promociones activas en el carrito.
+  const couponDetails = main.locator("details").filter({ hasText: "cupón" }).last()
+  if (await couponDetails.count()) {
+    const isOpen = await couponDetails.evaluate(
+      (element) => (element as HTMLDetailsElement).open,
+    )
+    if (!isOpen) await couponDetails.locator("summary").click()
+  }
   // En checkout conviven el resumen móvil y el lateral; el lateral es el
   // último del DOM y el visible en escritorio.
-  await main.getByLabel("Cupón").last().fill(code)
+  const input = main.getByLabel("Cupón").last()
+  await expect(input).toBeVisible()
+  await input.fill(code)
   await main.getByRole("button", { name: "Aplicar" }).last().click()
+}
+
+async function completeGuestOrder(page: Page, email: string) {
+  await addProduct(page)
+  await page.goto("/es/checkout")
+  const main = page.locator("main")
+  await main.getByLabel("Correo electrónico").fill(email)
+  await main.getByLabel("Teléfono").fill("3312345678")
+  await main.getByLabel("Nombre", { exact: true }).fill("Cliente")
+  await main.getByLabel("Apellidos").fill("Admin")
+  await main.getByLabel("Calle y número").fill("Av. Administración 8")
+  await main.getByLabel("Ciudad").fill("Ciudad de México")
+  await main.getByLabel("Estado").fill("CDMX")
+  await main.getByLabel("Código postal").fill("01000")
+  await waitForHydratedButton(page, "Continuar al envío")
+  await main.getByRole("button", { name: "Continuar al envío" }).click()
+  await main.getByRole("radio").first().check()
+  await main.getByRole("button", { name: "Continuar al pago" }).click()
+  await expect(main.getByRole("heading", { name: "Pago y revisión final" })).toBeVisible()
+  const completed = page.waitForResponse((response) =>
+    response.url().endsWith("/api/checkout/complete"),
+  )
+  await main.getByRole("button", { name: "Confirmar pedido" }).click()
+  const response = await completed
+  expect(response.ok()).toBeTruthy()
+  const order = (await response.json()).order as { id: string }
+  await expect(page.getByRole("heading", { name: "Pedido confirmado" })).toBeVisible()
+  const guestLink = page.getByRole("link", { name: "Ver estado actualizado" })
+  await expect(guestLink).toBeVisible()
+  const guestPath = await guestLink.getAttribute("href")
+  expect(guestPath).toBeTruthy()
+  return { orderId: order.id, guestPath: guestPath as string }
+}
+
+async function adminOrder(request: APIRequestContext, orderId: string) {
+  const result = await adminFetch(
+    request,
+    "GET",
+    `/orders/${orderId}?fields=id,display_id,email,status,payment_status,fulfillment_status,*items,*fulfillments`,
+  )
+  return result.order as {
+    id: string
+    email: string
+    status: string
+    fulfillment_status: string
+    items: Array<{ id: string; quantity: number }>
+    fulfillments?: Array<{ id: string }>
+  }
 }
 
 test.describe.serial("campaña comercial en laboratorio aislado", () => {
@@ -124,6 +242,7 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
       (location) => location.name === "Jovy México Laboratorio",
     )
     expect(labLocation).toBeTruthy()
+    labLocationId = labLocation!.id
     const inventoryItem = await adminFetch(request, "POST", "/inventory-items", {
       sku: `E2E-${productId}`,
     })
@@ -377,6 +496,18 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     await addProduct(page)
     await page.goto("/es/carrito")
     await page.getByText("Revisa tus productos", { exact: false }).waitFor({ timeout: 30_000 })
+    await page.waitForFunction(
+      () => {
+        const button = [...document.querySelectorAll("button")].find((candidate) =>
+          (candidate.getAttribute("aria-label") ?? "").startsWith("Aumentar cantidad"),
+        )
+        return Boolean(
+          button && Object.keys(button).some((key) => key.startsWith("__reactProps")),
+        )
+      },
+      undefined,
+      { timeout: 30_000 },
+    )
     const patches: string[] = []
     page.on("request", (request) => {
       if (request.url().includes("/api/cart/items/") && request.method() === "PATCH") {
@@ -473,6 +604,57 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     await expect(page.getByRole("main")).toContainText(money(expectedTotal))
   })
 
+  test("cancelación en Admin se refleja en el pedido invitado", async ({ page, request }) => {
+    const email = "campaign-cancel@example.test"
+    const { orderId, guestPath } = await completeGuestOrder(page, email)
+    const order = await adminOrder(request, orderId)
+    expect(order.email).toBe(email)
+    expect(order.status).not.toBe("canceled")
+
+    await adminFetch(request, "POST", `/orders/${orderId}/cancel`, {})
+    const canceled = await adminOrder(request, orderId)
+    expect(canceled.status).toBe("canceled")
+
+    await page.goto(guestPath)
+    await expect(page.getByRole("heading", { name: /^Pedido / })).toBeVisible()
+    await expect(page.getByText("Cancelado", { exact: true }).first()).toBeVisible()
+  })
+
+  test("fulfillment y envío en Admin se reflejan en el pedido invitado", async ({ page, request }) => {
+    const email = "campaign-fulfill@example.test"
+    const { orderId, guestPath } = await completeGuestOrder(page, email)
+    const order = await adminOrder(request, orderId)
+    expect(order.email).toBe(email)
+    const items = order.items.map((item) => ({ id: item.id, quantity: item.quantity }))
+    expect(items.length).toBeGreaterThan(0)
+
+    const fulfillment = await adminFetch(request, "POST", `/orders/${orderId}/fulfillments`, {
+      items,
+      location_id: labLocationId,
+    })
+    const fulfillmentId =
+      fulfillment.order?.fulfillments?.[0]?.id ??
+      (await adminOrder(request, orderId)).fulfillments?.[0]?.id
+    expect(fulfillmentId).toBeTruthy()
+    const fulfilled = await adminOrder(request, orderId)
+    expect(fulfilled.fulfillment_status).toBe("fulfilled")
+
+    await page.goto(guestPath)
+    await expect(page.getByText("Preparado", { exact: true }).first()).toBeVisible()
+
+    await adminFetch(
+      request,
+      "POST",
+      `/orders/${orderId}/fulfillments/${fulfillmentId}/shipments`,
+      { items },
+    )
+    const shipped = await adminOrder(request, orderId)
+    expect(shipped.fulfillment_status).toBe("shipped")
+
+    await page.goto(guestPath)
+    await expect(page.getByText("Enviado", { exact: true }).first()).toBeVisible()
+  })
+
   test("muestra la colección nativa creada desde Admin", async ({ page }) => {
     await page.goto("/es/colecciones")
     await expect(page.getByRole("heading", { name: "Colecciones" })).toBeVisible()
@@ -500,7 +682,7 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
       first_name: "Cliente", last_name: "Privado",
       email: "campaign-account@example.test", password: "Campaign-account-93!",
     }
-    expect((await page.request.post("/api/account/register", { data: account })).ok()).toBeTruthy()
+    await registerAccount(page.request, account)
     const listEndpoint = "/api/account/lists"
     const createdList = await page.request.post(listEndpoint, { data: { action: "create", name: "Para la fiesta" } })
     expect(createdList.ok()).toBeTruthy()
@@ -588,9 +770,10 @@ test.describe.serial("campaña comercial en laboratorio aislado", () => {
     const other = await browser.newContext({ baseURL: new URL(page.url()).origin })
     try {
       expect((await other.request.get(`/api/account/orders/${orderId}`)).status()).toBe(401)
-      expect((await other.request.post("/api/account/register", {
-        data: { ...account, email: "campaign-other@example.test" },
-      })).ok()).toBeTruthy()
+      await registerAccount(other.request, {
+        ...account,
+        email: "campaign-other@example.test",
+      })
       expect((await other.request.get(`/api/account/orders/${orderId}`)).status()).toBe(404)
       expect((await other.request.post(`/api/account/orders/${orderId}`)).status()).toBe(404)
       expect((await other.request.delete(`/api/account/addresses/${addressId}`)).status()).toBe(404)

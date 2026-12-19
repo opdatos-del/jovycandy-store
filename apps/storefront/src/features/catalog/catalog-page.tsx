@@ -465,7 +465,7 @@ export function CatalogPage({
         <p>{lead}</p>
       </header>
 
-      <section className="catalog-shop" aria-label={dictionary.catalog.title}>
+      <section className="catalog-shop" aria-label={dictionary.catalog.catalogBreadcrumb}>
         <div className="catalog-toolbar">
           <button
             type="button"

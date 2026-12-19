@@ -7,11 +7,14 @@ import { MedusaError } from "@medusajs/framework/utils"
  * directamente a `/store/payment-collections` y crear sesiones. El backend debe
  * decidir si el proveedor solicitado está autorizado para el perfil actual.
  *
- * - Stripe es el único proveedor comercial permitido.
- * - `pp_system_default` (pago manual) solo existe en demo explícita:
- *   `JOVY_DEMO_MODE=true`, `DEPLOYMENT_ENV=development` y
- *   `JOVY_MANUAL_CHECKOUT_FOR_E2E=true`.
- * - Cualquier otro identificador se rechaza por defecto.
+ * En desarrollo/demo el modo se decide con la misma precedencia que
+ * `checkoutPaymentMode` del storefront:
+ * - Stripe sandbox si `JOVY_STRIPE_SANDBOX_ENABLED=true` y modo demo;
+ * - pago manual solo si Stripe está apagado y `JOVY_MANUAL_CHECKOUT_FOR_E2E=true`;
+ * - en cualquier otro caso no hay proveedor habilitado.
+ *
+ * Fuera de desarrollo (staging/producción) se conserva Stripe como proveedor
+ * comercial permitido. Cualquier otro identificador se rechaza por defecto.
  */
 
 export const STRIPE_PAYMENT_PROVIDER = "pp_stripe_stripe"
@@ -26,24 +29,43 @@ export type PaymentProviderPolicy = {
 type PolicyEnvironment = Partial<
   Pick<
     NodeJS.ProcessEnv,
-    "JOVY_DEMO_MODE" | "DEPLOYMENT_ENV" | "JOVY_MANUAL_CHECKOUT_FOR_E2E"
+    | "JOVY_DEMO_MODE"
+    | "JOVY_STRIPE_SANDBOX_ENABLED"
+    | "DEPLOYMENT_ENV"
+    | "NODE_ENV"
+    | "JOVY_MANUAL_CHECKOUT_FOR_E2E"
   >
 >
 
 export function resolvePaymentProviderPolicy(
   environment: PolicyEnvironment = process.env,
 ): PaymentProviderPolicy {
+  const deployment =
+    environment.DEPLOYMENT_ENV?.trim() ||
+    (environment.NODE_ENV === "production" ? "production" : "development")
+  const development = deployment === "development"
   const demoMode =
-    environment.JOVY_DEMO_MODE?.trim() === "true" &&
-    environment.DEPLOYMENT_ENV?.trim() === "development"
+    development && environment.JOVY_DEMO_MODE?.trim() === "true"
+  const stripeSandbox =
+    demoMode && environment.JOVY_STRIPE_SANDBOX_ENABLED?.trim() === "true"
   const manualAllowed =
-    demoMode && environment.JOVY_MANUAL_CHECKOUT_FOR_E2E?.trim() === "true"
+    demoMode &&
+    !stripeSandbox &&
+    environment.JOVY_MANUAL_CHECKOUT_FOR_E2E?.trim() === "true"
+
+  if (!development) {
+    return {
+      demoMode: false,
+      manualAllowed: false,
+      allowedProviders: new Set([STRIPE_PAYMENT_PROVIDER]),
+    }
+  }
 
   return {
     demoMode,
     manualAllowed,
     allowedProviders: new Set([
-      STRIPE_PAYMENT_PROVIDER,
+      ...(stripeSandbox ? [STRIPE_PAYMENT_PROVIDER] : []),
       ...(manualAllowed ? [MANUAL_PAYMENT_PROVIDER] : []),
     ]),
   }
