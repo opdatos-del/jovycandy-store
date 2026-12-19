@@ -44,3 +44,6 @@ apps/backend/static/
 .playwright-mcp/
 .agents
 skills-lock.json
+
+# Pi permission system machine-local overrides
+.pi/extensions/pi-permission-system/config.local.json
