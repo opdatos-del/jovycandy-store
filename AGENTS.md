@@ -65,3 +65,50 @@ así que no sustituye a los comandos `test:*` anteriores.
   (`upload_dir: "static"` en `medusa-config.ts`); va en `.gitignore`, no se versiona.
 - El Admin vive en `apps/backend/src/admin`; respetar los tokens y componentes de `@medusajs/ui`.
 - Documentación en español en `docs/`; identificadores, campos de API y claves de configuración en inglés.
+<!-- pi-phase3:start -->
+
+## Prompts vigentes
+
+Prompts globales instalados en `~/.pi/agent/prompts` (núcleo): `/develop`, `/feature`, `/fix`,
+`/review`, `/security`, `/test`, `/db-migration`, `/release`, `/visual-audit`, `/parallel`.
+Además: `/architecture`, `/docs`, `/performance`, `/project-onboard`, `/research`,
+`/handoff`, `/resume-work`. `/plan` lo aporta plan-mode.
+
+## Contexto de librerías (obligatorio)
+
+- Antes de usar APIs recientes o delicadas de Next.js 16, React 19, Tailwind 4, Medusa v2
+  o cualquier librería del stack, consulta la documentación actual con las herramientas de
+  Context7 (`resolve-library-id` + `query-docs`). No confíes solo en memoria del modelo.
+- En `apps/storefront`, lee además `apps/storefront/node_modules/next/dist/docs/`
+  (lo exige el bloque de reglas de Next en `apps/storefront/AGENTS.md`).
+
+## Verificación por riesgo
+
+- Cambio de UI: navegador real y viewports 375, 390, 768, 1280 y 1440 px; 1920 solo si
+  aporta evidencia. Revisa zoom 200 %, teclado, foco, `prefers-reduced-motion` y estados
+  loading/vacío/error/disabled/éxito.
+- Cambio de datos o migración: `pnpm --dir apps/backend test:integration:modules` y
+  revisión con `migration-reviewer`.
+- E2E y pruebas que escriben datos: entorno aislado/efímero; nunca la base DEV persistente
+  ni producción.
+- Antes de cerrar: `git diff`, `pnpm lint`, typecheck del paquete tocado y la prueba más
+  específica. Reporta checks omitidos.
+
+## Comandos verificados adicionales (CI)
+
+```powershell
+pnpm --filter @dtc/backend build
+pnpm --filter @dtc/backend typecheck
+pnpm --filter storefront typecheck
+pnpm --dir apps/backend test:unit
+pnpm --dir apps/backend test:integration:launcher
+pnpm --dir apps/backend test:integration:http:ephemeral
+pnpm --dir apps/backend test:integration:modules:ephemeral
+pnpm --dir apps/storefront test:scripts
+pnpm --filter storefront test:e2e:responsive
+pnpm audit --prod --audit-level high
+```
+
+`.pi/` contiene configuración de Pi versionada (permisos y MCP);
+`.pi/extensions/pi-permission-system/config.local.json` no se versiona.
+<!-- pi-phase3:end -->

@@ -1,0 +1,88 @@
+{
+    "$schema":  "https://raw.githubusercontent.com/gotgenes/pi-packages/main/packages/pi-permission-system/schemas/permissions.schema.json",
+    "permission":  {
+                       "path":  {
+                                    "**/deploy/staging/backups/**":  "deny"
+                                },
+                       "path_write":  {
+                                          "**/deploy/staging/backups/**":  "deny",
+                                          "**/pnpm-workspace.yaml":  "deny"
+                                      },
+                       "bash":  {
+                                    "pnpm lint*":  "allow",
+                                    "pnpm typecheck*":  "allow",
+                                    "pnpm build*":  "allow",
+                                    "pnpm audit*":  "allow",
+                                    "pnpm --filter @dtc/backend typecheck":  "allow",
+                                    "pnpm --filter @dtc/backend build":  "allow",
+                                    "pnpm --filter storefront typecheck":  "allow",
+                                    "pnpm --filter storefront build":  "allow",
+                                    "pnpm --dir apps/backend test:unit":  "allow",
+                                    "pnpm --dir apps/backend test:integration:launcher":  "allow",
+                                    "pnpm --dir apps/backend test:integration:http:ephemeral":  "allow",
+                                    "pnpm --dir apps/backend test:integration:modules:ephemeral":  "allow",
+                                    "pnpm --dir apps/storefront test:scripts":  "allow",
+                                    "pnpm --dir apps/backend exec tsc*":  "allow",
+                                    "pnpm install*":  "ask",
+                                    "pnpm add*":  "ask",
+                                    "pnpm update*":  "ask",
+                                    "pnpm remove*":  "ask",
+                                    "pnpm dev*":  "ask",
+                                    "pnpm --dir apps/backend test:integration:modules":  "ask",
+                                    "pnpm --dir apps/backend test:integration:http":  "ask",
+                                    "pnpm --dir apps/backend test:integration:http:contacts":  "ask",
+                                    "pnpm --dir apps/backend test:integration:http:legacy-import":  "ask",
+                                    "pnpm --dir apps/backend test:e2e*":  "ask",
+                                    "pnpm --dir apps/storefront test:e2e*":  "ask",
+                                    "pnpm --filter storefront exec playwright install*":  "ask",
+                                    "pnpm --dir apps/backend exec medusa db:*":  "ask",
+                                    "pnpm --dir apps/backend exec medusa exec ./src/scripts/*":  "ask",
+                                    "pnpm --dir apps/backend seed:*":  "ask",
+                                    "pnpm --dir apps/backend bootstrap:*":  "ask",
+                                    "pnpm --force *":  {
+                                                           "action":  "deny",
+                                                           "reason":  "pnpm --force/--ignore-scripts rompe la politica de scripts de pnpm 11."
+                                                       },
+                                    "pnpm * --force*":  {
+                                                            "action":  "deny",
+                                                            "reason":  "pnpm --force/--ignore-scripts rompe la politica de scripts de pnpm 11."
+                                                        },
+                                    "pnpm *--ignore-scripts*":  {
+                                                                    "action":  "deny",
+                                                                    "reason":  "pnpm --force/--ignore-scripts rompe la politica de scripts de pnpm 11."
+                                                                },
+                                    "pnpm publish*":  {
+                                                          "action":  "deny",
+                                                          "reason":  "No publicar paquetes desde este repo."
+                                                      },
+                                    "psql *":  {
+                                                   "action":  "deny",
+                                                   "reason":  "Acceso directo a BD prohibido desde el agente; usa scripts locales aprobados."
+                                               },
+                                    "pg_dump *":  {
+                                                      "action":  "deny",
+                                                      "reason":  "Acceso directo a BD prohibido desde el agente; usa scripts locales aprobados."
+                                                  },
+                                    "Set-Content *pnpm-workspace.yaml*":  {
+                                                                              "action":  "deny",
+                                                                              "reason":  "pnpm-workspace.yaml no se modifica."
+                                                                          },
+                                    "Add-Content *pnpm-workspace.yaml*":  {
+                                                                              "action":  "deny",
+                                                                              "reason":  "pnpm-workspace.yaml no se modifica."
+                                                                          },
+                                    "Out-File *pnpm-workspace.yaml*":  {
+                                                                           "action":  "deny",
+                                                                           "reason":  "pnpm-workspace.yaml no se modifica."
+                                                                       },
+                                    "sed -i *pnpm-workspace.yaml*":  {
+                                                                         "action":  "deny",
+                                                                         "reason":  "pnpm-workspace.yaml no se modifica."
+                                                                     },
+                                    "tee *pnpm-workspace.yaml*":  {
+                                                                      "action":  "deny",
+                                                                      "reason":  "pnpm-workspace.yaml no se modifica."
+                                                                  }
+                                }
+                   }
+}
