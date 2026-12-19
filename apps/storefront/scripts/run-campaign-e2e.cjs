@@ -191,6 +191,32 @@ async function isUrlClosed(url) {
   }
 }
 
+async function startSmtpCapture(logFile, portFile) {
+  const child = spawn(
+    process.execPath,
+    [path.join(__dirname, "campaign-smtp-capture.cjs"), logFile, portFile],
+    { windowsHide: true, stdio: "ignore" },
+  )
+  let spawnError = null
+  child.once("error", (error) => {
+    spawnError = error
+  })
+  const deadline = Date.now() + 10_000
+  while (Date.now() < deadline) {
+    if (spawnError) throw spawnError
+    if (child.exitCode !== null) {
+      throw new Error(`El capturador SMTP terminó con código ${child.exitCode}`)
+    }
+    if (fs.existsSync(portFile)) {
+      const port = Number(fs.readFileSync(portFile, "utf8").trim())
+      if (Number.isInteger(port) && port > 0) return { child, port }
+    }
+    await sleep(50)
+  }
+  killTree(child)
+  throw new Error("El capturador SMTP no informó su puerto")
+}
+
 function startProcess(command, args, options) {
   return startLoggedProcess(command, args, options)
 }
@@ -260,6 +286,7 @@ async function main() {
   const tsconfigPath = path.join(STOREFRONT_DIRECTORY, "tsconfig.json")
   const originalTsconfig = fs.readFileSync(tsconfigPath, "utf8")
   const root = createRunDirectory(process.env.LOCALAPPDATA, identity.runId)
+  const mailLog = path.join(root, "mail.log")
   const metadata = {
     ...identity,
     root,
@@ -269,6 +296,8 @@ async function main() {
     postgresPid: null,
   }
   const password = createPassword()
+  const commerceSecret = randomBytes(48).toString("base64url")
+  const revalidationSecret = randomBytes(48).toString("base64url")
   const database = `jovy_e2e_${identity.runId.replace(/-/g, "").slice(0, 20)}`
   const nextDistDir = `.next/campaign-${identity.runId}`
   const nextDistDirectory = path.join(STOREFRONT_DIRECTORY, nextDistDir)
@@ -284,12 +313,15 @@ async function main() {
   let errorMessage = ""
   let marker
   let databaseDiagnostics = null
+  let smtpCapture = null
 
   try {
     writeRunMarker(root, metadata)
     initializeCluster(metadata, password)
     launchEnvironment = await startCluster(metadata, password)
     createDatabase(launchEnvironment, database)
+    fs.writeFileSync(mailLog, "", "utf8")
+    smtpCapture = await startSmtpCapture(mailLog, path.join(root, "smtp.port"))
 
     const databaseEnvironment = {
       ...launchEnvironment,
@@ -348,7 +380,16 @@ async function main() {
         AUTH_CORS: serviceUrls.join(","),
         JWT_SECRET: randomBytes(48).toString("base64url"),
         COOKIE_SECRET: randomBytes(48).toString("base64url"),
+        JOVY_DEMO_MODE: "true",
+        JOVY_MANUAL_CHECKOUT_FOR_E2E: "true",
+        JOVY_COMMERCE_SECRET: commerceSecret,
+        JOVY_REVALIDATION_SECRET: revalidationSecret,
+        STOREFRONT_REVALIDATION_SECRET: revalidationSecret,
         JOVY_REVALIDATION_ENABLED: "false",
+        SMTP_HOST: "127.0.0.1",
+        SMTP_PORT: String(smtpCapture.port),
+        SMTP_SECURE: "false",
+        RESEND_API_KEY: "",
       },
     })
     await waitForUrl(backendUrl, 180_000, "backend")
@@ -363,8 +404,10 @@ async function main() {
           ...process.env,
           NODE_ENV: "development",
           DEPLOYMENT_ENV: "development",
+          JOVY_DEMO_MODE: "true",
           JOVY_STRIPE_SANDBOX_ENABLED: "false",
           JOVY_MANUAL_CHECKOUT_FOR_E2E: "true",
+          JOVY_COMMERCE_SECRET: commerceSecret,
           NEXT_TELEMETRY_DISABLED: "1",
           JOVY_NEXT_DIST_DIR: nextDistDir,
           MEDUSA_BACKEND_URL: `http://127.0.0.1:${backendPort}`,
@@ -406,6 +449,7 @@ async function main() {
           E2E_PRODUCT_TITLE: marker.product.title,
           E2E_PRODUCT_VARIANT_ID: marker.product.variantId,
           E2E_PRODUCT_BASE_AMOUNT: String(marker.product.baseAmount),
+          E2E_MAIL_LOG: mailLog,
         },
         timeout: 20 * 60 * 1_000,
       },
@@ -492,6 +536,21 @@ async function main() {
               throw new Error("El distDir temporal sigue existiendo.")
             }
             return { removed: true }
+          },
+        },
+        {
+          name: "smtpCapture",
+          run: async () => {
+            if (!smtpCapture) return { stopped: true, skipped: true }
+            killTree(smtpCapture.child)
+            const deadline = Date.now() + 5_000
+            while (isProcessAlive(smtpCapture.child.pid) && Date.now() < deadline) {
+              await sleep(100)
+            }
+            if (isProcessAlive(smtpCapture.child.pid)) {
+              throw new Error("El capturador SMTP no terminó")
+            }
+            return { stopped: true }
           },
         },
         {

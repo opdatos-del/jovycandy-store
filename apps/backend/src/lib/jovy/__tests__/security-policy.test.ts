@@ -43,6 +43,30 @@ describe("política de proveedores de pago", () => {
     })).toBe(false)
   })
 
+  it("en desarrollo elige un solo proveedor según el modo compartido", () => {
+    const stripeMode = {
+      JOVY_DEMO_MODE: "true",
+      DEPLOYMENT_ENV: "development",
+      JOVY_STRIPE_SANDBOX_ENABLED: "true",
+      JOVY_MANUAL_CHECKOUT_FOR_E2E: "true",
+    }
+    expect(isPaymentProviderAllowed("pp_stripe_stripe", stripeMode)).toBe(true)
+    expect(isPaymentProviderAllowed("pp_system_default", stripeMode)).toBe(false)
+    expect(resolvePaymentProviderPolicy(stripeMode).allowedProviders.size).toBe(1)
+
+    const manualMode = { ...stripeMode, JOVY_STRIPE_SANDBOX_ENABLED: "false" }
+    expect(isPaymentProviderAllowed("pp_system_default", manualMode)).toBe(true)
+    expect(isPaymentProviderAllowed("pp_stripe_stripe", manualMode)).toBe(false)
+    expect(resolvePaymentProviderPolicy(manualMode).allowedProviders.size).toBe(1)
+
+    for (const disabled of [
+      { ...manualMode, JOVY_MANUAL_CHECKOUT_FOR_E2E: "false" },
+      { ...stripeMode, JOVY_DEMO_MODE: "false" },
+    ]) {
+      expect(resolvePaymentProviderPolicy(disabled).allowedProviders.size).toBe(0)
+    }
+  })
+
   it("rechaza identificadores desconocidos y valores no string", () => {
     const demo = {
       JOVY_DEMO_MODE: "true",

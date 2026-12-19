@@ -47,7 +47,12 @@ const EMPTY_ADDRESS: AddressFields = {
 
 const STEP_ORDER: Step[] = ["details", "shipping", "payment"]
 
-type PostError = Error & { status?: number; uncertain?: boolean }
+type PostError = Error & {
+  status?: number
+  uncertain?: boolean
+  supportCode?: string
+  retryable?: boolean
+}
 
 async function postJson<T extends { message?: string }>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -55,11 +60,15 @@ async function postJson<T extends { message?: string }>(path: string, body: unkn
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   })
-  const payload = (await response.json().catch(() => null)) as T | null
+  const payload = (await response.json().catch(() => null)) as
+    | (T & { supportCode?: string; retryable?: boolean })
+    | null
   if (!response.ok || !payload) {
     const error = new Error(payload?.message ?? "No se pudo completar la operación.") as PostError
     error.status = response.status
     error.uncertain = Boolean((payload as { uncertain?: boolean } | null)?.uncertain)
+    error.supportCode = payload?.supportCode
+    error.retryable = payload?.retryable
     throw error
   }
   return payload
@@ -96,11 +105,22 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   const [selectedOption, setSelectedOption] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [errorAction, setErrorAction] = useState<"payment" | null>(null)
   const [payment, setPayment] = useState<CheckoutPayment | null>(null)
   const [phase, setPhase] = useState<"idle" | "confirming" | "checking">("idle")
   const [uncertain, setUncertain] = useState(false)
   const completing = useRef(false)
   const progressHeading = useRef<HTMLHeadingElement>(null)
+
+  const describeError = (reason: unknown) => {
+    const message = reason instanceof Error ? reason.message : copy.error
+    const supportCode = (reason as PostError | null)?.supportCode
+    return supportCode
+      ? `${message} (${spanish ? "Código de soporte" : "Support code"}: ${supportCode})`
+      : message
+  }
+  const canRetryPayment = (reason: unknown) =>
+    (reason as PostError | null)?.retryable !== false
 
   const stepLabels: Record<Step, { full: string; short: string }> = {
     details: { full: spanish ? "Datos y dirección" : "Details and address", short: spanish ? "Datos" : "Details" },
@@ -124,6 +144,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     if (target !== "payment") setPayment(null)
     setUncertain(false)
     setError("")
+    setErrorAction(null)
     setStep(target)
   }
 
@@ -197,6 +218,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   const submitAddress = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError("")
+    setErrorAction(null)
     if (!validateDetails()) return
     setBusy(true)
     try {
@@ -208,7 +230,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
       await refresh()
       setStep("shipping")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : copy.error)
+      setError(describeError(reason))
     } finally {
       setBusy(false)
     }
@@ -228,13 +250,20 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     if (!selectedOption) return
     setBusy(true)
     setError("")
+    setErrorAction(null)
+    let preparingPayment = false
     try {
       await postJson("/api/checkout/shipping-method", { option_id: selectedOption })
       await refresh()
+      preparingPayment = true
       await preparePayment()
+      preparingPayment = false
       setStep("payment")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : copy.error)
+      setError(describeError(reason))
+      setErrorAction(
+        preparingPayment && canRetryPayment(reason) ? "payment" : null,
+      )
     } finally {
       setBusy(false)
     }
@@ -243,10 +272,13 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
   const retryPayment = async () => {
     setBusy(true)
     setError("")
+    setErrorAction(null)
     try {
       await preparePayment()
+      if (step !== "payment") setStep("payment")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : copy.error)
+      setError(describeError(reason))
+      setErrorAction(canRetryPayment(reason) ? "payment" : null)
     } finally {
       setBusy(false)
     }
@@ -265,6 +297,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     completing.current = true
     setBusy(true)
     setError("")
+    setErrorAction(null)
     setUncertain(false)
     setPhase("confirming")
     try {
@@ -280,7 +313,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
       if (unknownOutcome) {
         setUncertain(true)
       } else {
-        setError(failure instanceof Error ? failure.message : copy.error)
+        setError(describeError(failure))
       }
       setBusy(false)
       completing.current = false
@@ -294,6 +327,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
     completing.current = true
     setBusy(true)
     setError("")
+    setErrorAction(null)
     setPhase("checking")
     try {
       await verifyOrder()
@@ -306,7 +340,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
       if (unknownOutcome) {
         setUncertain(true)
       } else {
-        setError(failure instanceof Error ? failure.message : copy.error)
+        setError(describeError(failure))
       }
       setBusy(false)
       completing.current = false
@@ -399,7 +433,18 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
             <div className="mt-4 border-t border-jovy-ink-line pt-4">{summary}</div>
           </details>
 
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {error ? (
+            <Alert tone="error">
+              <p>{error}</p>
+              {errorAction === "payment" ? (
+                <div className="mt-3">
+                  <Button variant="secondary" onClick={() => void retryPayment()} disabled={busy}>
+                    {busy ? copy.processing : copy.retry}
+                  </Button>
+                </div>
+              ) : null}
+            </Alert>
+          ) : null}
 
           {uncertain ? (
             <Alert
@@ -704,7 +749,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
                 </div>
               ) : null}
 
-              {!payment ? (
+              {!payment && !error ? (
                 <div className="grid gap-3">
                   <LoadingBlock label={spanish ? "Preparando el pago seguro…" : "Preparing secure payment…"} />
                   <Button variant="secondary" onClick={() => void retryPayment()} disabled={busy} className="justify-self-start">

@@ -16,6 +16,7 @@ import {
 import { JOVY_CATALOGUE_MODULE } from "@jovy/modules/jovy-catalogue"
 import { JOVY_PRODUCT_EDITORIAL_MODULE } from "@jovy/modules/jovy-product-editorial"
 import { checkJovyBootstrapIdentity } from "@jovy/lib/jovy/commercial-channel"
+import { inspectSecretConfiguration } from "@jovy/lib/jovy/dev-environment"
 
 type QueryGraph = {
   graph: (input: {
@@ -86,9 +87,6 @@ export function inspectDatabaseUrl(raw: string | undefined) {
 
 export default async function checkDevEnvironment({ container }: ExecArgs) {
   const deployment = readDeploymentEnvironment()
-  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
-  const catalogue = container.resolve(JOVY_CATALOGUE_MODULE) as CountService
-  const editorial = container.resolve(JOVY_PRODUCT_EDITORIAL_MODULE) as CountService
 
   const checks: Check[] = []
   const issues: string[] = []
@@ -100,6 +98,52 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
   add("deployment", deployment === "development", `DEPLOYMENT_ENV=${deployment}`)
   const database = inspectDatabaseUrl(process.env.DATABASE_URL)
   add("database-url", database.ok, database.detail)
+  const secrets = inspectSecretConfiguration(process.env)
+  add("secrets-distinct", secrets.ok, secrets.detail)
+
+  // La conectividad se comprueba antes de consultar entidades: si PostgreSQL
+  // no responde, el error debe nombrar la base configurada y no volcar la URL.
+  const databaseTarget = database.database
+    ? `${database.database.host}:${database.database.port}/${database.database.name}`
+    : "base configurada"
+  let databaseReachable = false
+  try {
+    const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as {
+      raw: (statement: string) => Promise<unknown>
+    }
+    await pg.raw("select 1")
+    databaseReachable = true
+    add("database-connectivity", true, `consulta OK en ${databaseTarget}`)
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code ?? "")
+        : ""
+    add(
+      "database-connectivity",
+      false,
+      `${databaseTarget} no responde${code ? ` (${code})` : ""}`,
+    )
+  }
+
+  if (!databaseReachable) {
+    const result = {
+      ok: false,
+      deployment,
+      database: database.database,
+      checks,
+      issues,
+    }
+    console.log(JSON.stringify(result, null, 2))
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      `Entorno DEV incompleto: ${issues.join("; ")}`,
+    )
+  }
+
+  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
+  const catalogue = container.resolve(JOVY_CATALOGUE_MODULE) as CountService
+  const editorial = container.resolve(JOVY_PRODUCT_EDITORIAL_MODULE) as CountService
 
   const { data: stores } = await query.graph({
     entity: "store",

@@ -14,7 +14,7 @@
  * - Solo corre con `NODE_ENV` distinto de `production` y `DEPLOYMENT_ENV`
  *   vacío o `development`.
  * - Una identidad existente no cambia de contraseña salvo que se pase
- *   `--rotate-password` de forma explícita.
+ *   `--rotate-password` de forma explícita o `JOVY_SUPERADMIN_ROTATE_PASSWORD=true`.
  * - Reutiliza o crea el usuario y enlaza la identidad con `app_metadata.user_id`.
  * - Garantiza los roles del sistema y asigna `superadmin` con el servicio de
  *   autorización. No imprime ni registra contraseñas.
@@ -67,7 +67,9 @@ export default async function createSuperadmin({ container, args }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   assertLocalOnly()
   assertConfirmed(args)
-  const rotatePassword = hasFlag(args, "rotate-password")
+  const rotatePassword =
+    hasFlag(args, "rotate-password") ||
+    process.env.JOVY_SUPERADMIN_ROTATE_PASSWORD?.trim().toLowerCase() === "true"
 
   const email = (readFlag(args, "email") || process.env.JOVY_SUPERADMIN_EMAIL?.trim() || "").toLowerCase()
   const password = readFlag(args, "password") || process.env.JOVY_SUPERADMIN_PASSWORD?.trim() || ""

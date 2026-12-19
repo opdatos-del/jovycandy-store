@@ -5,6 +5,7 @@ import {
   checkoutPaymentMode,
   MANUAL_PROVIDER,
   matchingStripeSession,
+  PAYMENT_DISABLED_MESSAGE,
   STRIPE_PROVIDER,
   type NativePaymentSession,
 } from "./checkout-payment-contract"
@@ -1033,7 +1034,7 @@ async function paymentCart(cartId: string) {
 function paymentProvider(cart: Awaited<ReturnType<typeof paymentCart>>) {
   if (cart.total === 0) return null
   const mode = checkoutPaymentMode(process.env)
-  if (mode === "disabled") throw new StoreApiError("El pago no está habilitado.", 503)
+  if (mode === "disabled") throw new StoreApiError(PAYMENT_DISABLED_MESSAGE, 503)
   return mode === "stripe" ? STRIPE_PROVIDER : MANUAL_PROVIDER
 }
 

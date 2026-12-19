@@ -32,6 +32,17 @@ $root = Split-Path -Parent $PSScriptRoot
 $wslDistro = "Debian"
 $project = "jovycandy-share"
 
+function Get-EnvValue {
+  param([string]$File, [string]$Key)
+  if (-not (Test-Path -LiteralPath $File)) { return $null }
+  $pattern = "^\s*" + [regex]::Escape($Key) + "\s*="
+  $line = Get-Content -LiteralPath $File |
+    Where-Object { $_ -match $pattern } |
+    Select-Object -Last 1
+  if (-not $line) { return $null }
+  return ($line -replace $pattern, "").Trim().Trim('"').Trim("'")
+}
+
 function Get-LanIp {
   $route = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction SilentlyContinue |
     Sort-Object RouteMetric |
@@ -96,11 +107,26 @@ for ($i = 0; $i -lt 60; $i++) {
 }
 if (-not $ready) { throw "El gateway no respondió en http://localhost:$Port/health" }
 
+$demoAdminEmail = $env:DEMO_ADMIN_EMAIL
+if (-not $demoAdminEmail) {
+  $demoAdminEmail = Get-EnvValue -File (Join-Path $root ".env") -Key "DEMO_ADMIN_EMAIL"
+}
+if (-not $demoAdminEmail) { $demoAdminEmail = "admin@jovy.mx" }
+$demoAdminPassword = $env:DEMO_ADMIN_PASSWORD
+if (-not $demoAdminPassword) {
+  $demoAdminPassword = Get-EnvValue -File (Join-Path $root ".env") -Key "DEMO_ADMIN_PASSWORD"
+}
+
 Write-Host ""
 Write-Host "[share-demo] listo"
 Write-Host "  Storefront: $baseUrl"
 Write-Host "  Admin:      $baseUrl/app"
-Write-Host "  Admin demo: admin@jovy.mx / jovy-demo-admin-2026"
+Write-Host "  Admin demo: $demoAdminEmail"
+if ($demoAdminPassword -and $demoAdminPassword.Length -ge 16) {
+  Write-Host "  Contraseña: definida en DEMO_ADMIN_PASSWORD del .env local (no se imprime)"
+} else {
+  Write-Warning "Define DEMO_ADMIN_PASSWORD (>= 16 caracteres) en .env antes de crear el superadmin."
+}
 Write-Host ""
 
 if ($ConfigureLan) {
