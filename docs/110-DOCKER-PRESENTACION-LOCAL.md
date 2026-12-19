@@ -76,10 +76,10 @@ Crear el usuario administrador de la demo (una sola vez):
 docker compose --profile admin run --rm --no-deps superadmin
 ```
 
-Credenciales por defecto de la demo: `admin@jovy.local` /
-`jovy-demo-admin-2026`. Cambiarlas con `DEMO_ADMIN_EMAIL` y
-`DEMO_ADMIN_PASSWORD` en `.env` antes de compartir la pantalla. La contraseña
-debe tener al menos 16 caracteres.
+Credenciales de la demo: se configuran con `DEMO_ADMIN_EMAIL` y
+`DEMO_ADMIN_PASSWORD` en `.env` (ignorado por Git). Define una contraseña única
+de al menos 16 caracteres antes de crear el superadmin; no uses valores
+públicos ni la escribas en scripts o documentación.
 
 El servicio imprime un aviso de `ts-node` porque la imagen de producción no
 incluye devDependencies. Es inocuo: el CLI continúa, ejecuta el script y crea

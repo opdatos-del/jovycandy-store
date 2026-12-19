@@ -50,6 +50,24 @@ foreach ($required in @("STRIPE_API_KEY", "STRIPE_PUBLISHABLE_KEY", "STRIPE_WEBH
   }
 }
 
+$demoAdminEmail = $env:DEMO_ADMIN_EMAIL
+if (-not $demoAdminEmail) { $demoAdminEmail = Get-EnvValue -File (Join-Path $root ".env") -Key "DEMO_ADMIN_EMAIL" }
+if (-not $demoAdminEmail) { $demoAdminEmail = "admin@jovy.mx" }
+if ($demoAdminEmail -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$') {
+  throw "DEMO_ADMIN_EMAIL no es un correo válido."
+}
+
+$demoAdminPassword = $env:DEMO_ADMIN_PASSWORD
+if (-not $demoAdminPassword) {
+  $demoAdminPassword = Get-EnvValue -File (Join-Path $root ".env") -Key "DEMO_ADMIN_PASSWORD"
+}
+if (-not $demoAdminPassword -or $demoAdminPassword.Length -lt 16) {
+  throw "Falta DEMO_ADMIN_PASSWORD (>= 16 caracteres) en el entorno o en .env. Genera un .env local con scripts/demo/generate-demo-env.ps1."
+}
+if ($demoAdminPassword -notmatch '^[A-Za-z0-9._~-]{16,}$') {
+  throw "DEMO_ADMIN_PASSWORD contiene caracteres no admitidos por el helper; usa letras, números, punto, guion o guion bajo."
+}
+
 $wslDistro = "Debian"
 $wslRoot = "/mnt/" + $root.Substring(0, 1).ToLowerInvariant() + ($root.Substring(2) -replace '\\', '/')
 $quotedArgs = ($ComposeArgs | ForEach-Object { "'" + ($_ -replace "'", "'\''") + "'" }) -join " "
@@ -65,8 +83,8 @@ $envParts = @(
   "DEMO_BIND_ADDRESS=$(if ($env:DEMO_BIND_ADDRESS) { $env:DEMO_BIND_ADDRESS } else { '0.0.0.0' })",
   "PUBLIC_MEDUSA_URL=http://localhost:9000",
   "PUBLIC_STOREFRONT_URL=http://localhost:3000",
-  "DEMO_ADMIN_EMAIL=admin@jovy.mx",
-  "DEMO_ADMIN_PASSWORD=jovy-demo-admin-2026",
+  "DEMO_ADMIN_EMAIL='$demoAdminEmail'",
+  "DEMO_ADMIN_PASSWORD='$demoAdminPassword'",
   "DOCKER_HOST=unix:///var/run/docker.sock"
 ) -join " "
 
