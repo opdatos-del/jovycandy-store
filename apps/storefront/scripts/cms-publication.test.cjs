@@ -121,10 +121,14 @@ function loadEditorialPageErrorModule() {
     },
   }).outputText
   const exports = {}
+  const state = { effects: [] }
   const context = {
     exports,
     require(name) {
-      if (name === "react") return { useEffect() {} }
+      if (name === "react") return {
+        useEffect: (fn) => { state.effects.push(fn) },
+        useRef: (value) => ({ current: value }),
+      }
       if (name === "react/jsx-runtime") {
         return {
           jsx: (type, props) => ({ type, props }),
@@ -148,7 +152,7 @@ function loadEditorialPageErrorModule() {
     console: { error() {} },
   }
   vm.runInNewContext(compiled, context)
-  return exports
+  return { exports, effects: state.effects }
 }
 
 test("respeta galería y eventos vacíos incluso si la API falla", async () => {
@@ -483,8 +487,8 @@ test("la página de páginas corporativas cablea render, notFound y metadata", a
   assert.equal(published.calls.getEditorialPage, 2)
 })
 
-test("error.tsx muestra el estado localizado y el botón de reintento con reset()", () => {
-  const errorModule = loadEditorialPageErrorModule()
+test("error.tsx enfoca el título al montar, refleja semántica accesible y mantiene reset()", () => {
+  const { exports: errorModule, effects } = loadEditorialPageErrorModule()
   let resetCalls = 0
   const error = Object.assign(new Error("Editorial page unavailable"), { digest: "next-error" })
 
@@ -498,14 +502,29 @@ test("error.tsx muestra el estado localizado y el botón de reintento con reset(
   assert.equal(tree.props.id, "contenido")
   const section = tree.props.children
   assert.equal(section.type, "section")
-  assert.equal(section.props.role, "alert")
+  assert.equal(section.props.role, undefined)
+  assert.equal(section.props["aria-labelledby"], "editorial-error-title")
   const [heading, paragraph, button] = section.props.children
   assert.equal(heading.type, "h1")
+  assert.equal(heading.props.id, "editorial-error-title")
+  assert.equal(heading.props.tabIndex, -1)
+  assert.equal(heading.props["aria-describedby"], "editorial-error-detail")
   assert.equal(heading.props.children, "No disponible")
   assert.equal(paragraph.type, "p")
+  assert.equal(paragraph.props.id, "editorial-error-detail")
   assert.equal(paragraph.props.children, "No se pudo completar la operación.")
   assert.equal(button.type, "button")
   assert.equal(button.props.children, "Reintentar")
+
+  let focused = 0
+  heading.props.ref.current = {
+    focus: () => {
+      focused += 1
+    },
+  }
+  for (const effect of effects) effect()
+  assert.equal(focused, 1)
+
   button.props.onClick()
   assert.equal(resetCalls, 1)
 })
