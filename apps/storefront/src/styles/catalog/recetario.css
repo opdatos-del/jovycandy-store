@@ -228,9 +228,14 @@
 }
 
 .catalog .catalog-card__image .catalog-badge--new {
-  border-color: color-mix(in srgb, var(--rec-teal, #00afaa) 35%, white);
-  background: var(--rec-teal-soft, #eafaf6);
-  color: var(--rec-teal-deep, #007f7b);
+  width: 4.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 0;
+  transform: rotate(-4deg);
 }
 
 .catalog .catalog-card__image .catalog-badge--catalog {
@@ -1762,8 +1767,13 @@
 }
 
 .catalog.receta-producto .product-gallery__frame .catalog-badge--new {
-  background: var(--rec-teal-soft);
-  color: var(--rec-teal-deep);
+  width: 5.6rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 0;
+  transform: rotate(-4deg);
 }
 
 .catalog.receta-producto .product-gallery__detail {
