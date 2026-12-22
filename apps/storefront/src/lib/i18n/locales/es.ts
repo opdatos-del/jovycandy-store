@@ -88,7 +88,7 @@ const es = {
     catalogHeadlineEmphasis: "receta",
     catalogLead: "El recetario de la casa: gomitas, enchiladas y packs explicados con calma, como una receta de familia. Busca, filtra por sabor o tamaño y añade tu antojo.",
     filters: "Filtrar por",
-    filterHint: "Los números indican resultados con el resto de filtros.",
+
     filtersButton: "Filtros",
     closeFilters: "Cerrar filtros",
     showResults: "Ver",

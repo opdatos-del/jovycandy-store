@@ -54,6 +54,30 @@ const unique = (values: Array<string | null | undefined>) =>
     a.localeCompare(b, "es"),
   )
 
+// Conserva la posición del catálogo al ir a un producto y regresar, sin
+// depender de que el navegador recuerde el scroll entre rutas de Next.
+const catalogScrollKey = (search: string) =>
+  `jovy:catalog-scroll:${window.location.pathname}${search ? `?${search}` : ""}`
+
+const readCatalogScroll = (key: string) => {
+  try {
+    const raw = window.sessionStorage.getItem(key)
+    if (raw === null) return null
+    const value = Number(raw)
+    return Number.isFinite(value) && value >= 0 ? value : null
+  } catch {
+    return null
+  }
+}
+
+const writeCatalogScroll = (key: string, top: number) => {
+  try {
+    window.sessionStorage.setItem(key, String(top))
+  } catch {
+    // sessionStorage puede no estar disponible en modo restringido.
+  }
+}
+
 function matchesFilters(
   product: CatalogProduct,
   filters: CatalogFilterState,
@@ -137,6 +161,55 @@ export function CatalogPage({
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const filterDialogRef = useRef<HTMLDialogElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
+  const scrollKeyRef = useRef("")
+  const leavingCatalogRef = useRef(false)
+  const filterSearch = searchParams.toString()
+
+  useEffect(() => {
+    const initialKey = catalogScrollKey(filterSearch)
+    scrollKeyRef.current = initialKey
+    const previousRestoration = window.history.scrollRestoration
+    window.history.scrollRestoration = "manual"
+
+    const savedTop = readCatalogScroll(initialKey)
+    if (savedTop !== null) {
+      const root = document.documentElement
+      const previousBehavior = root.style.scrollBehavior
+      root.style.scrollBehavior = "auto"
+      window.scrollTo(0, savedTop)
+      root.style.scrollBehavior = previousBehavior
+    }
+
+    let frame = 0
+    const onScroll = () => {
+      if (frame || leavingCatalogRef.current) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        if (scrollKeyRef.current && !leavingCatalogRef.current) {
+          writeCatalogScroll(scrollKeyRef.current, Math.round(window.scrollY))
+        }
+      })
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+      window.history.scrollRestoration = previousRestoration
+    }
+    // Solo al montar: en cambios de filtro se conserva la posición actual.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const nextKey = catalogScrollKey(filterSearch)
+    if (scrollKeyRef.current && scrollKeyRef.current !== nextKey) {
+      scrollKeyRef.current = nextKey
+      writeCatalogScroll(nextKey, Math.round(window.scrollY))
+    } else {
+      scrollKeyRef.current = nextKey
+    }
+  }, [filterSearch])
 
   useEffect(() => {
     if (!searchTimer.current) setSearchDraft(filters.query)
@@ -403,6 +476,13 @@ export function CatalogPage({
     requestAnimationFrame(() => resultsRef.current?.focus())
   }
 
+  const rememberScrollBeforeLeaving = () => {
+    if (scrollKeyRef.current) {
+      writeCatalogScroll(scrollKeyRef.current, Math.round(window.scrollY))
+    }
+    leavingCatalogRef.current = true
+  }
+
   const categoryHref = (category: string) =>
     catalogHref(locale, { ...filters, query: searchDraft, category, page: 1 })
 
@@ -422,9 +502,6 @@ export function CatalogPage({
     } else if (`${window.location.pathname}${window.location.search}` !== href) {
       window.history.pushState(null, "", href)
     }
-    requestAnimationFrame(() => {
-      resultsRef.current?.scrollIntoView({ block: "start" })
-    })
   }
 
   const activeCount = activeFilters.length + Number(Boolean(selectedCategoryKey))
@@ -473,7 +550,6 @@ export function CatalogPage({
 
   const renderFilters = () => (
     <div className="catalog-filter-fields catalog-filter-fields--compact rec-filters">
-      <p className="catalog-filter-fields__hint">{dictionary.catalog.filterHint}</p>
       <div className="catalog-category-filter rec-filter-group">
         <p className="catalog-category-filter__label">{dictionary.catalog.category}</p>
         <ul className="catalog-category-list">
@@ -482,6 +558,7 @@ export function CatalogPage({
               href={categoryHref("")}
               aria-current={!selectedCategoryKey ? "page" : undefined}
               prefetch={false}
+              scroll={false}
               onClick={() => {
                 cancelSearch()
                 closeFilterDialog()
@@ -503,6 +580,7 @@ export function CatalogPage({
                   href={categoryHref(category.key)}
                   aria-current={selectedCategoryKey === category.key ? "page" : undefined}
                   prefetch={false}
+                  scroll={false}
                   onClick={() => {
                     cancelSearch()
                     closeFilterDialog()
@@ -679,7 +757,7 @@ export function CatalogPage({
                   <ul>
                     {selectedCategoryKey ? (
                       <li>
-                        <Link href={categoryHref("")} onClick={cancelSearch}>
+                        <Link href={categoryHref("")} onClick={cancelSearch} scroll={false}>
                           {selectedCategoryName}
                           <span aria-hidden="true">×</span>
                         </Link>
@@ -792,7 +870,24 @@ export function CatalogPage({
             >
               {pagedProducts.length ? (
                 <>
-                  <div className="catalog-grid rec-grid">
+                  <div
+                    className="catalog-grid rec-grid"
+                    onClickCapture={(event) => {
+                      if (
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      ) {
+                        return
+                      }
+                      const target = event.target as Element | null
+                      if (target?.closest('a[href*="/productos/"]')) {
+                        rememberScrollBeforeLeaving()
+                      }
+                    }}
+                  >
                     {pagedProducts.map((product, index) => (
                       <CatalogCard
                         key={product.id}
@@ -849,6 +944,7 @@ export function CatalogPage({
                     className="catalog-primary-button"
                     href={catalogHref(locale, defaultCatalogFilters)}
                     onClick={cancelSearch}
+                    scroll={false}
                   >
                     {dictionary.catalog.clearAll}
                   </Link>

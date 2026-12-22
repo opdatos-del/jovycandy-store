@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 
+import { ArrowRightIcon } from "@/components/icons"
 import { useCommerce } from "@/features/commerce/cart-provider"
 import { useToast } from "@/features/commerce/toast-provider"
 import { resolveCardVisual } from "@/lib/commerce/card-visual"
@@ -164,8 +165,15 @@ export function CatalogCard({
     }
   }
 
+  const quickAddLabel = added
+    ? dictionary.catalog.quickAddedLabel.replace("{{title}}", product.title)
+    : dictionary.catalog.quickAddLabel.replace("{{title}}", product.title)
+
   return (
-    <article className="catalog-card" data-card-visual={visual.mode}>
+    <article
+      className={`catalog-card${canQuickAdd ? " catalog-card--addable" : ""}`}
+      data-card-visual={visual.mode}
+    >
       <Link className="catalog-card__link" href={endpoint}>
         <span className="catalog-card__image">
           <span className="catalog-badges" role="group" aria-label={dictionary.catalog.productBadges}>
@@ -238,7 +246,7 @@ export function CatalogCard({
           ) : null}
           {!canQuickAdd ? (
             <span className="catalog-card__action" aria-hidden="true">
-              {dictionary.catalog.viewProduct}
+              <ArrowRightIcon />
             </span>
           ) : null}
         </div>
@@ -249,11 +257,8 @@ export function CatalogCard({
           onClick={() => void handleQuickAdd()}
           disabled={adding}
           aria-busy={adding}
-          aria-label={
-            added
-              ? dictionary.catalog.quickAddedLabel.replace("{{title}}", product.title)
-              : dictionary.catalog.quickAddLabel.replace("{{title}}", product.title)
-          }
+          aria-label={quickAddLabel}
+          title={quickAddLabel}
           className={`catalog-card__add${added ? " is-added" : ""}`}
         >
           <CartIcon />

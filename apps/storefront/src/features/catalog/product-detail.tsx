@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/icons"
 import { ProductGallery } from "@/features/commerce/product-gallery"
 import { ProductPurchase } from "@/features/commerce/product-purchase"
 import {
@@ -156,7 +157,7 @@ export function ProductDetail({
             />
 
             <Link className="product-back" href={`/${locale}/catalogo`}>
-              <span aria-hidden="true">←</span>
+              <ArrowLeftIcon className="product-back__icon" aria-hidden="true" />
               {dictionary.catalog.backToCatalog}
             </Link>
           </div>
@@ -174,7 +175,7 @@ export function ProductDetail({
               </div>
               <Link className="product-related__link" href={`/${locale}/catalogo`}>
                 {dictionary.catalog.viewAllCatalog}
-                <span aria-hidden="true">→</span>
+                <ArrowRightIcon aria-hidden="true" />
               </Link>
             </div>
             <div className="product-related__grid">

@@ -75,7 +75,7 @@ const en = {
     catalogHeadlineEmphasis: 'recipe',
     catalogLead: 'The house recipe book: gummies, chili-coated treats and packs explained slowly, like a family recipe. Search, filter by flavor or size and add your craving.',
     filters: 'Filter by',
-    filterHint: 'Numbers show results with the remaining filters.',
+
     filtersButton: 'Filters',
     closeFilters: 'Close filters',
     showResults: 'Show',

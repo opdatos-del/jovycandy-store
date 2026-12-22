@@ -3,6 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { ContactTrigger } from "@/components/contact-trigger"
+import {
+  CartIcon,
+  LockIcon,
+  MessageIcon,
+  PackageIcon,
+  TruckIcon,
+} from "@/components/icons"
 import { formatMoney } from "@/lib/commerce/format"
 import { variantGrams } from "@/lib/commerce/product-presentations"
 import {
@@ -29,13 +36,6 @@ type ProductPurchaseProps = {
   fallbackWeight?: string | null
 }
 
-function AssuranceCheck() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="m5 12.5 4.5 4.5L19 7.5" />
-    </svg>
-  )
-}
 
 export function ProductPurchase({
   locale,
@@ -288,10 +288,8 @@ export function ProductPurchase({
                 <>✓ {copy.added}</>
               ) : (
                 <>
+                  <CartIcon className="product-buy__cta-icon" aria-hidden="true" />
                   <span>{copy.addToCart}</span>
-                  <span className="product-buy__cta-arrow" aria-hidden="true">
-                    →
-                  </span>
                 </>
               )}
             </button>
@@ -310,22 +308,22 @@ export function ProductPurchase({
           {variant ? <SaveToList key={variant.id} variantId={variant.id} locale={locale} /> : null}
 
           <div className="product-assurance">
-            <div className="product-assurance__item">
-              <AssuranceCheck />
+            <div className="product-assurance__item" title={copy.assuranceMadeInDetail}>
+              <PackageIcon />
               <span>
                 <strong>{copy.madeIn}</strong>
                 <span className="product-assurance__detail">{copy.assuranceMadeInDetail}</span>
               </span>
             </div>
-            <div className="product-assurance__item">
-              <AssuranceCheck />
+            <div className="product-assurance__item" title={copy.assuranceSecureDetail}>
+              <LockIcon />
               <span>
                 <strong>{copy.assuranceSecureTitle}</strong>
                 <span className="product-assurance__detail">{copy.assuranceSecureDetail}</span>
               </span>
             </div>
-            <div className="product-assurance__item">
-              <AssuranceCheck />
+            <div className="product-assurance__item" title={copy.assuranceShippingDetail}>
+              <TruckIcon />
               <span>
                 <strong>{copy.assuranceShippingTitle}</strong>
                 <span className="product-assurance__detail">{copy.assuranceShippingDetail}</span>
@@ -340,6 +338,7 @@ export function ProductPurchase({
       )}
 
       <ContactTrigger className="catalog-secondary-button product-buy__secondary">
+        <MessageIcon aria-hidden="true" />
         {dictionary.catalog.askQuestion}
       </ContactTrigger>
 
