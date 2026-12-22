@@ -99,7 +99,7 @@ export function OrderCard({ order, locale }: { order: CustomerOrder; locale: Loc
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0)
 
   return (
-    <article className="grid gap-4 rounded-jovy border border-jovy-ink-line bg-white p-4 shadow-jovy-card sm:p-5">
+    <article className="grid gap-4 jovy-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-base font-semibold text-jovy-ink">

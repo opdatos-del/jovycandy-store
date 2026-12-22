@@ -91,7 +91,7 @@ export function CartPage({ locale, dictionary }: { locale: Locale; dictionary: D
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <section aria-label={copy.cart} className="min-w-0">
-          <div className="overflow-hidden rounded-jovy border border-jovy-ink-line bg-white shadow-jovy-card">
+          <div className="overflow-hidden jovy-card">
             <ul className="divide-y divide-jovy-ink-line px-4 sm:px-5">
               {cart.items.map((item) => (
                 <li key={item.id}>

@@ -16,6 +16,7 @@ import {
   matchesPresentation,
 } from "@/lib/commerce/product-presentations"
 import { belongsToCategory } from "@/lib/commerce/category-membership"
+import { parseWeightGrams } from "@/lib/commerce/weight"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 import { CatalogCard, type CatalogProduct } from "./product-card"
@@ -106,6 +107,18 @@ function SearchIcon() {
   )
 }
 
+function renderHeading(text: string, emphasis?: string | null) {
+  if (!emphasis || !text.includes(emphasis)) return text
+  const [before, ...rest] = text.split(emphasis)
+  return (
+    <>
+      {before}
+      <em>{emphasis}</em>
+      {rest.join(emphasis)}
+    </>
+  )
+}
+
 export function CatalogPage({
   locale,
   dictionary,
@@ -122,7 +135,6 @@ export function CatalogPage({
   const filters = useMemo(() => readCatalogFilters(searchParams), [searchParams])
   const [searchDraft, setSearchDraft] = useState(filters.query)
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [filtersVisible, setFiltersVisible] = useState(true)
   const filterDialogRef = useRef<HTMLDialogElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
 
@@ -143,7 +155,6 @@ export function CatalogPage({
     }
   }, [])
 
-  const heading = selectedCategoryName ?? dictionary.catalog.catalogHeadline
   const lead = selectedCategoryDescription ?? dictionary.catalog.catalogLead
   const categoryName = selectedCategoryName ?? null
   const categoryNamesByKey = useMemo(
@@ -270,6 +281,71 @@ export function CatalogPage({
 
   const hasActiveFilters = activeFilters.length > 0 || Boolean(selectedCategoryKey)
 
+  const quickOptions = useMemo(() => {
+    const pool = familyOptions.filter((option) => option.count > 0)
+    const list: Array<{
+      key: string
+      label: string
+      patch: Partial<CatalogFilterState>
+    }> = []
+    const gummies =
+      pool.find((option) => /gomit/i.test(option.value)) ?? pool[0]
+    if (gummies) {
+      list.push({
+        key: "gomitas",
+        label: dictionary.catalog.quickGummies,
+        patch: { family: gummies.value, query: "" },
+      })
+    }
+    const chamoy = pool.find(
+      (option) =>
+        /chamoy|chile|almid/i.test(option.value) &&
+        option.value !== gummies?.value,
+    )
+    if (chamoy) {
+      list.push({
+        key: "chamoy",
+        label: dictionary.catalog.quickChamoy,
+        patch: { family: chamoy.value, query: "" },
+      })
+    }
+    if (products.some((product) => product.isNew)) {
+      list.push({
+        key: "new",
+        label: dictionary.catalog.quickNew,
+        patch: { onlyNew: true, query: "" },
+      })
+    }
+    const heaviest = [...gramajeOptions]
+      .filter(
+        (option) => option.count > 0 && parseWeightGrams(option.value) !== null,
+      )
+      .sort(
+        (left, right) =>
+          (parseWeightGrams(right.value) ?? 0) -
+          (parseWeightGrams(left.value) ?? 0),
+      )[0]
+    if (heaviest) {
+      list.push({
+        key: "share",
+        label: dictionary.catalog.quickShare,
+        patch: { gramaje: heaviest.value, query: "" },
+      })
+    }
+    return list
+  }, [dictionary.catalog, familyOptions, gramajeOptions, products])
+
+  const heroProduct = useMemo(
+    () =>
+      products.find((product) =>
+        Boolean(product.commerce?.thumbnail ?? product.thumbnail),
+      ) ?? null,
+    [products],
+  )
+  const heroImage = heroProduct
+    ? (heroProduct.commerce?.thumbnail ?? heroProduct.thumbnail ?? null)
+    : null
+
   const navigateFilters = (patch: Partial<CatalogFilterState>) => {
     const current = readCatalogFilters(new URLSearchParams(window.location.search))
     const href = catalogHref(locale, { ...current, ...patch })
@@ -330,6 +406,30 @@ export function CatalogPage({
   const categoryHref = (category: string) =>
     catalogHref(locale, { ...filters, query: searchDraft, category, page: 1 })
 
+  const closeFilterDialog = () => filterDialogRef.current?.close()
+
+  const applyQuick = (patch: Partial<CatalogFilterState>) => {
+    cancelSearch()
+    setSearchDraft("")
+    const next: CatalogFilterState = {
+      ...defaultCatalogFilters,
+      ...patch,
+      page: 1,
+    }
+    const href = catalogHref(locale, next)
+    if (selectedCategoryKey) {
+      router.push(href, { scroll: false })
+    } else if (`${window.location.pathname}${window.location.search}` !== href) {
+      window.history.pushState(null, "", href)
+    }
+    requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ block: "start" })
+    })
+  }
+
+  const activeCount = activeFilters.length + Number(Boolean(selectedCategoryKey))
+  const filtersButtonLabel = `${dictionary.catalog.filtersButton}${activeCount ? ` (${activeCount})` : ""}`
+
   const productLabel =
     visibleProducts.length === 1
       ? locale === "es"
@@ -372,9 +472,9 @@ export function CatalogPage({
   )
 
   const renderFilters = () => (
-    <div className="catalog-filter-fields catalog-filter-fields--compact">
+    <div className="catalog-filter-fields catalog-filter-fields--compact rec-filters">
       <p className="catalog-filter-fields__hint">{dictionary.catalog.filterHint}</p>
-      <div className="catalog-category-filter">
+      <div className="catalog-category-filter rec-filter-group">
         <p className="catalog-category-filter__label">{dictionary.catalog.category}</p>
         <ul className="catalog-category-list">
           <li>
@@ -382,7 +482,10 @@ export function CatalogPage({
               href={categoryHref("")}
               aria-current={!selectedCategoryKey ? "page" : undefined}
               prefetch={false}
-              onClick={cancelSearch}
+              onClick={() => {
+                cancelSearch()
+                closeFilterDialog()
+              }}
             >
               <span>{dictionary.catalog.allCategories}</span>
               <span>{totalProducts}</span>
@@ -400,7 +503,10 @@ export function CatalogPage({
                   href={categoryHref(category.key)}
                   aria-current={selectedCategoryKey === category.key ? "page" : undefined}
                   prefetch={false}
-                  onClick={cancelSearch}
+                  onClick={() => {
+                    cancelSearch()
+                    closeFilterDialog()
+                  }}
                 >
                   <span>{category.name}</span>
                   <span>{categoryCounts[category.key] ?? 0}</span>
@@ -408,10 +514,7 @@ export function CatalogPage({
               </li>
             ))}
         </ul>
-        <Link
-          href={`/${locale}/colecciones`}
-          className="mt-2 inline-flex text-[0.65rem] font-bold uppercase tracking-[0.08em] text-[#0d3b6e] underline underline-offset-4"
-        >
+        <Link href={`/${locale}/colecciones`} className="catalog-more-link rec-more-link">
           {dictionary.catalog.collections}
         </Link>
       </div>
@@ -447,277 +550,359 @@ export function CatalogPage({
   )
 
   return (
-    <main id="contenido" tabIndex={-1} className="catalog jovy-catalog pt-28 pb-16 sm:pt-32">
-      <header className="catalog-heading">
-        <nav aria-label="Breadcrumb" className="catalog-breadcrumb">
-          <Link href={`/${locale}`}>{dictionary.nav.home}</Link>
-          <span>/</span>
-          <Link href={`/${locale}/catalogo`}>{dictionary.catalog.catalogBreadcrumb}</Link>
-          {categoryName ? (
-            <>
-              <span>/</span>
-              <span>{categoryName}</span>
-            </>
+    <main id="contenido" tabIndex={-1} className="catalog jovy-catalog recetario pt-28 pb-16 sm:pt-32">
+      <div className="rec-shell">
+        <section className="rec-hero" aria-labelledby="rec-hero-title">
+          <div className="rec-hero__copy">
+            <span className="rec-kicker">{dictionary.catalog.heroKicker}</span>
+            <h1 id="rec-hero-title">
+              {selectedCategoryName
+                ? selectedCategoryName
+                : renderHeading(
+                    dictionary.catalog.catalogHeadline,
+                    dictionary.catalog.catalogHeadlineEmphasis,
+                  )}
+            </h1>
+            <p>{lead}</p>
+            <search className="catalog-search rec-search">
+              <form
+                className="catalog-search__form rec-search__form"
+                action={`/${locale}/catalogo`}
+                method="get"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  cancelSearch()
+                  navigateFilters({ query: searchDraft, page: 1 })
+                }}
+              >
+                {[...catalogParams({ ...filters, query: "", page: 1 })].map(([name, value]) => (
+                  <input key={name} type="hidden" name={name} value={value} />
+                ))}
+                <label className="sr-only" htmlFor="catalog-search-input">
+                  {dictionary.catalog.searchPlaceholder}
+                </label>
+                <SearchIcon />
+                <input
+                  id="catalog-search-input"
+                  name="q"
+                  type="search"
+                  maxLength={120}
+                  enterKeyHint="search"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={searchDraft}
+                  onChange={(event) => updateSearch(event.target.value)}
+                  placeholder={dictionary.catalog.searchPlaceholder}
+                />
+                <button type="submit" className="rec-search__submit">
+                  {dictionary.catalog.searchButton}
+                </button>
+              </form>
+            </search>
+            {quickOptions.length ? (
+              <div
+                className="rec-quick"
+                role="group"
+                aria-label={dictionary.catalog.quickGroupLabel}
+              >
+                <span>{dictionary.catalog.quickTitle}</span>
+                {quickOptions.map((item) => {
+                  const active = Object.entries(item.patch).every(
+                    ([key, value]) =>
+                      filters[key as keyof CatalogFilterState] === value,
+                  )
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className={`rec-quick__button${active ? " is-active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() => applyQuick(item.patch)}
+                    >
+                      {item.label}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : null}
+          </div>
+
+          {heroProduct && heroImage ? (
+            <figure className="rec-photo">
+              <div className="rec-photo__frame">
+                <img
+                  src={heroImage}
+                  alt={heroProduct.title}
+                  width={640}
+                  height={640}
+                  fetchPriority="high"
+                />
+              </div>
+              <figcaption>
+                {dictionary.catalog.heroCaption.replace("{{title}}", heroProduct.title)}
+              </figcaption>
+            </figure>
           ) : null}
-        </nav>
-        <p className="catalog-eyebrow">{dictionary.catalog.catalogEyebrow}</p>
-        <h1>{heading}</h1>
-        <p>{lead}</p>
-      </header>
+        </section>
 
-      <section className="catalog-shop" aria-label={dictionary.catalog.catalogBreadcrumb}>
-        <div className="catalog-toolbar">
-          <button
-            type="button"
-            className="catalog-filter-toggle"
-            aria-label={
-              filtersVisible ? dictionary.catalog.hideFilters : dictionary.catalog.showFilters
-            }
-            aria-expanded={filtersVisible}
-            aria-controls="catalog-filter-sidebar"
-            onClick={() => setFiltersVisible((visible) => !visible)}
-          >
-            {filtersVisible ? dictionary.catalog.hideFilters : dictionary.catalog.showFilters}
-          </button>
-          <button
-            type="button"
-            className="catalog-filter-mobile"
-            aria-label={`${dictionary.catalog.filtersButton}${activeFilters.length || selectedCategoryKey ? ` (${activeFilters.length + Number(Boolean(selectedCategoryKey))})` : ""}`}
-            onClick={() => filterDialogRef.current?.showModal()}
-          >
-            {dictionary.catalog.filtersButton}
-            {activeFilters.length || selectedCategoryKey ? ` (${activeFilters.length + Number(Boolean(selectedCategoryKey))})` : ""}
-          </button>
-          <p className="catalog-count" aria-live="polite">
-            {productLabel}
-          </p>
-          <search className="catalog-search">
-            <form
-              className="catalog-search__form"
-              action={`/${locale}/catalogo`}
-              method="get"
-              onSubmit={(event) => {
-                event.preventDefault()
-                cancelSearch()
-                navigateFilters({ query: searchDraft, page: 1 })
-              }}
-            >
-              {[...catalogParams({ ...filters, query: "", page: 1 })].map(([name, value]) => (
-                <input key={name} type="hidden" name={name} value={value} />
-              ))}
-              <label className="sr-only" htmlFor="catalog-search-input">
-                {dictionary.catalog.searchPlaceholder}
-              </label>
-              <SearchIcon />
-              <input
-                id="catalog-search-input"
-                name="q"
-                type="search"
-                maxLength={120}
-                enterKeyHint="search"
-                autoCorrect="off"
-                spellCheck={false}
-                value={searchDraft}
-                onChange={(event) => updateSearch(event.target.value)}
-                placeholder={dictionary.catalog.searchPlaceholder}
-              />
-            </form>
-          </search>
-          <label className="catalog-sort">
-            <span>{dictionary.catalog.sortBy}</span>
-            <select
-              value={filters.sort}
-              onChange={(event) => updateFilter("sort", event.target.value as CatalogFilterState["sort"])}
-            >
-              <option value="featured">{dictionary.catalog.sortFeatured}</option>
-              <option value="name-asc">{dictionary.catalog.sortNameAsc}</option>
-              <option value="name-desc">{dictionary.catalog.sortNameDesc}</option>
-              <option value="newest">{dictionary.catalog.sortNewest}</option>
-            </select>
-          </label>
-        </div>
+        <section className="rec-cat" aria-labelledby="rec-cat-title">
+          <div className="rec-cat__head">
+            <div>
+              <span>{dictionary.catalog.recipeIndexEyebrow}</span>
+              <h2 id="rec-cat-title">
+                {selectedCategoryName ?? dictionary.catalog.recipeIndexTitle}
+              </h2>
+            </div>
+          </div>
 
-        {hasActiveFilters ? (
-          <div className="catalog-active-filters">
-            <span className="catalog-active-filters__label">{dictionary.catalog.activeFilters}</span>
-            <ul>
-              {selectedCategoryKey ? (
-                <li>
-                  <Link href={categoryHref("")} onClick={cancelSearch}>
-                    {selectedCategoryName}<span aria-hidden="true">×</span>
-                  </Link>
-                </li>
-              ) : null}
-              {filters.query ? (
-                <li>
+          <div className="rec-layout">
+            <div className="rec-toolbar">
+              <button
+                type="button"
+                className="catalog-filter-mobile rec-filters-toggle"
+                aria-label={filtersButtonLabel}
+                onClick={() => filterDialogRef.current?.showModal()}
+              >
+                {filtersButtonLabel}
+              </button>
+              <p className="sr-only catalog-count" aria-live="polite">
+                {productLabel}
+              </p>
+              <p className="sr-only" aria-live="polite">
+                {showingLabel}
+              </p>
+              {hasActiveFilters ? (
+                <div className="catalog-active-filters rec-chips">
+                  <span className="catalog-active-filters__label">
+                    {dictionary.catalog.activeFilters}
+                  </span>
+                  <ul>
+                    {selectedCategoryKey ? (
+                      <li>
+                        <Link href={categoryHref("")} onClick={cancelSearch}>
+                          {selectedCategoryName}
+                          <span aria-hidden="true">×</span>
+                        </Link>
+                      </li>
+                    ) : null}
+                    {filters.query ? (
+                      <li>
+                        <button
+                          type="button"
+                          aria-label={`${dictionary.catalog.clearFilters}: ${filters.query}`}
+                          onClick={() => updateFilter("query", "")}
+                        >
+                          “{filters.query}”
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ) : null}
+                    {filters.family ? (
+                      <li>
+                        <button type="button" onClick={() => updateFilter("family", "")}>
+                          {filters.family}
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ) : null}
+                    {filters.gramaje ? (
+                      <li>
+                        <button type="button" onClick={() => updateFilter("gramaje", "")}>
+                          {filters.gramaje}
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ) : null}
+                    {filters.certification ? (
+                      <li>
+                        <button type="button" onClick={() => updateFilter("certification", "")}>
+                          {filters.certification}
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ) : null}
+                    {filters.mode !== "ALL" ? (
+                      <li>
+                        <button type="button" onClick={() => updateFilter("mode", "ALL")}>
+                          {filters.mode === "SELLABLE"
+                            ? dictionary.catalog.modeSellable
+                            : dictionary.catalog.modeCatalogOnly}
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ) : null}
+                    {filters.onlyNew ? (
+                      <li>
+                        <button type="button" onClick={() => updateFilter("onlyNew", false)}>
+                          {dictionary.catalog.onlyNew}
+                          <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ) : null}
+                  </ul>
                   <button
                     type="button"
-                    aria-label={`${dictionary.catalog.clearFilters}: ${filters.query}`}
-                    onClick={() => updateFilter("query", "")}
+                    className="catalog-active-filters__reset"
+                    onClick={resetFilters}
                   >
-                    “{filters.query}”<span aria-hidden="true">×</span>
+                    {dictionary.catalog.clearFilters}
                   </button>
-                </li>
-              ) : null}
-              {filters.family ? (
-                <li>
-                  <button type="button" onClick={() => updateFilter("family", "")}>
-                    {filters.family}
-                    <span aria-hidden="true">×</span>
-                  </button>
-                </li>
-              ) : null}
-              {filters.gramaje ? (
-                <li>
-                  <button type="button" onClick={() => updateFilter("gramaje", "")}>
-                    {filters.gramaje}
-                    <span aria-hidden="true">×</span>
-                  </button>
-                </li>
-              ) : null}
-              {filters.certification ? (
-                <li>
-                  <button type="button" onClick={() => updateFilter("certification", "")}>
-                    {filters.certification}
-                    <span aria-hidden="true">×</span>
-                  </button>
-                </li>
-              ) : null}
-              {filters.mode !== "ALL" ? (
-                <li>
-                  <button type="button" onClick={() => updateFilter("mode", "ALL")}>
-                    {filters.mode === "SELLABLE"
-                      ? dictionary.catalog.modeSellable
-                      : dictionary.catalog.modeCatalogOnly}
-                    <span aria-hidden="true">×</span>
-                  </button>
-                </li>
-              ) : null}
-              {filters.onlyNew ? (
-                <li>
-                  <button type="button" onClick={() => updateFilter("onlyNew", false)}>
-                    {dictionary.catalog.onlyNew}
-                    <span aria-hidden="true">×</span>
-                  </button>
-                </li>
-              ) : null}
-            </ul>
-            <button type="button" className="catalog-active-filters__reset" onClick={resetFilters}>
-              {dictionary.catalog.clearFilters}
-            </button>
-          </div>
-        ) : null}
-
-        <div className={`catalog-layout ${filtersVisible ? "" : "catalog-layout--wide"}`}>
-          <aside
-            id="catalog-filter-sidebar"
-            className="catalog-sidebar"
-            aria-labelledby="catalog-filter-title"
-            hidden={!filtersVisible}
-          >
-            <div className="catalog-sidebar__heading">
-              <h2 id="catalog-filter-title">{dictionary.catalog.filters}</h2>
-              {hasActiveFilters ? (
-                <button type="button" onClick={resetFilters}>
-                  {dictionary.catalog.clearFilters}
-                </button>
+                </div>
               ) : null}
             </div>
-            {renderFilters()}
-          </aside>
 
-          <div
-            ref={resultsRef}
-            className="catalog-results"
-            tabIndex={-1}
-            role="region"
-            aria-label={dictionary.catalog.title}
-          >
-            <p className="sr-only" aria-live="polite">
-              {showingLabel}
-            </p>
-            {pagedProducts.length ? (
-              <>
-                <div className="catalog-grid">
-                  {pagedProducts.map((product, index) => (
-                    <CatalogCard
-                      key={product.id}
-                      product={product}
-                      locale={locale}
-                      dictionary={dictionary}
-                      fallbackFamily={categoryName}
-                      priority={index < 5}
-                    />
-                  ))}
-                </div>
-                {pageCount > 1 ? (
-                  <nav className="catalog-pagination" aria-label={dictionary.catalog.title}>
-                    <button
-                      type="button"
-                      onClick={() => changePage(currentPage - 1)}
-                      disabled={currentPage === 1}
-                      aria-label={dictionary.catalog.previousPage}
-                    >
-                      ←
-                    </button>
-                    {Array.from({ length: pageCount }, (_, index) => index + 1).map(
-                      (pageNumber) => (
-                        <button
-                          key={pageNumber}
-                          type="button"
-                          onClick={() => changePage(pageNumber)}
-                          aria-current={pageNumber === currentPage ? "page" : undefined}
-                          aria-label={dictionary.catalog.pageNumber.replace(
-                            "{{number}}",
-                            String(pageNumber),
-                          )}
-                        >
-                          {pageNumber}
-                        </button>
-                      ),
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => changePage(currentPage + 1)}
-                      disabled={currentPage === pageCount}
-                      aria-label={dictionary.catalog.nextPage}
-                    >
-                      →
-                    </button>
-                  </nav>
-                ) : null}
-              </>
-            ) : (
-              <div className="catalog-empty">
-                <h2>{dictionary.catalog.noResultsTitle}</h2>
-                <p>{dictionary.catalog.noResults}</p>
-                <Link
-                  className="catalog-primary-button"
-                  href={catalogHref(locale, defaultCatalogFilters)}
-                  onClick={cancelSearch}
-                >
-                  {dictionary.catalog.clearAll}
-                </Link>
+            <aside
+              id="catalog-filter-sidebar"
+              className="catalog-sidebar rec-side"
+              aria-label={dictionary.catalog.filters}
+            >
+              <div className="catalog-sidebar__heading rec-side__head">
+                <h2 id="catalog-filter-title">{dictionary.catalog.filtersButton}</h2>
               </div>
-            )}
+              {renderFilters()}
+              <label className="catalog-sort rec-sort">
+                <span>{dictionary.catalog.sortBy}</span>
+                <select
+                  value={filters.sort}
+                  onChange={(event) =>
+                    updateFilter("sort", event.target.value as CatalogFilterState["sort"])
+                  }
+                >
+                  <option value="featured">{dictionary.catalog.sortFeatured}</option>
+                  <option value="name-asc">{dictionary.catalog.sortNameAsc}</option>
+                  <option value="name-desc">{dictionary.catalog.sortNameDesc}</option>
+                  <option value="newest">{dictionary.catalog.sortNewest}</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className="catalog-text-button rec-clear"
+                onClick={resetFilters}
+              >
+                {dictionary.catalog.clearFilters}
+              </button>
+            </aside>
+
+            <div
+              ref={resultsRef}
+              className="catalog-results rec-results"
+              tabIndex={-1}
+              role="region"
+              aria-label={dictionary.catalog.title}
+            >
+              {pagedProducts.length ? (
+                <>
+                  <div className="catalog-grid rec-grid">
+                    {pagedProducts.map((product, index) => (
+                      <CatalogCard
+                        key={product.id}
+                        product={product}
+                        locale={locale}
+                        dictionary={dictionary}
+                        fallbackFamily={categoryName}
+                        priority={index < 5}
+                      />
+                    ))}
+                  </div>
+                  {pageCount > 1 ? (
+                    <nav className="catalog-pagination rec-pagination" aria-label={dictionary.catalog.title}>
+                      <button
+                        type="button"
+                        onClick={() => changePage(currentPage - 1)}
+                        disabled={currentPage === 1}
+                        aria-label={dictionary.catalog.previousPage}
+                      >
+                        ←
+                      </button>
+                      {Array.from({ length: pageCount }, (_, index) => index + 1).map(
+                        (pageNumber) => (
+                          <button
+                            key={pageNumber}
+                            type="button"
+                            onClick={() => changePage(pageNumber)}
+                            aria-current={pageNumber === currentPage ? "page" : undefined}
+                            aria-label={dictionary.catalog.pageNumber.replace(
+                              "{{number}}",
+                              String(pageNumber),
+                            )}
+                          >
+                            {pageNumber}
+                          </button>
+                        ),
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => changePage(currentPage + 1)}
+                        disabled={currentPage === pageCount}
+                        aria-label={dictionary.catalog.nextPage}
+                      >
+                        →
+                      </button>
+                    </nav>
+                  ) : null}
+                </>
+              ) : (
+                <div className="catalog-empty rec-empty">
+                  <h2>{dictionary.catalog.noResultsTitle}</h2>
+                  <p>{dictionary.catalog.noResults}</p>
+                  <Link
+                    className="catalog-primary-button"
+                    href={catalogHref(locale, defaultCatalogFilters)}
+                    onClick={cancelSearch}
+                  >
+                    {dictionary.catalog.clearAll}
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section className="rec-notes" aria-label={dictionary.catalog.recipeNotesEyebrow}>
+          <div>
+            <h3>{dictionary.catalog.recipeNoteMadeInTitle}</h3>
+            <p>{dictionary.catalog.recipeNoteMadeInBody}</p>
+          </div>
+          <div>
+            <h3>{dictionary.catalog.recipeNoteSizesTitle}</h3>
+            <p>{dictionary.catalog.recipeNoteSizesBody}</p>
+          </div>
+          <div>
+            <h3>{dictionary.catalog.recipeNoteCravingTitle}</h3>
+            <p>{dictionary.catalog.recipeNoteCravingBody}</p>
+          </div>
+        </section>
+      </div>
 
       <dialog
         ref={filterDialogRef}
-        className="catalog-filter-dialog"
-        aria-labelledby="catalog-filter-dialog-title"
+        className="catalog-filter-dialog rec-filter-dialog"
+        aria-label={dictionary.catalog.filters}
         closedby="any"
       >
-        <form method="dialog" className="catalog-filter-dialog__heading">
-          <h2 id="catalog-filter-dialog-title">{dictionary.catalog.filters}</h2>
+        <form method="dialog" className="catalog-filter-dialog__heading rec-dialog__head">
+          <h2 id="catalog-filter-dialog-title">{dictionary.catalog.filtersButton}</h2>
           <button type="submit" aria-label={dictionary.catalog.closeFilters}>
             ×
           </button>
         </form>
         {renderFilters()}
-        <div className="catalog-filter-dialog__actions">
+        <div className="catalog-sort rec-sort rec-dialog-sort">
+          <span aria-hidden="true">{dictionary.catalog.sortBy}</span>
+          <select
+            aria-label={dictionary.catalog.sortByResults}
+            value={filters.sort}
+            onChange={(event) =>
+              updateFilter("sort", event.target.value as CatalogFilterState["sort"])
+            }
+          >
+            <option value="featured">{dictionary.catalog.sortFeatured}</option>
+            <option value="name-asc">{dictionary.catalog.sortNameAsc}</option>
+            <option value="name-desc">{dictionary.catalog.sortNameDesc}</option>
+            <option value="newest">{dictionary.catalog.sortNewest}</option>
+          </select>
+        </div>
+        <div className="catalog-filter-dialog__actions rec-dialog__actions">
           <button type="button" className="catalog-text-button" onClick={resetFilters}>
             {dictionary.catalog.clearFilters}
           </button>

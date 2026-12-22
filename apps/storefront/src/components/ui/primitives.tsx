@@ -25,6 +25,7 @@ const buttonVariants = {
   secondary: "border border-jovy-ink-line bg-white text-jovy-ink hover:bg-jovy-sand",
   ghost: "text-jovy-ink hover:bg-jovy-ink/5",
   danger: "border border-jovy-danger/30 bg-white text-jovy-danger hover:bg-jovy-danger-soft",
+  inverse: "border border-white/25 bg-white/10 text-white hover:bg-white/20",
 } as const
 
 const buttonSizes = {
@@ -62,7 +63,7 @@ export function Card({
   as?: "section" | "div" | "article" | "aside"
 }) {
   return (
-    <Tag className={cx("rounded-jovy border border-jovy-ink-line bg-jovy-sand p-5 shadow-jovy-card sm:p-6", className)}>
+    <Tag className={cx("jovy-card p-5 sm:p-6", className)}>
       {children}
     </Tag>
   )
@@ -228,19 +229,77 @@ export function EmptyState({
   title,
   description,
   action,
+  icon,
   titleAs: Title = "p",
 }: {
   title: string
   description: string
   action?: ReactNode
+  icon?: ReactNode
   titleAs?: "p" | "h1" | "h2"
 }) {
   return (
     <div className="grid justify-items-center gap-3 rounded-jovy border border-dashed border-jovy-ink-line bg-jovy-sand px-6 py-12 text-center">
+      {icon ? (
+        <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-jovy-teal-soft text-jovy-teal-deep">
+          {icon}
+        </span>
+      ) : null}
       <Title className="text-lg font-semibold text-jovy-ink">{title}</Title>
       <p className="max-w-md text-sm leading-6 text-jovy-ink-soft">{description}</p>
       {action}
     </div>
+  )
+}
+
+/**
+ * Preferencia binaria estilizada como interruptor. El control real sigue
+ * siendo un checkbox nativo (visible para teclado y lector de pantalla) y el
+ * guardado se confirma con una acción explícita, nunca al cambiar el valor.
+ */
+export function ToggleSwitch({
+  label,
+  description,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string
+  description?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <label
+      className={cx(
+        "flex items-start justify-between gap-4 rounded-jovy border border-jovy-ink-line bg-white p-4 transition-colors",
+        disabled ? "opacity-70" : "cursor-pointer hover:border-jovy-teal/50",
+      )}
+    >
+      <span className="grid min-w-0 gap-1">
+        <span className="text-sm font-semibold text-jovy-ink">{label}</span>
+        {description ? <span className="text-xs leading-5 text-jovy-ink-soft">{description}</span> : null}
+      </span>
+      <span className="relative mt-0.5 inline-flex h-7 w-12 shrink-0 items-center">
+        <input
+          type="checkbox"
+          role="switch"
+          className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none h-7 w-12 rounded-full bg-stone-400 transition-colors peer-checked:bg-jovy-teal-deep peer-focus-visible:ring-2 peer-focus-visible:ring-jovy-teal-deep peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5"
+        />
+      </span>
+    </label>
   )
 }
 

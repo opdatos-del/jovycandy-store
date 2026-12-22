@@ -2,18 +2,46 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
+import { widthParamSrcSet, withImageWidth } from "@/lib/images"
+
 type ProductGalleryProps = {
   images: string[]
   alt: string
   labels: { gallery: string; viewImage: string; closeImage: string; noImage: string }
   badges?: ReactNode
+  captionLead?: string
+  captionTail?: string
+  watermark?: string | null
+  detail?: string | null
 }
 
-export function ProductGallery({ images, alt, labels, badges }: ProductGalleryProps) {
+export function ProductGallery({
+  images,
+  alt,
+  labels,
+  badges,
+  captionLead,
+  captionTail,
+  watermark,
+  detail,
+}: ProductGalleryProps) {
   const [active, setActive] = useState(0)
   const [zoomed, setZoomed] = useState(false)
+  const [liveDetail, setLiveDetail] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const current = images[active] ?? images[0]
+  const single = images.length <= 1
+  const shownDetail = liveDetail ?? detail
+  const mainSrcSet = current ? widthParamSrcSet(current, [480, 640, 800, 1080]) : undefined
+
+  useEffect(() => {
+    const onWeight = (event: Event) => {
+      const next = (event as CustomEvent<string>).detail
+      if (typeof next === "string" && next) setLiveDetail(next)
+    }
+    window.addEventListener("jovy:variant-weight", onWeight)
+    return () => window.removeEventListener("jovy:variant-weight", onWeight)
+  }, [])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -24,7 +52,7 @@ export function ProductGallery({ images, alt, labels, badges }: ProductGalleryPr
 
   if (!current) {
     return (
-      <div className="product-gallery">
+      <div className="product-gallery product-gallery--single">
         <div className="product-gallery__frame">
           <span className="catalog-card__placeholder">{labels.noImage}</span>
         </div>
@@ -33,8 +61,13 @@ export function ProductGallery({ images, alt, labels, badges }: ProductGalleryPr
   }
 
   return (
-    <div className="product-gallery">
+    <figure className={`product-gallery${single ? " product-gallery--single" : ""}`}>
       <div className="product-gallery__frame">
+        {watermark ? (
+          <span className="product-gallery__watermark" aria-hidden="true">
+            {watermark}
+          </span>
+        ) : null}
         {badges}
         <button
           type="button"
@@ -45,6 +78,8 @@ export function ProductGallery({ images, alt, labels, badges }: ProductGalleryPr
           <img
             key={current}
             src={current}
+            srcSet={mainSrcSet}
+            sizes={mainSrcSet ? "(max-width: 700px) 92vw, (max-width: 1080px) 620px, 50vw" : undefined}
             alt={alt}
             width={640}
             height={640}
@@ -59,9 +94,18 @@ export function ProductGallery({ images, alt, labels, badges }: ProductGalleryPr
             </svg>
           </span>
         </button>
+        {shownDetail ? <span className="product-gallery__detail">{shownDetail}</span> : null}
       </div>
 
-      {images.length > 1 ? (
+      {captionLead ? (
+        <figcaption className="product-gallery__caption">
+          {captionLead}
+          {shownDetail ? <b>{shownDetail}</b> : null}
+          {captionTail ?? ""}
+        </figcaption>
+      ) : null}
+
+      {!single ? (
         <div className="product-gallery__thumbs" role="group" aria-label={labels.gallery}>
           {images.map((image, index) => (
             <button
@@ -72,7 +116,16 @@ export function ProductGallery({ images, alt, labels, badges }: ProductGalleryPr
               aria-label={`${labels.gallery} ${index + 1}`}
               aria-pressed={index === active}
             >
-              <img src={image} alt="" width={96} height={96} loading="lazy" />
+              <img
+                src={withImageWidth(image, 160)}
+                srcSet={widthParamSrcSet(image, [160, 320])}
+                sizes="96px"
+                alt=""
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+              />
             </button>
           ))}
         </div>
@@ -96,9 +149,15 @@ export function ProductGallery({ images, alt, labels, badges }: ProductGalleryPr
           >
             ×
           </button>
-          <img src={current} alt={alt} width={900} height={900} />
+          <img
+            src={withImageWidth(current, 1080)}
+            alt={alt}
+            width={900}
+            height={900}
+            decoding="async"
+          />
         </div>
       </dialog>
-    </div>
+    </figure>
   )
 }

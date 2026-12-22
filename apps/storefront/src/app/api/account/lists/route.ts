@@ -4,16 +4,18 @@ import { getCustomerToken } from "@/lib/medusa/customer-session"
 import { assertSameOrigin, errorResponse, privateJson, requiredString } from "@/lib/medusa/http"
 import { addStoreCartItem, canReorderVariant, getMexicoRegion } from "@/lib/medusa/store"
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const token = await getCustomerToken()
     if (!token) return privateJson({ message: "Inicia sesión para ver tus listas." }, { status: 401 })
+    // `summary=1` devuelve las listas sin precios ni disponibilidad para el
+    // selector del producto: basta con saber en qué listas está la presentación.
+    const summary = new URL(request.url).searchParams.get("summary") === "1"
+    const { lists } = await getCustomerLists(token)
+    if (summary) return privateJson({ lists })
     // Una lectura no crea carrito ni depende de leer uno: usa la región MXN
     // estable y cacheada para calcular precios.
-    const [{ lists }, region] = await Promise.all([
-      getCustomerLists(token),
-      getMexicoRegion().catch(() => null),
-    ])
+    const region = await getMexicoRegion().catch(() => null)
     return privateJson({ lists: await enrichCustomerLists(lists, region?.id ?? null) })
   } catch (error) {
     return errorResponse(error)
