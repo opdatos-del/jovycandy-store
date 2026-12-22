@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/icons"
+import { NewSticker } from "@/components/new-sticker"
 import { ProductGallery } from "@/features/commerce/product-gallery"
 import { ProductPurchase } from "@/features/commerce/product-purchase"
 import {
@@ -94,7 +95,10 @@ export function ProductDetail({
                   aria-label={dictionary.catalog.productBadges}
                 >
                   {product.isNew ? (
-                    <span className="catalog-badge catalog-badge--new">{dictionary.catalog.newBadge}</span>
+                    <NewSticker
+                      label={dictionary.catalog.newBadge}
+                      className="catalog-badge catalog-badge--new"
+                    />
                   ) : null}
                   <span className="product-gallery__tag">{categoryLabel ?? dictionary.catalog.catalogEyebrow}</span>
                 </div>

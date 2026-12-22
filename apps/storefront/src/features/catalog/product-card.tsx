@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 
 import { ArrowRightIcon } from "@/components/icons"
+import { NewSticker } from "@/components/new-sticker"
 import { useCommerce } from "@/features/commerce/cart-provider"
 import { useToast } from "@/features/commerce/toast-provider"
 import { resolveCardVisual } from "@/lib/commerce/card-visual"
@@ -178,7 +179,10 @@ export function CatalogCard({
         <span className="catalog-card__image">
           <span className="catalog-badges" role="group" aria-label={dictionary.catalog.productBadges}>
             {product.isNew ? (
-              <span className="catalog-badge catalog-badge--new">{dictionary.catalog.newBadge}</span>
+              <NewSticker
+                label={dictionary.catalog.newBadge}
+                className="catalog-badge catalog-badge--new"
+              />
             ) : null}
             {product.commercialMode === "CATALOG_ONLY" ? (
               <span className="catalog-badge catalog-badge--catalog">{dictionary.catalog.modeCatalogOnly}</span>
