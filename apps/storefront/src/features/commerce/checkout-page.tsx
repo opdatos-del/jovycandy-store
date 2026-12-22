@@ -383,7 +383,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
       </header>
 
       <nav aria-label={spanish ? "Pasos de la compra" : "Checkout steps"} className="mb-6">
-        <ol className="grid grid-cols-3 gap-1 rounded-jovy border border-jovy-ink-line bg-white p-1 shadow-jovy-card sm:gap-2 sm:p-2">
+        <ol className="jovy-card grid grid-cols-3 gap-1 p-1 sm:gap-2 sm:p-2">
           {STEP_ORDER.map((key, index) => {
             const state = index === currentIndex ? "current" : index < currentIndex ? "done" : "todo"
             return (
@@ -417,7 +417,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="grid min-w-0 grid-cols-1 gap-5">
-          <details className="group rounded-jovy border border-jovy-ink-line bg-white p-4 lg:hidden">
+          <details className="jovy-card group p-4 lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-jovy-ink">
               <span>{copy.orderSummary}</span>
               <span className="flex items-center gap-2">
@@ -473,7 +473,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
           ) : null}
 
           {step === "details" ? (
-            <form onSubmit={submitAddress} className="jovy-animate-in grid grid-cols-1 gap-6 rounded-jovy border border-jovy-ink-line bg-white p-5 shadow-jovy-card sm:p-7">
+            <form onSubmit={submitAddress} className="jovy-animate-in jovy-card grid grid-cols-1 gap-6 p-5 sm:p-7">
               <div>
                 <h2 className="text-xl font-semibold tracking-tight text-jovy-ink">{copy.contactData}</h2>
                 <p className="mt-1 text-sm text-jovy-ink-soft">
@@ -558,7 +558,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
           ) : null}
 
           {step === "shipping" ? (
-            <form onSubmit={submitShipping} className="jovy-animate-in grid grid-cols-1 gap-5 rounded-jovy border border-jovy-ink-line bg-white p-5 shadow-jovy-card sm:p-7">
+            <form onSubmit={submitShipping} className="jovy-animate-in jovy-card grid grid-cols-1 gap-5 p-5 sm:p-7">
               <div>
                 <h2 tabIndex={-1} ref={progressHeading} className="text-xl font-semibold tracking-tight text-jovy-ink focus:outline-none">
                   {copy.shippingMethod}
@@ -620,7 +620,7 @@ export function CheckoutPage({ locale, dictionary, customer, draft, paymentMode 
           ) : null}
 
           {step === "payment" ? (
-            <section className="jovy-animate-in grid grid-cols-1 gap-5 rounded-jovy border border-jovy-ink-line bg-white p-5 shadow-jovy-card sm:p-7">
+            <section className="jovy-animate-in jovy-card grid grid-cols-1 gap-5 p-5 sm:p-7">
               <div>
                 <h2 tabIndex={-1} ref={progressHeading} className="text-xl font-semibold tracking-tight text-jovy-ink focus:outline-none">
                   {spanish ? "Pago y revisión final" : "Payment and final review"}

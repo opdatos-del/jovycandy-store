@@ -40,7 +40,7 @@ export function SiteFooter({ locale, dictionary }: SiteFooterProps) {
             : dictionary.nav.certifications
 
   return (
-    <footer className={`app-footer text-white ${compact ? "app-footer-compact pb-4" : ""}`} style={{ backgroundColor: "#007F7B", backgroundImage: "linear-gradient(to bottom, #007F7B, #007F7B)" }}>
+    <footer className={`app-footer text-white ${compact ? "app-footer-compact pb-4" : ""}`} style={{ backgroundColor: "#00AFAA", backgroundImage: "linear-gradient(to bottom, #00AFAA, #00AFAA)" }}>
       <div className="page-shell">
         {compact ? null : (
         <div className="app-footer-logo-section flex flex-wrap items-center justify-center gap-4">

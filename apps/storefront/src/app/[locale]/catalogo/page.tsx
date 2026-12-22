@@ -15,6 +15,7 @@ import {
 } from "@/lib/medusa/store"
 
 import "@/styles/catalog/catalog.css"
+import "@/styles/catalog/recetario.css"
 
 type CataloguePageProps = {
   params: Promise<{ locale: string }>

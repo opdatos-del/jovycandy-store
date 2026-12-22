@@ -13,6 +13,7 @@ import {
 import { getDictionary, isLocale, type Locale } from "@/lib/i18n"
 
 import "@/styles/catalog/catalog.css"
+import "@/styles/catalog/recetario.css"
 
 type ProductPageProps = {
   params: Promise<{ locale: string; handle: string }>

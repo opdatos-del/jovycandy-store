@@ -20,6 +20,8 @@
 - Listas privadas: `GET`/`POST /api/account/lists`. Mutaciones `create`, `rename`,
   `delete`, `add`, `remove` y `move`. El `GET` completa cada presentación con el
   precio y la disponibilidad vigentes del catálogo de la región del carrito.
+  `GET /api/account/lists?summary=1` omite el enriquecimiento de precios para la
+  ficha de producto, que solo necesita saber si la variante ya está en cada lista.
 - Notificaciones y consentimiento: `GET`/`POST /api/account/notices`. El aviso
   incluye `order_id` para enlazar al pedido relacionado.
 
@@ -67,19 +69,33 @@ cada 10 minutos por cuenta; 40 y 20 por IP). En producción el límite en memori
 debe complementarse con el proxy o un almacén distribuido.
 
 El espacio de cuenta usa navegación real con rutas independientes, no anclas
-apiladas. La primera pantalla es un resumen: saludo, último pedido con estado
-real de pedido, pago y envío, carrito pendiente, número de listas propias,
-direcciones guardadas, avisos sin leer y accesos rápidos. No inventa datos:
-cuando falta un pedido, una lista o una dirección muestra un estado vacío con
-la acción que lo resuelve.
+apiladas. Un encabezado de marca en azul tinta presenta el avatar de iniciales,
+el saludo, el correo y el cierre de sesión; el menú lateral y el de móvil viven
+en una tarjeta con iconos y estado activo. La primera pantalla es un resumen:
+tarjetas de pedidos, listas propias, direcciones y avisos sin leer; último pedido
+con estado real de pedido, pago y envío, carrito pendiente, vista previa de
+favoritos y accesos rápidos. No inventa datos: cuando falta un pedido, una lista
+o una dirección muestra un estado vacío con la acción que lo resuelve y, si la
+carga falla, permite reintentar.
 
-Escritorio usa menú lateral fijo; móvil usa una fila de navegación que envuelve
-sin scroll horizontal. Las secciones son: pedidos (tarjetas con miniaturas,
-importe, estados traducidos, detalle y «Volver a comprar»), listas (tarjetas de
-producto con precio y disponibilidad vigentes), direcciones (tarjetas con
-predeterminada, edición, borrado y alta), perfil (datos personales, acceso y
-preferencias separados) y notificaciones (filtro todos/sin leer, enlace al
-pedido, marcado individual y masivo).
+Las listas muestran portadas construidas con miniaturas reales del catálogo,
+una tarjeta destacada para favoritos y tarjetas para las listas propias. Crear
+una lista valida el nombre en el envío y confirma con aviso; el detalle permite
+renombrar en línea, eliminar con confirmación visible en la misma página (sin
+`window.confirm`), agregar al carrito o quitar productos con su precio y
+disponibilidad vigentes. En la ficha de producto, el corazón guarda o quita de
+favoritos con un clic y el botón «Guardar en lista» despliega las listas con su
+estado, permite crear una lista nueva y guardar la variante; a un invitado le
+ofrece iniciar sesión. El estado del corazón usa `aria-pressed` y cada acción
+anuncia su resultado.
+
+Direcciones usa tarjetas con predeterminada, edición y confirmación de borrado
+en línea. Perfil separa identidad, datos personales, acceso y preferencias; el
+opt-in comercial es un interruptor accesible que exige «Guardar preferencia» y
+muestra el estado guardado. Notificaciones conserva filtros, enlace al pedido,
+marcado individual y masivo, y el mismo patrón de preferencia explícita. El
+modal de próximos eventos ya no se abre automáticamente fuera de la portada ni
+cuando su imagen no carga; el botón del encabezado sigue disponible.
 
 La dirección predeterminada aparece en checkout; la primera dirección guardada
 se marca como predeterminada automáticamente y puede cambiarse después. El
