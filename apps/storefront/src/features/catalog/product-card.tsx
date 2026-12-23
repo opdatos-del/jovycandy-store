@@ -15,7 +15,6 @@ import {
   getProductPresentations,
   lowestVariantPrice,
   summarizePresentations,
-  variantGrams,
 } from "@/lib/commerce/product-presentations"
 import {
   canPurchaseVariant,
@@ -24,10 +23,7 @@ import {
 import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import { sortByWeight } from "@/lib/commerce/weight"
 import type { ProductRatingPublicSummary } from "@/lib/medusa/product-rating-types"
-import type {
-  CommerceProduct,
-  CommerceVariant,
-} from "@/lib/medusa/store"
+import type { CommerceProduct } from "@/lib/medusa/store"
 import type { CmsProduct } from "@/lib/cms/client"
 import { responsiveSrcSet } from "@/lib/images"
 import type { Dictionary, Locale } from "@/lib/i18n"
@@ -71,17 +67,6 @@ export function CatalogCard({
   const presentations = getProductPresentations(product.commerce)
   const size = summarizePresentations(product.commerce, product.gramaje)
   const price = lowestVariantPrice(product.commerce)
-  const cheapestVariant = (product.commerce?.variants ?? []).reduce<CommerceVariant | null>(
-    (best, item) => {
-      if (typeof item.price !== "number") return best
-      if (!best || (typeof best.price === "number" && item.price < best.price)) return item
-      return best
-    },
-    null,
-  )
-  const unitGrams = cheapestVariant ? variantGrams(cheapestVariant) : null
-  const unitPrice =
-    price && unitGrams ? (price.amount / unitGrams) * 100 : null
 
   const catalogOnly = product.commercialMode !== "SELLABLE"
   const variants = sortByWeight(product.commerce?.variants ?? [])
@@ -219,11 +204,6 @@ export function CatalogCard({
                 {dictionary.commerce.priceUnavailable}
               </span>
             )}
-            {unitPrice !== null && price ? (
-              <small className="catalog-card__unit">
-                {formatMoney(unitPrice, price.currencyCode, locale)} / 100 g
-              </small>
-            ) : null}
           </div>
           {product.certifications.length ? (
             <span className="catalog-card__meta">

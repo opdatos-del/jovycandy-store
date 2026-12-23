@@ -44,10 +44,10 @@ El header y footer corporativos existentes se conservan sin cambios.
   filtros en sidebar sticky a la izquierda y rejilla de 3 columnas; notas del recetario al pie.
 - **Tarjetas de producto**: borde de papel, cinta washi superior, fondo de cuaderno con renglones
   y tinte alternado, familia en serif cursiva, título serif, gramaje/presentaciones, precio
-  destacado con precio por 100 g, certificaciones y botón de añadir al carrito.
+  destacado, certificaciones y botón de añadir al carrito.
 - **Ficha**: foto polaroid ampliable con etiqueta de categoría, estampa de presentación elegida y
-  miniaturas debajo; tarjeta “En esta receta”; bloque de compra sin caja (precio total + por
-  100 g, presentaciones en tarjetas de 2 columnas, cantidad y CTA berry); recomendados en
+  miniaturas debajo; tarjeta “En esta receta”; bloque de compra sin caja (precio total,
+  presentaciones en tarjetas de 2 columnas, cantidad y CTA berry); recomendados en
   tarjetas horizontales; historia y ficha técnica al final.
 - **Filtros**: panel de papel con grupos separados por líneas discontinuas; en ≤900 px se abre
   como drawer lateral en `<dialog>`.

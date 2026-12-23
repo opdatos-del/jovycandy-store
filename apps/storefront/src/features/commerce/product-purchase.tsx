@@ -6,7 +6,6 @@ import { ContactTrigger } from "@/components/contact-trigger"
 import { LockIcon, MessageIcon, TruckIcon } from "@/components/icons"
 import { CartIcon, PackageIcon } from "@/components/icons-animated"
 import { formatMoney } from "@/lib/commerce/format"
-import { variantGrams } from "@/lib/commerce/product-presentations"
 import {
   canPurchaseVariant,
   isVariantAvailable,
@@ -66,9 +65,6 @@ export function ProductPurchase({
   const purchaseQuantity = Math.min(quantity, Math.max(1, quantityLimit))
   const canBuy = canPurchaseVariant(commerce, variant, catalogOnly)
   const selectedWeight = weightLabel(variant?.title) ?? fallbackWeight ?? null
-  const selectedGrams = variant ? variantGrams(variant) : null
-  const unitPrice =
-    price !== null && selectedGrams ? (price / selectedGrams) * 100 : null
 
   useEffect(() => {
     if (!selectedWeight) return
@@ -171,16 +167,8 @@ export function ProductPurchase({
               {variant?.onSale ? <span className="product-buy__sale">{copy.onSale}</span> : null}
             </div>
             <div className="product-buy__price-meta">
-              {unitPrice !== null ? (
-                <>
-                  <span className="product-buy__unit-label">
-                    {dictionary.catalog.pricePer100g}
-                  </span>
-                  <strong className="product-buy__unit-price">
-                    {formatMoney(unitPrice, currency, locale)} / 100 g
-                  </strong>
-                  <span className="product-buy__vat">{dictionary.catalog.vatIncluded}</span>
-                </>
+              {price !== null ? (
+                <span className="product-buy__vat">{dictionary.catalog.vatIncluded}</span>
               ) : null}
               <span className={`product-buy__availability ${availabilityTone}`.trim()}>
                 {availability}

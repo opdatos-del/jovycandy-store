@@ -249,7 +249,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  padding: 11% 14%;
+  padding: 4% 6%;
   object-fit: contain;
 }
 
@@ -355,15 +355,6 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-.catalog .catalog-card__unit {
-  flex-basis: 100%;
-  color: var(--rec-ink-soft, #5b6f82);
-  font-family: var(--font-sans);
-  font-size: 0.76rem;
-  font-weight: 500;
-  line-height: 1.3;
 }
 
 .catalog .catalog-card__meta {
@@ -1319,7 +1310,7 @@
   }
 
   .catalog.recetario .catalog-card__image img {
-    padding: 1rem;
+    padding: 0.5rem;
   }
 
   .catalog.recetario .catalog-card__body {
@@ -1345,10 +1336,6 @@
     justify-content: flex-end;
     margin-top: 0;
     padding-top: 0;
-    text-align: right;
-  }
-
-  .catalog.recetario .catalog-card__unit {
     text-align: right;
   }
 
@@ -1434,7 +1421,7 @@
   }
 
   .catalog.recetario .catalog-card__image img {
-    padding: 0.75rem;
+    padding: 0.4rem;
   }
 
   .catalog.recetario .catalog-card__body {
@@ -1465,7 +1452,7 @@
   }
 
   .catalog.recetario .catalog-card__image img {
-    padding: 0.55rem;
+    padding: 0.3rem;
   }
 
   .catalog.recetario .catalog-card__image .catalog-badges {
@@ -1500,10 +1487,6 @@
     font-size: 1.22rem;
   }
 
-  .catalog.recetario .catalog-card__unit {
-    display: none;
-  }
-
   .catalog.recetario .catalog-card__add {
     right: 0.85rem;
     bottom: 0.8rem;
@@ -1522,7 +1505,7 @@
   }
 
   .catalog.recetario .catalog-card__image img {
-    padding: 0.45rem;
+    padding: 0.25rem;
   }
 
   .catalog.recetario .catalog-card__price-row {
@@ -1710,9 +1693,11 @@
 }
 
 .catalog.receta-producto .product-gallery__image {
-  width: min(58%, 300px);
-  height: auto;
-  max-height: 100%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 1.3rem;
   object-fit: contain;
   transform: rotate(1.5deg);
   filter: drop-shadow(0 22px 18px rgb(13 59 110 / 0.24));
@@ -1900,7 +1885,7 @@
   width: 100%;
   height: 100%;
   max-height: none;
-  padding: 0.35rem;
+  padding: 0.2rem;
   object-fit: contain;
 }
 
@@ -2474,20 +2459,6 @@
   line-height: 1.4;
   text-align: right;
   text-transform: none;
-}
-
-.catalog.receta-producto .product-buy__unit-label {
-  color: var(--rec-ink-soft);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.catalog.receta-producto .product-buy__unit-price {
-  display: block;
-  color: var(--rec-ink);
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1.3;
 }
 
 .catalog.receta-producto .product-buy__vat {
@@ -3173,7 +3144,7 @@
 }
 
 .catalog.receta-producto .product-related .catalog-card__image img {
-  padding: 0.45rem;
+  padding: 0.25rem;
 }
 
 .catalog.receta-producto .product-related .catalog-card__body {
@@ -3224,10 +3195,6 @@
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.1;
-}
-
-.catalog.receta-producto .product-related .catalog-card__unit {
-  display: none;
 }
 
 .catalog.receta-producto .product-related .catalog-card__meta,
@@ -3548,7 +3515,7 @@
   }
 
   .catalog.receta-producto .product-gallery__image {
-    width: min(64%, 250px);
+    padding: 1rem;
   }
 
   .catalog.receta-producto .product-info h1 {
