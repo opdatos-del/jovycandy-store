@@ -1332,6 +1332,7 @@
 
   .catalog.recetario .catalog-card__family,
   .catalog.recetario .catalog-card__title,
+  .catalog.recetario .catalog-card__rating,
   .catalog.recetario .catalog-card__note,
   .catalog.recetario .catalog-card__meta {
     grid-column: 1;
@@ -1598,12 +1599,17 @@
 .catalog.receta-producto .product-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  grid-template-areas:
+    "media info"
+    "rating info";
   align-items: start;
-  gap: clamp(1.6rem, 4vw, 3rem);
+  column-gap: clamp(1.6rem, 4vw, 3rem);
+  row-gap: clamp(1.25rem, 2.2vw, 1.75rem);
   padding-bottom: clamp(2.2rem, 4vw, 3.2rem);
 }
 
 .catalog.receta-producto .rec-product-media {
+  grid-area: media;
   min-width: 0;
   width: 100%;
 }
@@ -1962,6 +1968,7 @@
 /* Información y compra */
 
 .catalog.receta-producto .product-info {
+  grid-area: info;
   position: relative;
   top: auto;
   display: flex;
@@ -2042,6 +2049,311 @@
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.65;
+}
+
+.catalog.receta-producto .product-rating {
+  --star-fill: #c97a00;
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--rec-edge);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.catalog.receta-producto .product-hero > .product-rating {
+  grid-area: rating;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.catalog.receta-producto .product-rating__title {
+  margin: 0;
+  color: var(--rec-teal-deep);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.catalog.receta-producto .product-rating__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  min-width: 0;
+}
+
+.catalog.receta-producto .product-rating__value {
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.catalog.receta-producto .product-rating__count {
+  color: var(--rec-ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.catalog.receta-producto .product-rating__distribution {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog.receta-producto .product-rating__distribution li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr) 1.6rem;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  color: var(--rec-ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.catalog.receta-producto .product-rating__distribution-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  white-space: nowrap;
+}
+
+.catalog.receta-producto .product-rating__distribution-star {
+  color: var(--star-fill, #c97a00);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.catalog.receta-producto .product-rating__distribution-track {
+  display: block;
+  height: 0.42rem;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1e7d3;
+}
+
+.catalog.receta-producto .product-rating__distribution-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--star-fill, #c97a00);
+}
+
+.catalog.receta-producto .product-rating__distribution-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog.receta-producto .product-rating__empty {
+  margin: 0;
+  color: var(--rec-ink-soft);
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.catalog.receta-producto .product-rating__actions {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.catalog.receta-producto .product-rating__picker {
+  min-inline-size: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.catalog.receta-producto .product-rating__picker[aria-busy="true"] {
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.catalog.receta-producto .product-rating__picker-label {
+  display: block;
+  width: auto;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  color: var(--rec-ink);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.catalog.receta-producto .product-rating__options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem;
+  margin-left: -0.4rem;
+}
+
+.catalog.receta-producto .product-rating__option {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.catalog.receta-producto .product-rating__option:hover {
+  background: var(--rec-teal-soft);
+}
+
+.catalog.receta-producto .product-rating__option:focus-within {
+  outline: 2px solid var(--rec-teal);
+  outline-offset: 1px;
+}
+
+
+.catalog.receta-producto .product-rating__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.catalog.receta-producto .product-rating__option-star {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  color: var(--star-empty, #b3a68c);
+  pointer-events: none;
+  transition: color 120ms ease, transform 120ms ease;
+}
+
+.catalog.receta-producto .product-rating__option-star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.catalog.receta-producto .product-rating__option-star.is-filled {
+  color: var(--star-fill, #c97a00);
+}
+
+.catalog.receta-producto .product-rating__option:hover .product-rating__option-star {
+  transform: scale(1.08);
+}
+
+.catalog.receta-producto .product-rating__remove {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--rec-berry);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.catalog.receta-producto .product-rating__remove:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.catalog.receta-producto .product-rating__status {
+  min-height: 1.05rem;
+  margin: 0;
+  color: var(--rec-teal-deep);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.catalog.receta-producto .product-rating__error {
+  margin: 0;
+  color: var(--rec-berry);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.catalog.receta-producto .product-rating__guest {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.catalog.receta-producto .product-rating__login {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--rec-ink);
+  border-radius: 10px;
+  background: var(--rec-ink);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.catalog.receta-producto .product-rating__login:hover {
+  border-color: var(--rec-berry);
+  background: var(--rec-berry);
+  transform: translateY(-1px);
+}
+
+.catalog.receta-producto .product-rating__login:focus-visible {
+  outline: 2px solid var(--rec-teal);
+  outline-offset: 3px;
+}
+
+.catalog.receta-producto .product-rating__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .catalog.receta-producto .product-badges {
@@ -3186,6 +3498,10 @@
 @media (max-width: 940px) {
   .catalog.receta-producto .product-hero {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "media"
+      "info"
+      "rating";
     gap: 1.75rem;
   }
 
@@ -3198,6 +3514,10 @@
     max-width: 620px;
     margin-inline: auto;
     width: 100%;
+  }
+
+  .catalog.receta-producto .product-hero > .product-rating {
+    max-width: 620px;
   }
 
   .catalog.receta-producto .product-gallery__frame {

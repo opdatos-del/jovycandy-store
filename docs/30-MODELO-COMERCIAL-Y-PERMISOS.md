@@ -111,6 +111,8 @@ Las diferencias relevantes:
 
 - `jovy_events` cubre Eventos y Novedades (misma tabla).
 - Se añaden recursos `jovy_content` y `jovy_product_editorial`.
+- Se añade el recurso `jovy_ratings` (`read`, `delete`) para calificaciones de productos;
+  ver `docs/117-CALIFICACIONES-PRODUCTOS.md`.
 - Se añaden recursos nativos `medusa_*` con cobertura por prefijo.
 - `jovy_access` administra roles y asignaciones.
 - `deny` individual gana sobre la unión de roles.
@@ -131,6 +133,7 @@ Las diferencias relevantes:
 | `jovy_contacts_international` | Bandeja de Ventas Internacionales. |
 | `jovy_contacts_customer_service` | Bandeja de Atención al Cliente. |
 | `jovy_contacts_catalogue` | Bandeja de solicitudes de catálogo. |
+| `jovy_ratings` | Calificaciones de productos con estrellas; lectura y eliminación. |
 
 ### 5.2 Operaciones
 

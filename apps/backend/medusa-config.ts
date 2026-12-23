@@ -95,6 +95,9 @@ module.exports = defineConfig({
       resolve: "./src/modules/jovy-product-editorial",
     },
     {
+      resolve: "./src/modules/jovy-product-ratings",
+    },
+    {
       resolve: "./src/modules/jovy-authz",
     },
     ...(runtime.redis.enabled

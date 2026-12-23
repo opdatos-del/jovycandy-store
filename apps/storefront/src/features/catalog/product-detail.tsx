@@ -10,6 +10,7 @@ import {
 } from "@/lib/commerce/product-presentations"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import { CatalogCard, type CatalogProduct } from "./product-card"
+import { ProductRating } from "./product-rating"
 
 type ProductDetailProps = {
   locale: Locale
@@ -17,6 +18,8 @@ type ProductDetailProps = {
   product: CatalogProduct
   related: CatalogProduct[]
   categoryName?: string | null
+  ratingSignedIn?: boolean
+  ratingValue?: number | null
 }
 
 function productWatermark(title: string) {
@@ -29,6 +32,8 @@ export function ProductDetail({
   product,
   related,
   categoryName,
+  ratingSignedIn = false,
+  ratingValue = null,
 }: ProductDetailProps) {
   const commerce = product.commerce
   const galleryImages = commerce?.images?.length ? commerce.images : product.thumbnail ? [product.thumbnail] : []
@@ -165,6 +170,17 @@ export function ProductDetail({
               {dictionary.catalog.backToCatalog}
             </Link>
           </div>
+
+          <ProductRating
+            key={commerce?.id ?? product.id}
+            dictionary={dictionary}
+            locale={locale}
+            productId={commerce?.id ?? null}
+            summary={product.rating ?? null}
+            signedIn={ratingSignedIn}
+            initialRating={ratingValue}
+            nextPath={`/${locale}/productos/${product.handle}`}
+          />
         </section>
 
         {related.length ? (

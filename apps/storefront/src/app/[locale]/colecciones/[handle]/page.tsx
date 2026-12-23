@@ -5,6 +5,7 @@ import { CatalogPage } from "@/features/catalog/catalog-page"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
 import { getHomeContentFresh } from "@/lib/cms/client"
 import { getDictionary, isLocale } from "@/lib/i18n"
+import { getProductRatingSummaries } from "@/lib/medusa/ratings"
 import {
   getMexicoRegion,
   listCommerceCollections,
@@ -54,10 +55,17 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     (product): product is ViewableProduct =>
       typeof product.handle === "string" && commerceByHandle.has(product.handle),
   )
-  const products: CatalogProduct[] = viewable.map((product) => ({
-    ...product,
-    commerce: commerceByHandle.get(product.handle) ?? null,
-  }))
+  const ratingSummaries = await getProductRatingSummaries(
+    [...commerceByHandle.values()].map((product) => product.id),
+  )
+  const products: CatalogProduct[] = viewable.map((product) => {
+    const commerce = commerceByHandle.get(product.handle) ?? null
+    return {
+      ...product,
+      commerce,
+      rating: commerce ? ratingSummaries.get(commerce.id) ?? null : null,
+    }
+  })
 
   return (
     <CatalogPage

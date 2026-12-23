@@ -113,6 +113,16 @@ describe("reglas de endpoints Jovy", () => {
     expect(jovy("GET", "/admin/jovy/authz/me").allowed).toBe(true)
     expect(jovy("GET", "/admin/jovy/authz/roles").allowed).toBe(false)
   })
+
+  it("separa read y delete en calificaciones de productos", () => {
+    snapshotInput = snapshot(["jovy_ratings:read"])
+    expect(jovy("GET", "/admin/jovy/product-ratings").allowed).toBe(true)
+    expect(jovy("DELETE", "/admin/jovy/product-ratings/jpr_1").allowed).toBe(false)
+
+    snapshotInput = snapshot(["jovy_ratings:delete"])
+    expect(jovy("GET", "/admin/jovy/product-ratings").allowed).toBe(false)
+    expect(jovy("DELETE", "/admin/jovy/product-ratings/jpr_1").allowed).toBe(true)
+  })
 })
 
 describe("cobertura nativa", () => {

@@ -1,6 +1,7 @@
 # Matriz de roles y permisos
 
-**Corte:** 2026-11-20  
+**Corte:** 2026-12-23
+
 **Fuente de verdad en código:** `apps/backend/src/lib/jovy/authz/catalog.ts` y `route-policy.ts`.
 
 ## 1. Operaciones
@@ -37,6 +38,14 @@
 | `jovy_product_editorial` | read, update, delete, restore, publish, archive |
 
 Novedades comparte el recurso `jovy_events`: es una vista de la misma tabla y no un almacén separado.
+
+### Comercio
+
+| Recurso | Operaciones |
+|---|---|
+| `jovy_ratings` | read, delete |
+
+`jovy_ratings` pertenece al grupo `commerce`. `cms_admin` recibe `read` y `delete`; `cms_editor`, `cms_viewer`, `product_manager` y `product_viewer` reciben solo `read`; `superadmin` conserva `*:*`. Los roles existentes deben recibir el permiso desde `Settings → Accesos y permisos` porque `ensureSystemRoles` no sobrescribe roles ya creados. Detalle en `docs/117-CALIFICACIONES-PRODUCTOS.md`.
 
 ### Contactos
 
@@ -82,7 +91,7 @@ Operaciones por bandeja: `read`, `update`, `delete`, `restore`, `export`.
 | `sales_customer_service` | Atención al Cliente | read/update/export de su bandeja |
 | `sales_catalogue` | Solicitudes de Catálogo | read/update/export de su bandeja |
 
-No se asigna `delete` ni `restore` de contactos a los roles de ventas por defecto; se pueden añadir con una política explícita.
+No se asigna `delete` ni `restore` de contactos a los roles de ventas por defecto; se pueden añadir con una política explícita. `cms_admin` incluye `jovy_ratings:read/delete`; el resto de roles CMS y de productos incluye `jovy_ratings:read`.
 
 ## 4. Permisos efectivos
 
@@ -127,5 +136,6 @@ No se asigna `delete` ni `restore` de contactos a los roles de ventas por defect
 - UI de accesos: **IMPLEMENTADA** como catálogo global dentro de `Settings → Accesos y permisos`; la asignación por persona vive en el widget `user.details` del detalle nativo de Usuarios.
 - Navegación calculada: **IMPLEMENTADA** por endpoint y catálogo; el sidebar nativo sin filtrado sigue **BLOQUEADO POR LICENCIA**.
 - Auditoría de cambios: **IMPLEMENTADA** sobre `jovy_authz_audit_log`.
-- Gating visual: **IMPLEMENTADO** en Contactos, Lanzamientos, Galería, Catálogo, Logos, Contenido, Eventos, Anuncios, Marketing, Novedades y ficha editorial.
+- Gating visual: **IMPLEMENTADO** en Contactos, Lanzamientos, Galería, Catálogo, Logos, Contenido, Eventos, Anuncios, Marketing, Novedades, ficha editorial y Calificaciones.
+- Calificaciones de productos (`jovy_ratings`): **IMPLEMENTADO Y VALIDADO** con integración HTTP (incluye `403` sin permiso) y pruebas de catálogo de roles.
 - RBAC Enterprise: **BLOQUEADO POR LICENCIA**.
