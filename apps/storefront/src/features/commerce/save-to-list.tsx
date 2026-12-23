@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useId, useRef, useState } from "react"
 
-import { ChevronDownIcon, ListIcon } from "@/components/icons"
+import { ListIcon } from "@/components/icons"
 import {
   BookmarkIcon,
   CheckIcon,
@@ -143,6 +143,13 @@ export function SaveToList({ locale, variantId }: { locale: Locale; variantId: s
   const favoriteItem = favorites?.items.find((item) => item.variant?.id === variantId) ?? null
   const inFavorites = Boolean(favoriteItem)
   const customLists = lists?.filter((list) => list.id !== "favorites") ?? []
+  const savedToCustomList = customLists.some((list) =>
+    list.items.some((item) => item.variant?.id === variantId),
+  )
+  const favoriteLabel = inFavorites
+    ? (spanish ? "Quitar de favoritos" : "Remove from favorites")
+    : (spanish ? "Guardar en favoritos" : "Save to favorites")
+  const listLabel = spanish ? "Guardar en lista" : "Save to list"
 
   function itemInList(list: CustomerList) {
     return list.items.find((item) => item.variant?.id === variantId) ?? null
@@ -189,7 +196,9 @@ export function SaveToList({ locale, variantId }: { locale: Locale; variantId: s
         })
       }
     } catch (reason) {
-      setActionError(reason instanceof Error ? reason.message : (spanish ? "No se pudo actualizar favoritos." : "Favorites could not be updated."))
+      const message = reason instanceof Error ? reason.message : (spanish ? "No se pudo actualizar favoritos." : "Favorites could not be updated.")
+      setActionError(message)
+      notify({ title: message, tone: "error" })
     } finally {
       setPendingKey(null)
     }
@@ -306,51 +315,52 @@ export function SaveToList({ locale, variantId }: { locale: Locale; variantId: s
   }
 
   return (
-    <div ref={rootRef} className="product-save relative mt-3 grid gap-2.5">
-      <div className="product-save__actions flex flex-col gap-2 sm:flex-row">
+    <div ref={rootRef} className="product-save">
+      <div
+        className="product-save__actions"
+        role="group"
+        aria-label={spanish ? "Guardar producto" : "Save product"}
+      >
         <button
           type="button"
           aria-pressed={inFavorites}
           aria-busy={pendingKey === "favorite"}
+          aria-label={favoriteLabel}
+          title={favoriteLabel}
           onClick={() => void toggleFavorite()}
           disabled={pendingKey === "favorite"}
-          className={cx(
-            "product-save__button inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70",
-            inFavorites
-              ? "border-jovy-berry/30 bg-jovy-danger-soft text-jovy-berry"
-              : "border-jovy-ink-line bg-white text-jovy-ink hover:border-jovy-berry/30 hover:bg-jovy-danger-soft/50",
-          )}
+          className="product-save__icon-button"
         >
-          <HeartIcon
-            className={cx("h-4 w-4", inFavorites && !pendingKey && "jovy-pop")}
-            filled={inFavorites}
-          />
-          <span>
-            {pendingKey === "favorite"
-              ? (spanish ? "Guardando…" : "Saving…")
-              : inFavorites
-                ? (spanish ? "En favoritos" : "In favorites")
-                : (spanish ? "Guardar en favoritos" : "Save to favorites")}
-          </span>
+          {pendingKey === "favorite" ? (
+            <span className="jovy-spinner" aria-hidden="true" />
+          ) : (
+            <HeartIcon
+              className={cx("product-save__icon", inFavorites && "jovy-pop")}
+              filled={inFavorites}
+            />
+          )}
         </button>
 
         <button
           type="button"
           aria-expanded={panelOpen}
           aria-controls={panelOpen ? panelId : undefined}
+          aria-label={listLabel}
+          title={listLabel}
           onClick={togglePanel}
-          className="product-save__button inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-jovy-ink-line bg-white px-4 text-sm font-semibold text-jovy-ink transition-colors hover:bg-jovy-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+          className={cx(
+            "product-save__icon-button",
+            savedToCustomList && "is-saved",
+          )}
         >
-          <BookmarkIcon className="h-4 w-4" />
-          <span>{spanish ? "Guardar en lista" : "Save to list"}</span>
-          <ChevronDownIcon className={cx("h-3.5 w-3.5 transition-transform", panelOpen && "rotate-180")} />
+          <BookmarkIcon className="product-save__icon" filled={savedToCustomList} />
         </button>
       </div>
 
       {panelOpen ? (
         <div
           id={panelId}
-          className="jovy-animate-in rounded-jovy border border-jovy-ink-line bg-white p-4 shadow-jovy-float"
+          className="product-save__panel jovy-animate-in rounded-jovy border border-jovy-ink-line bg-white p-4 shadow-jovy-float"
         >
           {guest ? (
             <div className="grid gap-3">
@@ -484,13 +494,6 @@ export function SaveToList({ locale, variantId }: { locale: Locale; variantId: s
             </div>
           ) : null}
         </div>
-      ) : null}
-
-      {actionError && !panelOpen ? (
-        <p role="alert" className="text-xs font-medium text-jovy-danger">{actionError}</p>
-      ) : null}
-      {status && !panelOpen ? (
-        <p role="status" className="text-xs font-medium text-jovy-teal-deep">{status}</p>
       ) : null}
     </div>
   )

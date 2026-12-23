@@ -57,7 +57,6 @@ function createAnimatedIcon(Icon: LibraryIcon, displayName: string) {
 export const ArrowLeftIcon = createAnimatedIcon(AnimatedArrowLeftIcon, "ArrowLeftIcon")
 export const ArrowRightIcon = createAnimatedIcon(AnimatedArrowRightIcon, "ArrowRightIcon")
 export const BellIcon = createAnimatedIcon(AnimatedBellIcon, "BellIcon")
-export const BookmarkIcon = createAnimatedIcon(AnimatedBookmarkIcon, "BookmarkIcon")
 export const CheckIcon = createAnimatedIcon(AnimatedCheckIcon, "CheckIcon")
 export const CloseIcon = createAnimatedIcon(AnimatedXIcon, "CloseIcon")
 export const MenuIcon = createAnimatedIcon(AnimatedMenuIcon, "MenuIcon")
@@ -77,4 +76,15 @@ export function HeartIcon({
     .filter(Boolean)
     .join(" ")
   return <AnimatedHeartIcon aria-hidden="true" className={classes} {...props} />
+}
+
+export function BookmarkIcon({
+  filled = false,
+  className,
+  ...props
+}: AnimatedIconProps & { filled?: boolean }) {
+  const classes = ["jovy-icon", filled && "jovy-icon--filled", className]
+    .filter(Boolean)
+    .join(" ")
+  return <AnimatedBookmarkIcon aria-hidden="true" className={classes} {...props} />
 }

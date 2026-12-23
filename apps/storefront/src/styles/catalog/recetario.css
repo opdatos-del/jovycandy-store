@@ -2785,66 +2785,79 @@
 }
 
 .catalog.receta-producto .product-save {
-  margin-top: 0.1rem;
-  gap: 0.5rem;
+  position: relative;
+  display: flex;
+  flex: none;
+  margin-top: 0;
 }
 
 .catalog.receta-producto .product-save .product-save__actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.95rem;
+  align-items: stretch;
+  gap: 0.5rem;
 }
 
-.catalog.receta-producto .product-save .product-save__button {
-  flex: 0 0 auto;
-  min-height: 2.4rem;
+.catalog.receta-producto .product-save .product-save__icon-button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  min-height: 3rem;
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--rec-ink-soft);
-  font-family: var(--font-sans);
-  font-size: 0.84rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border: 1px solid var(--rec-edge);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--rec-ink);
   box-shadow: none;
-  transition: color 150ms ease;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.catalog.receta-producto .product-save .product-save__button:hover {
-  border: 0;
-  background: transparent;
-  color: var(--rec-berry);
-  box-shadow: none;
+.catalog.receta-producto .product-save .product-save__icon-button:hover:not(:disabled) {
+  border-color: var(--rec-teal);
+  background: var(--rec-teal-soft);
+  color: var(--rec-ink-deep);
 }
 
-.catalog.receta-producto .product-save .product-save__button[aria-pressed="true"],
-.catalog.receta-producto .product-save .product-save__button[aria-pressed="true"]:hover {
-  border: 0;
-  background: transparent;
-  color: var(--rec-berry);
-  box-shadow: none;
-}
-
-.catalog.receta-producto .product-save .product-save__button:focus-visible {
+.catalog.receta-producto .product-save .product-save__icon-button:focus-visible {
   outline: 2px solid var(--rec-teal);
   outline-offset: 3px;
 }
 
-.catalog.receta-producto .product-save .product-save__button svg {
-  width: 1.05rem;
-  height: 1.05rem;
+.catalog.receta-producto .product-save .product-save__icon-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
-.catalog.receta-producto .product-save .jovy-animate-in {
+.catalog.receta-producto .product-save .product-save__icon-button[aria-pressed="true"],
+.catalog.receta-producto .product-save .product-save__icon-button[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--rec-berry) 35%, white);
+  background: var(--rec-blush);
+  color: var(--rec-berry);
+}
+
+.catalog.receta-producto .product-save .product-save__icon-button[aria-expanded="true"],
+.catalog.receta-producto .product-save .product-save__icon-button.is-saved {
+  border-color: color-mix(in srgb, var(--rec-teal) 55%, white);
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+}
+
+.catalog.receta-producto .product-save .product-save__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.catalog.receta-producto .product-save .product-save__panel {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  z-index: 30;
+  width: min(21rem, calc(100vw - 4rem));
   padding: 1rem;
   border: 1px solid var(--rec-edge);
   border-radius: 12px;
   background: #fff;
-  box-shadow: 0 14px 26px -22px rgb(13 59 110 / 0.5);
+  box-shadow: 0 18px 32px -24px rgb(13 59 110 / 0.55);
 }
 
 .catalog.receta-producto .product-assurance {
@@ -3540,6 +3553,26 @@
     text-align: left;
   }
 
+  .catalog.receta-producto .product-buy__row {
+    flex-wrap: wrap;
+  }
+
+  .catalog.receta-producto .product-quantity {
+    flex: 1;
+    grid-template-columns: 1fr 1fr 1fr;
+    max-width: 13rem;
+  }
+
+  .catalog.receta-producto .product-save {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .catalog.receta-producto .product-buy .product-buy__primary {
+    order: 3;
+    flex-basis: 100%;
+  }
+
   .catalog.receta-producto .product-variants__options {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3550,19 +3583,6 @@
 }
 
 @media (max-width: 420px) {
-  .catalog.receta-producto .product-buy__row {
-    flex-wrap: wrap;
-  }
-
-  .catalog.receta-producto .product-quantity {
-    flex: 1;
-    grid-template-columns: 1fr 1fr 1fr;
-  }
-
-  .catalog.receta-producto .product-buy .product-buy__primary {
-    flex-basis: 100%;
-  }
-
   .catalog.receta-producto .product-gallery__badges {
     inset: 1.15rem auto auto 1.15rem;
     max-width: calc(100% - 6rem);
