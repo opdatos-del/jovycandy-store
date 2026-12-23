@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react"
 
 import { ArrowRightIcon } from "@/components/icons"
 import { NewSticker } from "@/components/new-sticker"
+import { StarRating } from "@/components/star-rating"
 import { useCommerce } from "@/features/commerce/cart-provider"
 import { useToast } from "@/features/commerce/toast-provider"
 import { resolveCardVisual } from "@/lib/commerce/card-visual"
 import { formatMoney } from "@/lib/commerce/format"
+import { formatRatingAverage } from "@/lib/commerce/product-rating"
 import {
   getProductPresentations,
   lowestVariantPrice,
@@ -21,6 +23,7 @@ import {
 } from "@/lib/commerce/purchase-availability"
 import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import { sortByWeight } from "@/lib/commerce/weight"
+import type { ProductRatingPublicSummary } from "@/lib/medusa/product-rating-types"
 import type {
   CommerceProduct,
   CommerceVariant,
@@ -34,6 +37,7 @@ import { ProductCardVisual } from "./product-card-visual"
 export type ViewableProduct = CmsProduct & { handle: string }
 export type CatalogProduct = ViewableProduct & {
   commerce: CommerceProduct | null
+  rating?: ProductRatingPublicSummary | null
 }
 
 function CartIcon() {
@@ -169,6 +173,15 @@ export function CatalogCard({
   const quickAddLabel = added
     ? dictionary.catalog.quickAddedLabel.replace("{{title}}", product.title)
     : dictionary.catalog.quickAddLabel.replace("{{title}}", product.title)
+  const rating = product.rating && product.rating.count > 0 ? product.rating : null
+  const ratingAverage = rating ? formatRatingAverage(rating.average) : ""
+  const ratingLabel = rating
+    ? rating.count === 1
+      ? dictionary.catalog.ratingSummaryAriaOne.replace("{{average}}", ratingAverage)
+      : dictionary.catalog.ratingSummaryAria
+          .replace("{{average}}", ratingAverage)
+          .replace("{{count}}", String(rating.count))
+    : ""
 
   return (
     <article
@@ -200,6 +213,14 @@ export function CatalogCard({
         <div className="catalog-card__body">
           <p className="catalog-card__family">{product.family?.name ?? fallbackFamily ?? ""}</p>
           <h2 className="catalog-card__title">{product.title}</h2>
+          {rating ? (
+            <span className="catalog-card__rating">
+              <StarRating average={rating.average} label={ratingLabel} size="sm" />
+              <span className="catalog-card__rating-value" aria-hidden="true">
+                {ratingAverage} ({rating.count})
+              </span>
+            </span>
+          ) : null}
           {size || presentations.length > 1 ? (
             <p className="catalog-card__note">
               {size ? <span>{size}</span> : null}

@@ -36,4 +36,13 @@ describe("navegación derivada de permisos", () => {
     const groups = visibleNavigation(snapshot(["*:*"]))
     expect(groups.map((group) => group.id)).toEqual(["medusa", "jovy", "jovy-tools", "settings"])
   })
+
+  it("muestra Calificaciones solo con jovy_ratings:read", () => {
+    const visible = visibleNavigation(snapshot(["jovy_ratings:read"]))
+    expect(visible.map((group) => group.id)).toEqual(["jovy"])
+    expect(visible[0].items.map((item) => ({ label: item.label, path: item.path }))).toEqual([
+      { label: "Calificaciones", path: "/app/jovy/product-ratings" },
+    ])
+    expect(visibleNavigation(snapshot(["jovy_ratings:delete"]))).toEqual([])
+  })
 })

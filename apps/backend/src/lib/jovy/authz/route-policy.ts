@@ -137,6 +137,9 @@ export const JOVY_ENDPOINT_INVENTORY: readonly JovyEndpointRule[] = [
   { method: "DELETE", path: "/admin/jovy/products/:id/editorial", access: { type: "permission", resource: "jovy_product_editorial", operation: "delete" } },
   { method: "POST", path: "/admin/jovy/products/:id/editorial/restore", access: { type: "permission", resource: "jovy_product_editorial", operation: "restore" } },
 
+  { method: "GET", path: "/admin/jovy/product-ratings", access: { type: "permission", resource: "jovy_ratings", operation: "read" } },
+  { method: "DELETE", path: "/admin/jovy/product-ratings/:id", access: { type: "permission", resource: "jovy_ratings", operation: "delete" } },
+
   { method: "GET", path: "/admin/jovy/authz/me", access: { type: "authenticated" } },
   { method: "GET", path: "/admin/jovy/authz/navigation", access: { type: "authenticated" } },
   { method: "GET", path: "/admin/jovy/authz/catalog", access: { type: "permission", resource: "jovy_access", operation: "read" } },

@@ -6,9 +6,13 @@ import { ProductDetail } from "@/features/catalog/product-detail"
 import { CatalogError } from "@/features/catalog/catalog-error"
 import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
 import { getHomeContentFresh } from "@/lib/cms/client"
+import { getCustomerProductRating } from "@/lib/medusa/customer"
+import { getCustomerToken } from "@/lib/medusa/customer-session"
+import { getProductRatingSummaries } from "@/lib/medusa/ratings"
 import {
   getCommerceProduct,
   getMexicoRegion,
+  StoreApiError,
 } from "@/lib/medusa/store"
 import { getDictionary, isLocale, type Locale } from "@/lib/i18n"
 
@@ -86,6 +90,33 @@ export default async function ProductPage({ params }: ProductPageProps) {
     commerceResults.map((item, index) => [requestedHandles[index], item]),
   )
   const commerce = commerceByHandle.get(product.handle) ?? null
+  const token = await getCustomerToken()
+  const ratingProductIds = commerceResults.flatMap((item) => (item ? [item.id] : []))
+  const ownRatingPromise: Promise<{ signedIn: boolean; rating: number | null }> =
+    token && commerce
+      ? getCustomerProductRating(token, commerce.id, { timeoutMs: 2_000, retry: false })
+          .then((result) => ({
+            signedIn: true,
+            rating:
+              typeof result.rating === "number" &&
+              Number.isInteger(result.rating) &&
+              result.rating >= 1 &&
+              result.rating <= 5
+                ? result.rating
+                : null,
+          }))
+          .catch((error: unknown) => {
+            if (error instanceof StoreApiError && error.status === 401) {
+              return { signedIn: false, rating: null }
+            }
+            // Un fallo transitorio no convierte al cliente en invitado.
+            return { signedIn: true, rating: null }
+          })
+      : Promise.resolve({ signedIn: Boolean(token), rating: null })
+  const [ratingSummaries, ratingViewer] = await Promise.all([
+    getProductRatingSummaries(ratingProductIds),
+    ownRatingPromise,
+  ])
 
   const categoryName =
     content.categories.find(
@@ -98,13 +129,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
     commerce?.categories[0]?.name ??
     null
 
-  const related: CatalogProduct[] = relatedProducts.map((item) => ({
-    ...item,
-    commerce: commerceByHandle.get(item.handle) ?? null,
-  }))
+  const related: CatalogProduct[] = relatedProducts.map((item) => {
+    const relatedCommerce = commerceByHandle.get(item.handle) ?? null
+    return {
+      ...item,
+      commerce: relatedCommerce,
+      rating: relatedCommerce ? ratingSummaries.get(relatedCommerce.id) ?? null : null,
+    }
+  })
   const catalogProduct: CatalogProduct = {
     ...product,
     commerce,
+    rating: commerce ? ratingSummaries.get(commerce.id) ?? null : null,
   }
 
   return (
@@ -114,6 +150,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
       product={catalogProduct}
       related={related}
       categoryName={categoryName}
+      ratingSignedIn={ratingViewer.signedIn}
+      ratingValue={ratingViewer.rating}
     />
   )
 }

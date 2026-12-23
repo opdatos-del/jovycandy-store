@@ -10,6 +10,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { z } from "@medusajs/framework/zod"
 import { customerListMiddlewares } from "./store/jovy/customer-lists/middlewares"
 import { customerNoticeMiddlewares } from "./store/jovy/customer-notices/middlewares"
+import { productRatingMiddlewares } from "./store/jovy/product-ratings/middlewares"
 import { restockSubscriptionMiddlewares } from "./store/jovy/restock-subscriptions/middlewares"
 import { createAuthRateLimit } from "@jovy/lib/jovy/auth-rate-limit"
 import { ensureOwnedStoreOrder } from "./middlewares/ensure-owned-store-order"
@@ -289,6 +290,7 @@ export default defineMiddlewares({
     },
     ...customerListMiddlewares,
     ...customerNoticeMiddlewares,
+    ...productRatingMiddlewares,
     ...restockSubscriptionMiddlewares,
     // Toda la API Store comparte la política de medios del Admin: las URLs
     // internas persistidas salen como rutas root-relative válidas para

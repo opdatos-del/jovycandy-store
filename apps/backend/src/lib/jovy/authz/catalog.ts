@@ -120,6 +120,13 @@ export const AUTHZ_RESOURCES: readonly AuthzResource[] = [
     operations: ["read", "update", "delete", "restore", "publish", "archive"],
   },
   {
+    key: "jovy_ratings",
+    group: "commerce",
+    label: "Calificaciones de productos",
+    description: "Calificaciones con estrellas 1–5 de clientes, sin comentarios.",
+    operations: ["read", "delete"],
+  },
+  {
     key: "jovy_contacts_national",
     group: "contacts",
     label: "Ventas Nacionales",
@@ -270,6 +277,7 @@ const CMS_RESOURCES = [
   "jovy_marketing",
   "jovy_content",
   "jovy_product_editorial",
+  "jovy_ratings",
 ] as const
 
 const CONTACTS_RESOURCES = [
@@ -333,7 +341,7 @@ export const SYSTEM_ROLE_TEMPLATES: readonly RoleTemplate[] = [
         "delete",
       ]),
       ...grants(["medusa_sales_channels"], ["read"]),
-      ...grants(["jovy_catalogue", "jovy_launches", "jovy_product_editorial"], [
+      ...grants(["jovy_catalogue", "jovy_launches", "jovy_product_editorial", "jovy_ratings"], [
         "read",
         "update",
       ]),
@@ -347,7 +355,7 @@ export const SYSTEM_ROLE_TEMPLATES: readonly RoleTemplate[] = [
     policies: [
       ...grants(["medusa_products", "medusa_prices", "medusa_inventory"], ["read"]),
       ...grants(["medusa_sales_channels"], ["read"]),
-      ...grants(["jovy_product_editorial", "jovy_catalogue", "jovy_launches"], ["read"]),
+      ...grants(["jovy_product_editorial", "jovy_catalogue", "jovy_launches", "jovy_ratings"], ["read"]),
     ],
   },
   ...CONTACTS_RESOURCES.map((resource, index) => {

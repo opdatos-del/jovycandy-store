@@ -3,12 +3,13 @@
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { ArrowRightIcon, CartIcon, HeartIcon, MapPinIcon, UserIcon } from "@/components/icons"
 import { Alert, Button, Skeleton, TextField } from "@/components/ui/primitives"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { Customer } from "@/lib/medusa/customer"
+import { safeNextPath } from "@/lib/security/safe-next-path"
 
 import { jsonRequest } from "@/features/commerce/account-request"
 import { useCommerce } from "@/features/commerce/cart-provider"
@@ -33,6 +34,11 @@ const navItems = [
   { key: "notices", path: "/notificaciones", icon: "notices" },
 ] as const
 
+function currentNextPath(locale: Locale) {
+  if (typeof window === "undefined") return null
+  return safeNextPath(new URLSearchParams(window.location.search).get("next"), locale)
+}
+
 export function AccountShell({ locale, dictionary, children }: Props) {
   const spanish = locale === "es"
   const router = useRouter()
@@ -49,6 +55,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
   const [notice, setNotice] = useState("")
   const [verification, setVerification] = useState<{ email: string } | null>(null)
   const [code, setCode] = useState("")
+  const nextRedirectRef = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -65,6 +72,15 @@ export function AccountShell({ locale, dictionary, children }: Props) {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [])
+
+  useEffect(() => {
+    if (loading || !customer || nextRedirectRef.current) return
+    const target = currentNextPath(locale)
+    if (!target) return
+    nextRedirectRef.current = true
+    // Navegación completa: evita reutilizar la ficha cacheada como invitado.
+    window.location.replace(target)
+  }, [customer, loading, locale])
 
   const labels = useMemo(() => ({
     dashboard: spanish ? "Resumen" : "Overview",
@@ -135,11 +151,17 @@ export function AccountShell({ locale, dictionary, children }: Props) {
         setNotice("")
         return
       }
+      const nextTarget = result.customer ? currentNextPath(locale) : null
+      if (nextTarget) nextRedirectRef.current = true
       setCustomer(result.customer ?? null)
       setAuth({ email: "", password: "", first_name: "", last_name: "" })
       setFieldErrors({})
       notify({ title: dictionary.commerce.sessionStarted })
       await refreshCart()
+      if (nextTarget) {
+        window.location.replace(nextTarget)
+        return
+      }
       const hash = window.location.hash.replace("#", "")
       const alias: Record<string, string> = {
         pedidos: "/pedidos",
@@ -181,10 +203,16 @@ export function AccountShell({ locale, dictionary, children }: Props) {
       setVerification(null)
       setCode("")
       if (result.customer) {
+        const nextTarget = currentNextPath(locale)
+        if (nextTarget) nextRedirectRef.current = true
         setCustomer(result.customer)
         setAuth({ email: "", password: "", first_name: "", last_name: "" })
         notify({ title: dictionary.commerce.sessionStarted })
         await refreshCart()
+        if (nextTarget) {
+          window.location.replace(nextTarget)
+          return
+        }
       } else {
         setMode("login")
         setAuth((current) => ({
@@ -244,6 +272,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
       setCode("")
       notify({ title: dictionary.commerce.sessionClosed, tone: "info" })
       await refreshCart()
+      nextRedirectRef.current = false
       router.replace(`/${locale}/cuenta`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : dictionary.commerce.error)

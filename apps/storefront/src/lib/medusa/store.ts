@@ -113,7 +113,7 @@ async function storeFetchOnce<T>(path: string, options: RequestOptions): Promise
  * cuando la operación es idempotente; para finalizar, Medusa devuelve el mismo
  * pedido si el carrito ya se completó.
  */
-async function storeFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function storeFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET"
   // Las lecturas son idempotentes: si el socket se cerró antes de la respuesta,
   // un segundo intento evita un fallo espurio de navegación o checkout.

@@ -3,6 +3,10 @@ import "server-only"
 import { createHash } from "node:crypto"
 
 import { StoreApiError, getCommerceProduct } from "./store"
+import type {
+  CustomerProductRating,
+  ProductRatingMutationResult,
+} from "./product-rating-types"
 import {
   MEDUSA_BACKEND_URL as BACKEND,
   MEDUSA_PUBLISHABLE_API_KEY as PUBLISHABLE_KEY,
@@ -14,16 +18,21 @@ type RequestOptions = {
   body?: unknown
   token?: string
   headers?: Record<string, string>
+  timeoutMs?: number
+  retry?: boolean
 }
 
 const ACCOUNT_READ_TIMEOUT_MS = 6_000
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET"
-  const attempts = method === "GET" ? 2 : 1
+  const attempts = options.retry === false ? 1 : method === "GET" ? 2 : 1
   for (let attempt = 1; ; attempt += 1) {
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), ACCOUNT_READ_TIMEOUT_MS)
+    const timer = setTimeout(
+      () => controller.abort(),
+      options.timeoutMs ?? ACCOUNT_READ_TIMEOUT_MS,
+    )
     try {
       const response = await fetch(`${BACKEND}${path}`, {
         method,
@@ -579,5 +588,35 @@ export function subscribeRestock(token: string, variantId: string) {
 export function cancelRestock(token: string, id: string) {
   return request<{ id: string; status: string }>("/store/jovy/restock-subscriptions", {
     token, method: "POST", body: { action: "cancel", id },
+  })
+}
+
+export type {
+  CustomerProductRating,
+  ProductRatingMutationResult,
+  ProductRatingPublicSummary,
+  ProductRatingSummary,
+} from "./product-rating-types"
+
+export function getCustomerProductRating(
+  token: string,
+  productId: string,
+  options: { timeoutMs?: number; retry?: boolean } = {},
+) {
+  return request<CustomerProductRating>(
+    `/store/jovy/product-ratings/me?product_id=${encodeURIComponent(productId)}`,
+    { token, ...options },
+  )
+}
+
+export function rateProduct(token: string, productId: string, rating: number) {
+  return request<ProductRatingMutationResult>("/store/jovy/product-ratings", {
+    token, method: "POST", body: { action: "rate", product_id: productId, rating },
+  })
+}
+
+export function clearProductRating(token: string, productId: string) {
+  return request<ProductRatingMutationResult>("/store/jovy/product-ratings", {
+    token, method: "POST", body: { action: "clear", product_id: productId },
   })
 }
