@@ -14,7 +14,7 @@ export function CatalogLoading({ product = false }: { product?: boolean }) {
     <main
       id="contenido"
       tabIndex={-1}
-      className="mx-auto max-w-[1600px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8"
+      className="mx-auto min-h-[calc(100svh+4rem)] max-w-[1600px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:px-8"
     >
       <progress
         className="catalog-loading__progress"
@@ -38,7 +38,7 @@ export function CatalogLoading({ product = false }: { product?: boolean }) {
             <Skeleton height={420} />
           </aside>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
-            {Array.from({ length: 10 }).map((_, index) => (
+            {Array.from({ length: 15 }).map((_, index) => (
               <div key={index} className="grid gap-3">
                 <Skeleton className="aspect-square" />
                 <Skeleton width="80%" height={12} />

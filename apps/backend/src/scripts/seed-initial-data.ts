@@ -1,6 +1,12 @@
 import { MedusaContainer } from "@medusajs/framework";
 import { DEFAULT_REGION_STORE_POLICIES } from "../lib/region-store-policies";
 import {
+  cappedSampleCount,
+  classifyInitialSeedState,
+  describeInitialSeedCounts,
+  type InitialSeedCounts,
+} from "../lib/jovy/initial-seed-state";
+import {
   ContainerRegistrationKeys,
   ModuleRegistrationName,
   Modules,
@@ -35,6 +41,59 @@ export default async function initial_data_seed({
   const fulfillmentModuleService = container.resolve(
     ModuleRegistrationName.FULFILLMENT
   );
+
+  // Idempotencia: este seed crea la base comercial de un Medusa vacío
+  // (store, canal, publishable key, región y catálogo de ejemplo). Se clasifica
+  // el estado base antes de escribir:
+  // - `empty`: se ejecuta el seed.
+  // - `defaults`: Medusa ya creó store/canal/key al cargar la app; se omite para
+  //   no duplicar entidades base (el catálogo comercial usa el seed explícito).
+  // - `initialized`: se omite sin escribir (re-ejecución normal).
+  // - `partial` / `inconsistent`: se informa y se aborta para no completar en
+  //   silencio una base a medias ni duplicar entidades comerciales.
+  const baseEntities = [
+    "store",
+    "sales_channel",
+    "api_key",
+    "region",
+    "product",
+  ] as const;
+  const existing = await Promise.all(
+    baseEntities.map((entity) =>
+      query.graph({
+        entity,
+        fields: ["id"],
+        pagination: { take: 2, skip: 0 },
+      })
+    )
+  );
+  const counts: InitialSeedCounts = {
+    store: cappedSampleCount((existing[0].data as Array<{ id?: string }> | undefined)?.length ?? 0),
+    salesChannel: cappedSampleCount((existing[1].data as Array<{ id?: string }> | undefined)?.length ?? 0),
+    apiKey: cappedSampleCount((existing[2].data as Array<{ id?: string }> | undefined)?.length ?? 0),
+    region: cappedSampleCount((existing[3].data as Array<{ id?: string }> | undefined)?.length ?? 0),
+    product: cappedSampleCount((existing[4].data as Array<{ id?: string }> | undefined)?.length ?? 0),
+  };
+  const seedState = classifyInitialSeedState(counts);
+  const details = describeInitialSeedCounts(counts);
+  if (seedState === "defaults") {
+    logger.info(
+      `Initial seed omitted: Medusa default store/channel/key already exist (${details}).`,
+    );
+    return;
+  }
+  if (seedState === "initialized") {
+    logger.info(`Initial seed omitted: base commercial data already exists (${details}).`);
+    return;
+  }
+  if (seedState === "partial" || seedState === "inconsistent") {
+    const message =
+      seedState === "partial"
+        ? `Initial seed aborted: partially initialized base (${details}). Revisa las entidades faltantes antes de continuar.`
+        : `Initial seed aborted: inconsistent commercial base (${details}). Hay entidades base duplicadas o inesperadas.`;
+    logger.error(message);
+    throw new Error(message);
+  }
 
   const countries = ["gb", "de", "dk", "se", "fr", "es", "it"];
 

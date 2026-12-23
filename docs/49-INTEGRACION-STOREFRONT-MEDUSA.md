@@ -18,7 +18,7 @@
 | Galería Casa Jovy | `GET /store/jovy/brand/gallery` | Casa Jovy | Conectado; filtro de demo + fallback |
 | Logos | `GET /store/jovy/brand/logos` | Catálogo | Contrato disponible; UI pendiente |
 | Lanzamientos | `GET /store/jovy/launches` | Home | Contrato disponible; UI pendiente |
-| Páginas corporativas | `GET /store/jovy/content/pages/:slug` | Contenido | Contrato disponible; página pendiente |
+| Páginas corporativas | `GET /store/jovy/content/pages/:slug` | Páginas (`[locale]/paginas/[slug]`) | Conectado (`getEditorialPage`, sin caché; v1 texto plano) |
 | Contacto | `POST /store/jovy/contacts` | Modal de contacto | Proxy `/api/contact` implementado |
 
 Reglas:
@@ -40,6 +40,8 @@ src/lib/cms/client.ts  ──►  Home / Catálogo / Ficha
 ```
 
 `getHomeContent(locale)` usa `"use cache"`, `cacheLife("minutes")` y el tag `jovy-content`. La revalidación por publicación/archivo desde Admin queda **PENDIENTE**; hoy el TTL es de minutos y el contenido local es demo.
+
+`getEditorialPage(slug, locale)` lee el detalle sin `"use cache"` (solo `cache()` de React por solicitud) y distingue `not-found` de `unavailable`; `/paginas/[slug]` renderiza `title`/`excerpt`/`body` como texto (`whitespace-pre-line`), metadata sin `og:image` y un `error.tsx` localizado con `reset()` para `unavailable`. Con `cacheComponents: true` el 404/error puede servirse en streaming con estado HTTP 200 (soft-404/soft-500).
 
 ## 3. Contacto
 
@@ -65,7 +67,7 @@ ContactDialog (cliente)
 | Ficha de producto para fallbacks sin `handle` | PENDIENTE |
 | Filtros por familia y categoría combinados | PENDIENTE |
 | Búsqueda | PENDIENTE |
-| Páginas corporativas `/contenido/[slug]` | PENDIENTE |
+| Páginas corporativas `/paginas/[slug]` | IMPLEMENTADO (v1: body texto plano, sin og:image) |
 | PWA / offline | PENDIENTE |
 | SEO por producto | PENDIENTE |
 | Sitemap/redirects | PENDIENTE |

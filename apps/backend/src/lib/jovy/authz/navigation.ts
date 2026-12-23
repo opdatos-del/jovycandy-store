@@ -77,6 +77,7 @@ export const NAVIGATION_CATALOG: readonly NavGroup[] = [
     items: [
       { id: "dashboard", label: "Dashboard", path: "/app/jovy/dashboard", permissions: [{ resource: "jovy_dashboard", operation: "read" }] },
       { id: "catalogue", label: "Categorías", path: "/app/jovy/catalogue", permissions: [{ resource: "jovy_catalogue", operation: "read" }] },
+      { id: "product-ratings", label: "Calificaciones", path: "/app/jovy/product-ratings", permissions: [{ resource: "jovy_ratings", operation: "read" }] },
       { id: "launches", label: "Nuevos Lanzamientos", path: "/app/jovy/launches", permissions: [{ resource: "jovy_launches", operation: "read" }] },
       { id: "gallery", label: "Casa Jovy Galería", path: "/app/jovy/brand", permissions: [{ resource: "jovy_gallery", operation: "read" }] },
       { id: "logos", label: "Logos", path: "/app/jovy/logos", permissions: [{ resource: "jovy_logos", operation: "read" }] },

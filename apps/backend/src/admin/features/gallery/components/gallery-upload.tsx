@@ -40,6 +40,15 @@ const statusColor = (status: EntryStatus): "grey" | "blue" | "green" | "red" | "
         : status === "invalid" ? "orange"
           : "grey"
 
+// `crypto.randomUUID` solo existe en contextos seguros (HTTPS o localhost);
+// el Admin también se usa por HTTP en la red local, donde hace falta un respaldo.
+const nextEntryId = () => {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 export const GalleryUpload = ({ visibleNow, draftCount, onConfirm, onUploadOne, onComplete }: Props) => {
   const [entries, setEntries] = useState<UploadEntry[]>([])
   const [busy, setBusy] = useState(false)
@@ -60,7 +69,7 @@ export const GalleryUpload = ({ visibleNow, draftCount, onConfirm, onUploadOne, 
       objectUrls.current.add(previewUrl)
       const validation = validateGalleryImage(file)
       return {
-        id: crypto.randomUUID(),
+        id: nextEntryId(),
         file,
         previewUrl,
         status: validation ? "invalid" : "ready",

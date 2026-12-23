@@ -296,6 +296,63 @@
   }
 }
 
+/* Tarjetas Jovy -----------------------------------------------------------
+ * Lenguaje compartido con la ficha de producto: borde tinta, sombra dura y
+ * superficies claras. Se declara sin capa para ganar a las utilidades que
+ * las tarjetas ya traían (borde suave, sombra difusa, radios previos).
+ */
+
+.jovy-card {
+  border: 2px solid var(--color-jovy-ink, #0d3b6e);
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--color-jovy-ink, #0d3b6e);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.jovy-card--lg {
+  border-radius: 1.5rem;
+  box-shadow: 6px 6px 0 var(--color-jovy-ink, #0d3b6e);
+}
+
+.jovy-card--lift:hover,
+.jovy-card--lift:focus-within {
+  border-color: var(--color-jovy-ink, #0d3b6e);
+  box-shadow: 7px 7px 0 var(--color-jovy-ink, #0d3b6e);
+  transform: translate(-2px, -2px);
+}
+
+.jovy-card--highlight {
+  background: var(--color-jovy-teal-soft, #eafaf6);
+}
+
+.jovy-card--danger {
+  border-color: var(--color-jovy-danger, #b4234a);
+  background: var(--color-jovy-danger-soft, #fdeef2);
+  box-shadow: 5px 5px 0 var(--color-jovy-danger, #b4234a);
+}
+
+.jovy-card--ink {
+  border-color: var(--color-jovy-ink, #0d3b6e);
+  background: var(--color-jovy-ink, #0d3b6e);
+  color: #fff;
+  box-shadow: 6px 6px 0 var(--color-jovy-teal, #00afaa);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jovy-card {
+    transition: none;
+  }
+
+  .jovy-card--lift:hover,
+  .jovy-card--lift:focus-within {
+    transform: none;
+  }
+}
+
 @keyframes jovy-slide-in {
   from {
     transform: translate3d(16px, 0, 0);

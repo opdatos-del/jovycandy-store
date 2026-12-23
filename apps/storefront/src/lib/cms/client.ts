@@ -82,6 +82,21 @@ export type CmsAnnouncement = {
   en: string
 }
 
+export type CmsEditorialPage = {
+  slug: string
+  title: string
+  excerpt: string | null
+  body: string | null
+  seo: { title: string | null; description: string | null; imageFileId: string | null }
+  publishedAt: string | null
+  updatedAt: string
+}
+
+export type EditorialPageResult =
+  | { status: "ok"; page: CmsEditorialPage }
+  | { status: "not-found" }
+  | { status: "unavailable" }
+
 export type CmsFamilyLogo = {
   id: string
   name: string
@@ -177,6 +192,38 @@ type RawBrandLogo = {
   family_slugs?: string[]
 }
 
+type RawEditorialPageTranslation = {
+  title?: string | null
+  excerpt?: string | null
+  body?: string | null
+}
+
+type RawEditorialPageSeo = {
+  title?: string | null
+  description?: string | null
+  image_file_id?: string | null
+}
+
+type RawEditorialPage = {
+  slug?: string | null
+  translations?: Partial<Record<Locale, RawEditorialPageTranslation>> | null
+  seo?: Partial<Record<Locale, RawEditorialPageSeo>> | null
+  published_at?: string | null
+  updated_at?: string | null
+}
+
+type RawEditorialPageResponse = {
+  page?: RawEditorialPage | null
+}
+
+type JsonResult<T> =
+  | { status: "ok"; data: T }
+  | { status: "not-found" }
+  | { status: "unavailable" }
+
+const EDITORIAL_PAGE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const EDITORIAL_PAGE_SLUG_MAX_LENGTH = 120
+
 async function jovyGet<T>(path: string): Promise<T | null> {
   if (!PUBLISHABLE_KEY) return null
 
@@ -197,6 +244,83 @@ async function jovyGet<T>(path: string): Promise<T | null> {
     return null
   } finally {
     clearTimeout(timeout)
+  }
+}
+
+async function jovyFetchJson<T>(path: string): Promise<JsonResult<T>> {
+  if (!PUBLISHABLE_KEY) return { status: "unavailable" }
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+
+  try {
+    const response = await fetch(`${BACKEND}${path}`, {
+      headers: {
+        "x-publishable-api-key": PUBLISHABLE_KEY,
+        accept: "application/json",
+      },
+      signal: controller.signal,
+    })
+    if (response.status === 404) return { status: "not-found" }
+    if (!response.ok) return { status: "unavailable" }
+    return { status: "ok", data: (await response.json()) as T }
+  } catch {
+    return { status: "unavailable" }
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+function asText(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value : null
+}
+
+export async function getEditorialPage(
+  slug: string,
+  locale: Locale,
+): Promise<EditorialPageResult> {
+  if (
+    slug.length > EDITORIAL_PAGE_SLUG_MAX_LENGTH ||
+    !EDITORIAL_PAGE_SLUG_PATTERN.test(slug)
+  ) {
+    return { status: "not-found" }
+  }
+
+  const result = await jovyFetchJson<RawEditorialPageResponse>(
+    `/store/jovy/content/pages/${encodeURIComponent(slug)}`,
+  )
+  if (result.status === "not-found") return { status: "not-found" }
+  if (result.status === "unavailable") return { status: "unavailable" }
+
+  const raw = result.data?.page
+  if (!raw) return { status: "unavailable" }
+
+  const localized = raw.translations?.[locale] ?? null
+  const fallback = raw.translations?.es ?? null
+  const title = asText(localized?.title) ?? asText(fallback?.title)
+  if (!title) return { status: "unavailable" }
+
+  const updatedAt = asText(raw.updated_at)
+  if (!updatedAt) return { status: "unavailable" }
+
+  const seoLocalized = raw.seo?.[locale] ?? null
+  const seoFallback = raw.seo?.es ?? null
+
+  return {
+    status: "ok",
+    page: {
+      slug: asText(raw.slug) || slug,
+      title,
+      excerpt: asText(localized?.excerpt) ?? asText(fallback?.excerpt) ?? null,
+      body: asText(localized?.body) ?? asText(fallback?.body) ?? null,
+      seo: {
+        title: asText(seoLocalized?.title) ?? asText(seoFallback?.title),
+        description: asText(seoLocalized?.description) ?? asText(seoFallback?.description),
+        imageFileId: asText(seoLocalized?.image_file_id) ?? asText(seoFallback?.image_file_id),
+      },
+      publishedAt: asText(raw.published_at),
+      updatedAt,
+    },
   }
 }
 
@@ -520,7 +644,7 @@ async function loadHomeContent(locale: Locale, includeEvents = true): Promise<Ho
         description: heroTranslation?.description ?? null,
         ctaLabel: heroTranslation?.cta_label ?? null,
         ctaUrl: rawHero.cta_url ?? null,
-        image: rawHero.media_url ?? null,
+        image: mediaUrl(rawHero.media_url) || null,
         backgroundColor: rawHero.background_color ?? null,
       }
     : null
@@ -569,7 +693,7 @@ async function loadHomeContent(locale: Locale, includeEvents = true): Promise<Ho
       id: item.id,
       title: item.title ?? "Casa Jovy",
       description: item.description ?? null,
-      image: item.media_url as string,
+      image: mediaUrl(item.media_url),
     }))
 
   return {
@@ -620,8 +744,8 @@ async function loadHomeContent(locale: Locale, includeEvents = true): Promise<Ho
 
 export function mediaUrl(value: string | null | undefined) {
   if (!value) return ""
-  const publicValue = publicMediaUrl(value)
-  if (/^https?:\/\//.test(publicValue)) return publicValue
-  return `${BACKEND}${publicValue.startsWith("/") ? "" : "/"}${publicValue}`
+  // La política central devuelve rutas root-relative cuando storefront y
+  // backend comparten gateway, y absolutas en desarrollo nativo o CDN externa.
+  return publicMediaUrl(value)
 }
 

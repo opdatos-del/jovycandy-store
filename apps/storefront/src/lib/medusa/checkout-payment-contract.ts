@@ -1,5 +1,45 @@
 export const STRIPE_PROVIDER = "pp_stripe_stripe"
 export const MANUAL_PROVIDER = "pp_system_default"
+export const PAYMENT_DISABLED_MESSAGE = "El pago no está habilitado en este entorno."
+export const PAYMENT_PREPARATION_ERROR_MESSAGE =
+  "No se pudo preparar el pago. Reintenta en unos segundos."
+
+export type CheckoutPaymentFailure = {
+  status: number
+  body: {
+    message: string
+    supportCode?: string
+    retryable: boolean
+  }
+}
+
+/**
+ * Traduce un fallo de la Store API al contrato del BFF de checkout.
+ * Los errores transitorios reciben un código de soporte y permiten reintento;
+ * un modo de pago deshabilitado se comunica sin sugerir que el reintento sirva.
+ */
+export function checkoutPaymentFailure(
+  error: { status?: number; message?: string } | null | undefined,
+  supportCode: string,
+): CheckoutPaymentFailure | null {
+  if (!error || typeof error.status !== "number" || error.status < 500) {
+    return null
+  }
+  if (error.message === PAYMENT_DISABLED_MESSAGE) {
+    return {
+      status: 503,
+      body: { message: PAYMENT_DISABLED_MESSAGE, retryable: false },
+    }
+  }
+  return {
+    status: 503,
+    body: {
+      message: PAYMENT_PREPARATION_ERROR_MESSAGE,
+      supportCode,
+      retryable: true,
+    },
+  }
+}
 
 const PUBLIC_COMMERCE_SECRETS = new Set([
   "demo-only-commerce-secret-change-me-32b",

@@ -3,13 +3,15 @@
 import { useState } from "react"
 
 import { MapPinIcon } from "@/components/icons"
-import { Button, Card, EmptyState, SectionTitle, StatusBadge, TextField } from "@/components/ui/primitives"
+import { CheckIcon, PencilIcon, TrashIcon } from "@/components/icons-animated"
+import { Alert, Button, Card, EmptyState, StatusBadge, TextField } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerAddress } from "@/lib/medusa/customer"
 
 import { jsonRequest } from "@/features/commerce/account-request"
 
 import { useAccount } from "./account-context"
+import { AccountSectionHeading } from "./account-visuals"
 
 type Fields = {
   first_name: string
@@ -50,6 +52,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   function open(address?: CustomerAddress) {
     setEditing(address?.id ?? null)
@@ -57,6 +60,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
     setErrors({})
     setError("")
     setMessage("")
+    setConfirmingId(null)
     setFormOpen(true)
   }
 
@@ -115,6 +119,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
   async function makeDefault(id: string) {
     setBusy(true)
     setError("")
+    setMessage("")
     try {
       await jsonRequest(`/api/account/addresses/${encodeURIComponent(id)}`, {
         method: "PATCH",
@@ -130,13 +135,14 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
   }
 
   async function remove(id: string) {
-    if (!window.confirm(spanish ? "¿Eliminar esta dirección?" : "Delete this address?")) return
     setBusy(true)
     setError("")
+    setMessage("")
     try {
       await jsonRequest(`/api/account/addresses/${encodeURIComponent(id)}`, { method: "DELETE" })
       await refreshCustomer()
       setMessage(spanish ? "Dirección eliminada." : "Address deleted.")
+      setConfirmingId(null)
       if (editing === id) { setFormOpen(false); setEditing(null) }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : (spanish ? "No se pudo eliminar la dirección." : "The address could not be deleted."))
@@ -154,15 +160,23 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
             {spanish ? "Guarda las direcciones donde quieres recibir tus pedidos. La predeterminada se elige al pagar." : "Save the addresses where you want to receive orders. The default is preselected at checkout."}
           </p>
         </div>
-        {!formOpen ? <Button size="sm" onClick={() => open()}>{spanish ? "Agregar dirección" : "Add address"}</Button> : null}
+        {!formOpen ? (
+          <Button size="sm" className="min-h-11" onClick={() => open()}>
+            {spanish ? "Agregar dirección" : "Add address"}
+          </Button>
+        ) : null}
       </div>
 
-      {message ? <p role="status" className="rounded-xl border border-jovy-teal/40 bg-jovy-teal-soft px-4 py-3 text-sm text-jovy-teal-deep">{message}</p> : null}
-      {error ? <p role="alert" className="rounded-xl border border-jovy-danger/30 bg-jovy-danger-soft px-4 py-3 text-sm text-jovy-danger">{error}</p> : null}
+      {message ? <Alert tone="success">{message}</Alert> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
 
       {formOpen ? (
         <Card>
-          <SectionTitle>{editing ? (spanish ? "Editar dirección" : "Edit address") : (spanish ? "Nueva dirección" : "New address")}</SectionTitle>
+          <AccountSectionHeading
+            icon={<MapPinIcon className="h-5 w-5" />}
+            title={editing ? (spanish ? "Editar dirección" : "Edit address") : (spanish ? "Nueva dirección" : "New address")}
+            description={spanish ? "La usaremos para calcular el envío en tu próximo pedido." : "We'll use it to calculate shipping on your next order."}
+          />
           <form onSubmit={save} className="mt-4 grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label={spanish ? "Nombre" : "First name"} name="first_name" autoComplete="given-name" value={fields.first_name} error={errors.first_name} onChange={(event) => update("first_name", event.target.value)} />
@@ -187,39 +201,95 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
 
       {customer.addresses.length ? (
         <ul className="grid gap-4 sm:grid-cols-2">
-          {customer.addresses.map((address) => (
-            <li key={address.id}>
-              <Card className="grid h-full content-start gap-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold text-jovy-ink">{address.first_name} {address.last_name}</p>
-                    {address.is_default_shipping ? <StatusBadge tone="success">{spanish ? "Predeterminada" : "Default"}</StatusBadge> : null}
+          {customer.addresses.map((address) => {
+            const confirming = confirmingId === address.id
+            const headingId = `delete-address-${address.id}`
+            return (
+              <li key={address.id} className="min-w-0">
+                <Card className="grid h-full content-start gap-3">
+                  <div className="flex items-start gap-3">
+                    <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-jovy-teal-soft text-jovy-teal-deep">
+                      <MapPinIcon className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-semibold text-jovy-ink">{address.first_name} {address.last_name}</p>
+                      {address.is_default_shipping ? (
+                        <span className="mt-1 inline-flex">
+                          <StatusBadge tone="success">
+                            <CheckIcon className="mr-1 h-3 w-3" />
+                            {spanish ? "Predeterminada" : "Default"}
+                          </StatusBadge>
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                  <span aria-hidden="true" className="text-jovy-ink-soft"><MapPinIcon className="h-5 w-5" /></span>
-                </div>
-                <address className="grid gap-0.5 text-sm not-italic leading-6 text-jovy-ink-soft">
-                  <span>{address.address_1}{address.address_2 ? `, ${address.address_2}` : ""}</span>
-                  <span>{address.city}, {address.province} {address.postal_code}</span>
-                  <span>{address.country_code?.toUpperCase() ?? "MX"}</span>
-                  {address.phone ? <span>{address.phone}</span> : null}
-                </address>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-jovy-ink-line pt-3">
-                  <button type="button" className="text-sm font-semibold text-jovy-ink underline underline-offset-4" onClick={() => open(address)}>{spanish ? "Editar" : "Edit"}</button>
-                  {!address.is_default_shipping ? (
-                    <button type="button" disabled={busy} className="text-sm font-semibold text-jovy-ink underline underline-offset-4 disabled:opacity-50" onClick={() => void makeDefault(address.id)}>
-                      {spanish ? "Usar por defecto" : "Set as default"}
-                    </button>
-                  ) : null}
-                  <button type="button" disabled={busy} className="text-sm font-medium text-jovy-danger underline underline-offset-4 disabled:opacity-50" onClick={() => void remove(address.id)}>
-                    {spanish ? "Eliminar" : "Delete"}
-                  </button>
-                </div>
-              </Card>
-            </li>
-          ))}
+                  <address className="grid gap-0.5 pl-0 text-sm not-italic leading-6 text-jovy-ink-soft">
+                    <span>{address.address_1}{address.address_2 ? `, ${address.address_2}` : ""}</span>
+                    <span>{address.city}, {address.province} {address.postal_code}</span>
+                    <span>{address.country_code?.toUpperCase() ?? "MX"}</span>
+                    {address.phone ? <span>{address.phone}</span> : null}
+                  </address>
+
+                  {confirming ? (
+                    <div
+                      id={`${headingId}-panel`}
+                      role="alertdialog"
+                      aria-labelledby={headingId}
+                      className="rounded-xl border border-jovy-danger/30 bg-jovy-danger-soft p-3"
+                    >
+                      <p id={headingId} className="text-sm font-semibold text-jovy-danger">
+                        {spanish ? "¿Eliminar esta dirección?" : "Delete this address?"}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className="inline-flex min-h-10 items-center rounded-full border border-jovy-danger/30 bg-white px-3.5 text-sm font-semibold text-jovy-danger transition-colors hover:bg-jovy-danger-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-danger focus-visible:ring-offset-2"
+                          disabled={busy}
+                          onClick={() => void remove(address.id)}
+                        >
+                          {busy ? (spanish ? "Eliminando…" : "Deleting…") : (spanish ? "Sí, eliminar" : "Yes, delete")}
+                        </button>
+                        <button
+                          type="button"
+                          autoFocus
+                          className="inline-flex min-h-10 items-center rounded-full border border-jovy-ink-line bg-white px-3.5 text-sm font-semibold text-jovy-ink transition-colors hover:bg-jovy-sand disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                          disabled={busy}
+                          onClick={() => setConfirmingId(null)}
+                        >
+                          {spanish ? "Cancelar" : "Cancel"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-jovy-ink-line pt-3">
+                      <Button variant="secondary" size="sm" onClick={() => open(address)}>
+                        <PencilIcon className="h-3.5 w-3.5" />
+                        {spanish ? "Editar" : "Edit"}
+                      </Button>
+                      {!address.is_default_shipping ? (
+                        <Button variant="ghost" size="sm" disabled={busy} onClick={() => void makeDefault(address.id)}>
+                          {spanish ? "Usar por defecto" : "Set as default"}
+                        </Button>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-jovy-danger transition-colors hover:bg-jovy-danger-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-danger focus-visible:ring-offset-2"
+                        onClick={() => setConfirmingId(address.id)}
+                      >
+                        <TrashIcon className="h-3.5 w-3.5" />
+                        {spanish ? "Eliminar" : "Delete"}
+                      </button>
+                    </div>
+                  )}
+                </Card>
+              </li>
+            )
+          })}
         </ul>
       ) : !formOpen ? (
         <EmptyState
+          icon={<MapPinIcon className="h-6 w-6" />}
           title={spanish ? "No tienes direcciones guardadas" : "No saved addresses"}
           description={spanish ? "Agrega una dirección para agilizar tu próximo checkout." : "Add an address to speed up your next checkout."}
           action={<Button size="sm" onClick={() => open()}>{spanish ? "Agregar dirección" : "Add address"}</Button>}

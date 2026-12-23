@@ -1135,12 +1135,11 @@
     max-width: 94vw;
     margin: 0;
     padding: var(--promo-pad);
-    border-radius: 2rem;
+    border: 2px solid #0d3b6e;
+    border-radius: 1.6rem;
     overflow: hidden;
-    background: linear-gradient(180deg, #fff7e3 0%, #ffe8c2 100%);
-    box-shadow:
-        0 30px 90px rgba(62, 35, 10, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    background: linear-gradient(180deg, #fffdf7 0%, #fff5d4 100%);
+    box-shadow: 7px 7px 0 #0d3b6e;
 }
 
 /* Envoltura: costura punteada de dulce entre el borde crema y la imagen */
@@ -1148,8 +1147,8 @@
     content: "";
     position: absolute;
     inset: var(--promo-pad);
-    border: 1.5px dashed rgba(226, 130, 46, 0.4);
-    border-radius: 1.4rem;
+    border: 1.5px solid rgba(13, 59, 110, 0.22);
+    border-radius: 1.2rem;
     pointer-events: none;
     z-index: 5;
 }

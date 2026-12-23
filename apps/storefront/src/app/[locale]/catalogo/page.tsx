@@ -8,6 +8,7 @@ import { getHomeContentFresh } from "@/lib/cms/client"
 import { belongsToCategory } from "@/lib/commerce/category-membership"
 import { catalogHref, defaultCatalogFilters } from "@/lib/commerce/catalog-url"
 import { getDictionary, isLocale } from "@/lib/i18n"
+import { getProductRatingSummaries } from "@/lib/medusa/ratings"
 import {
   getMexicoRegion,
   listCommerceCategories,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/medusa/store"
 
 import "@/styles/catalog/catalog.css"
+import "@/styles/catalog/recetario.css"
 
 type CataloguePageProps = {
   params: Promise<{ locale: string }>
@@ -48,13 +50,21 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
   if (!isLocale(locale)) notFound()
   const { categoria } = await searchParams
   const dictionary = getDictionary(locale)
-  const content = await getHomeContentFresh(locale, false)
+  const [content, region] = await Promise.all([
+    getHomeContentFresh(locale, false),
+    getMexicoRegion().catch(() => null),
+  ])
   if (!content.productsAvailable) return <CatalogError />
 
-  const region = await getMexicoRegion().catch(() => null)
-  const [commerceProducts, nativeCategories] = await Promise.all([
-    region ? listCommerceProducts(region.id).catch(() => []) : Promise.resolve([]),
+  const commerceProductsPromise = region
+    ? listCommerceProducts(region.id).catch(() => [])
+    : Promise.resolve([])
+  const [commerceProducts, nativeCategories, ratingSummaries] = await Promise.all([
+    commerceProductsPromise,
     listCommerceCategories().catch(() => []),
+    commerceProductsPromise.then((products) =>
+      getProductRatingSummaries(products.map((product) => product.id)),
+    ),
   ])
   const commerceByHandle = new Map(commerceProducts.map((product) => [product.handle, product]))
 
@@ -63,10 +73,14 @@ export default async function CataloguePage({ params, searchParams }: CatalogueP
       (product): product is ViewableProduct => Boolean(product.handle),
     ),
   ]
-  const catalogProducts: CatalogProduct[] = collection.map((product) => ({
-    ...product,
-    commerce: commerceByHandle.get(product.handle) ?? null,
-  }))
+  const catalogProducts: CatalogProduct[] = collection.map((product) => {
+    const commerce = commerceByHandle.get(product.handle) ?? null
+    return {
+      ...product,
+      commerce,
+      rating: commerce ? ratingSummaries.get(commerce.id) ?? null : null,
+    }
+  })
 
   const presentedCategories = content.categories
     .filter((category) => category.active)

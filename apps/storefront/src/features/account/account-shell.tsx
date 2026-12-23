@@ -3,18 +3,21 @@
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
-import { ArrowRightIcon, CartIcon, HeartIcon, MapPinIcon, UserIcon } from "@/components/icons"
+import { MapPinIcon } from "@/components/icons"
+import { ArrowRightIcon, CartIcon, HeartIcon, UserIcon } from "@/components/icons-animated"
 import { Alert, Button, Skeleton, TextField } from "@/components/ui/primitives"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { Customer } from "@/lib/medusa/customer"
+import { safeNextPath } from "@/lib/security/safe-next-path"
 
 import { jsonRequest } from "@/features/commerce/account-request"
 import { useCommerce } from "@/features/commerce/cart-provider"
 import { useToast } from "@/features/commerce/toast-provider"
 
 import { AccountContext } from "./account-context"
+import { AccountAvatar } from "./account-visuals"
 import { PasswordField } from "./password-field"
 
 type Props = {
@@ -32,6 +35,11 @@ const navItems = [
   { key: "notices", path: "/notificaciones", icon: "notices" },
 ] as const
 
+function currentNextPath(locale: Locale) {
+  if (typeof window === "undefined") return null
+  return safeNextPath(new URLSearchParams(window.location.search).get("next"), locale)
+}
+
 export function AccountShell({ locale, dictionary, children }: Props) {
   const spanish = locale === "es"
   const router = useRouter()
@@ -48,6 +56,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
   const [notice, setNotice] = useState("")
   const [verification, setVerification] = useState<{ email: string } | null>(null)
   const [code, setCode] = useState("")
+  const nextRedirectRef = useRef(false)
 
   useEffect(() => {
     let cancelled = false
@@ -64,6 +73,15 @@ export function AccountShell({ locale, dictionary, children }: Props) {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [])
+
+  useEffect(() => {
+    if (loading || !customer || nextRedirectRef.current) return
+    const target = currentNextPath(locale)
+    if (!target) return
+    nextRedirectRef.current = true
+    // Navegación completa: evita reutilizar la ficha cacheada como invitado.
+    window.location.replace(target)
+  }, [customer, loading, locale])
 
   const labels = useMemo(() => ({
     dashboard: spanish ? "Resumen" : "Overview",
@@ -134,11 +152,17 @@ export function AccountShell({ locale, dictionary, children }: Props) {
         setNotice("")
         return
       }
+      const nextTarget = result.customer ? currentNextPath(locale) : null
+      if (nextTarget) nextRedirectRef.current = true
       setCustomer(result.customer ?? null)
       setAuth({ email: "", password: "", first_name: "", last_name: "" })
       setFieldErrors({})
       notify({ title: dictionary.commerce.sessionStarted })
       await refreshCart()
+      if (nextTarget) {
+        window.location.replace(nextTarget)
+        return
+      }
       const hash = window.location.hash.replace("#", "")
       const alias: Record<string, string> = {
         pedidos: "/pedidos",
@@ -180,10 +204,16 @@ export function AccountShell({ locale, dictionary, children }: Props) {
       setVerification(null)
       setCode("")
       if (result.customer) {
+        const nextTarget = currentNextPath(locale)
+        if (nextTarget) nextRedirectRef.current = true
         setCustomer(result.customer)
         setAuth({ email: "", password: "", first_name: "", last_name: "" })
         notify({ title: dictionary.commerce.sessionStarted })
         await refreshCart()
+        if (nextTarget) {
+          window.location.replace(nextTarget)
+          return
+        }
       } else {
         setMode("login")
         setAuth((current) => ({
@@ -243,6 +273,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
       setCode("")
       notify({ title: dictionary.commerce.sessionClosed, tone: "info" })
       await refreshCart()
+      nextRedirectRef.current = false
       router.replace(`/${locale}/cuenta`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : dictionary.commerce.error)
@@ -255,7 +286,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
     return (
       <div className="mx-auto w-full max-w-5xl" aria-busy="true">
         <span className="sr-only">{dictionary.commerce.loading}</span>
-        <div className="grid overflow-hidden rounded-jovy-lg border border-jovy-ink-line bg-white shadow-jovy-card lg:grid-cols-[0.92fr_1.08fr]">
+        <div className="grid overflow-hidden jovy-card jovy-card--lg lg:grid-cols-[0.92fr_1.08fr]">
           <Skeleton className="hidden min-h-[560px] rounded-none lg:block" />
           <div className="grid gap-4 p-6 sm:p-8">
             <Skeleton className="h-4 w-32" />
@@ -273,7 +304,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
   if (!customer) {
     return (
       <div className="mx-auto w-full max-w-5xl">
-        <div className="overflow-hidden rounded-jovy-lg border border-jovy-ink-line bg-white shadow-jovy-card">
+        <div className="overflow-hidden jovy-card jovy-card--lg">
           <div className="grid lg:grid-cols-[0.92fr_1.08fr]">
             <aside className="relative hidden min-h-[560px] flex-col overflow-hidden bg-jovy-ink p-8 text-white lg:flex">
               <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-jovy-teal/25 blur-2xl" />
@@ -290,7 +321,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                     className="h-11 w-auto object-contain"
                   />
                 </span>
-                <p className="mt-8 text-xs font-semibold uppercase tracking-[0.22em] text-jovy-teal">
+                <p className="mt-8 text-xs font-semibold uppercase tracking-[0.22em] text-jovy-teal-soft">
                   {spanish ? "Tu espacio Jovy" : "Your Jovy space"}
                 </p>
                 <h2 className="mt-3 max-w-xs text-3xl font-semibold leading-tight tracking-tight">
@@ -497,49 +528,80 @@ export function AccountShell({ locale, dictionary, children }: Props) {
   return (
     <AccountContext.Provider value={{ customer, busy, refreshCustomer, logout }}>
       <div className="grid min-w-0 grid-cols-1 gap-6">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-jovy-berry">
-              {spanish ? "Tu espacio Jovy" : "Your Jovy space"}
-            </p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-jovy-ink">
-              {customer.first_name
-                ? (spanish ? `Hola, ${customer.first_name}` : `Hello, ${customer.first_name}`)
-                : dictionary.account.title}
-            </h1>
-            <p className="mt-1 break-all text-sm text-jovy-ink-soft">{customer.email}</p>
+        <header className="relative overflow-hidden jovy-card jovy-card--lg jovy-card--ink p-5 text-white sm:p-7">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-jovy-teal/25 blur-2xl" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/4 h-48 w-48 rounded-full border border-white/10" />
+          <span aria-hidden="true" className="pointer-events-none absolute right-24 top-5 h-2.5 w-2.5 rounded-full bg-jovy-berry" />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+              <AccountAvatar
+                firstName={customer.first_name}
+                lastName={customer.last_name}
+                email={customer.email}
+              />
+              <div className="min-w-0">
+                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-jovy-teal-soft">
+                  {spanish ? "Tu espacio Jovy" : "Your Jovy space"}
+                </p>
+                <h1 className="mt-0.5 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
+                  {customer.first_name
+                    ? (spanish ? `Hola, ${customer.first_name}` : `Hello, ${customer.first_name}`)
+                    : dictionary.account.title}
+                </h1>
+                <p className="mt-0.5 break-all text-sm text-white/75">{customer.email}</p>
+              </div>
+            </div>
+            <Button variant="inverse" size="sm" onClick={() => void logout()} disabled={busy} className="min-h-11">
+              {dictionary.account.logout}
+            </Button>
           </div>
-          <Button variant="secondary" size="sm" onClick={() => void logout()} disabled={busy}>
-            {dictionary.account.logout}
-          </Button>
         </header>
 
-        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
           <nav aria-label={spanish ? "Secciones de mi cuenta" : "Account sections"} className="min-w-0 max-w-full lg:sticky lg:top-28">
-            <ul className="grid w-full max-w-full grid-cols-2 gap-1 pb-1 lg:flex lg:flex-col lg:flex-nowrap lg:pb-0">
-              {navItems.map((item) => {
-                const active = isActive(item.path)
-                return (
-                  <li key={item.key} className="min-w-0">
-                    <Link
-                      href={`${base}${item.path}`}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-semibold transition ${
-                        active ? "bg-jovy-ink text-white" : "text-jovy-ink hover:bg-white"
-                      }`}
-                    >
-                      <NavIcon name={item.icon} />
-                      <span className="min-w-0 truncate">{labels[item.key]}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-            <div className="mt-4 hidden border-t border-jovy-ink-line pt-4 lg:grid lg:gap-1">
-              <Link href={`/${locale}/carrito`} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm text-jovy-ink-soft hover:bg-white hover:text-jovy-ink">
+            <div className="jovy-card p-2">
+              <ul className="grid w-full max-w-full grid-cols-2 gap-1 lg:grid-cols-1">
+                {navItems.map((item) => {
+                  const active = isActive(item.path)
+                  return (
+                    <li key={item.key} className="min-w-0">
+                      <Link
+                        href={`${base}${item.path}`}
+                        aria-current={active ? "page" : undefined}
+                        className={`group flex min-h-11 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2 sm:gap-2.5 sm:px-3 ${
+                          active
+                            ? "bg-jovy-ink text-white shadow-sm"
+                            : "text-jovy-ink-soft hover:bg-jovy-cream hover:text-jovy-ink"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${
+                            active
+                              ? "bg-white/15 text-white"
+                              : "bg-jovy-cream text-jovy-ink group-hover:bg-jovy-teal-soft group-hover:text-jovy-teal-deep"
+                          }`}
+                        >
+                          <NavIcon name={item.icon} />
+                        </span>
+                        <span className="min-w-0 truncate">{labels[item.key]}</span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+            <div className="mt-4 hidden rounded-jovy border border-jovy-ink-line bg-jovy-sand p-2 lg:grid lg:gap-1">
+              <Link
+                href={`/${locale}/carrito`}
+                className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-jovy-ink-soft transition-colors hover:bg-white hover:text-jovy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+              >
                 <CartIcon className="h-4 w-4" /> {spanish ? "Mi carrito" : "My cart"}
               </Link>
-              <Link href={`/${locale}/catalogo`} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm text-jovy-ink-soft hover:bg-white hover:text-jovy-ink">
+              <Link
+                href={`/${locale}/catalogo`}
+                className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-jovy-ink-soft transition-colors hover:bg-white hover:text-jovy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+              >
                 <ArrowRightIcon className="h-4 w-4" /> {spanish ? "Ir al catálogo" : "Go to catalog"}
               </Link>
             </div>

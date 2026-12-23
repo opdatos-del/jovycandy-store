@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { ArrowRightIcon, CloseIcon } from "@/components/icons"
+import { ArrowRightIcon, CloseIcon } from "@/components/icons-animated"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 type ContactDialogProps = {
@@ -136,7 +136,7 @@ export function ContactDialog({ dictionary }: ContactDialogProps) {
 
         {status === "success" ? (
           <div className="px-6 py-12 text-center sm:px-10">
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#00afaa]">{copy.eyebrow}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-jovy-teal-deep">{copy.eyebrow}</p>
             <h3 className="mt-3 text-2xl font-semibold text-stone-900">{dictionary.contact.success.title}</h3>
             <p className="mx-auto mt-3 max-w-lg text-stone-600">{copy.successDetail}</p>
             <button type="button" onClick={() => setOpen(false)} className="mt-8 rounded-full bg-[#0d3b6e] px-7 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-white">

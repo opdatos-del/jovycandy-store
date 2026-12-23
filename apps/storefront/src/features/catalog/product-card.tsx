@@ -1,12 +1,28 @@
-import Link from "next/link"
+"use client"
 
+import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
+
+import { ArrowRightIcon, CartIcon, CheckIcon } from "@/components/icons-animated"
+import { NewSticker } from "@/components/new-sticker"
+import { StarRating } from "@/components/star-rating"
+import { useCommerce } from "@/features/commerce/cart-provider"
+import { useToast } from "@/features/commerce/toast-provider"
 import { resolveCardVisual } from "@/lib/commerce/card-visual"
 import { formatMoney } from "@/lib/commerce/format"
+import { formatRatingAverage } from "@/lib/commerce/product-rating"
 import {
   getProductPresentations,
   lowestVariantPrice,
   summarizePresentations,
 } from "@/lib/commerce/product-presentations"
+import {
+  canPurchaseVariant,
+  isVariantAvailable,
+} from "@/lib/commerce/purchase-availability"
+import { visibleVariantTitle } from "@/lib/commerce/variant-label"
+import { sortByWeight } from "@/lib/commerce/weight"
+import type { ProductRatingPublicSummary } from "@/lib/medusa/product-rating-types"
 import type { CommerceProduct } from "@/lib/medusa/store"
 import type { CmsProduct } from "@/lib/cms/client"
 import { responsiveSrcSet } from "@/lib/images"
@@ -17,6 +33,7 @@ import { ProductCardVisual } from "./product-card-visual"
 export type ViewableProduct = CmsProduct & { handle: string }
 export type CatalogProduct = ViewableProduct & {
   commerce: CommerceProduct | null
+  rating?: ProductRatingPublicSummary | null
 }
 
 export function CatalogCard({
@@ -32,6 +49,8 @@ export function CatalogCard({
   fallbackFamily?: string | null
   priority?: boolean
 }) {
+  const { addItem } = useCommerce()
+  const { notify } = useToast()
   const endpoint = `/${locale}/productos/${product.handle}`
   const image =
     product.commerce?.thumbnail &&
@@ -49,13 +68,82 @@ export function CatalogCard({
   const size = summarizePresentations(product.commerce, product.gramaje)
   const price = lowestVariantPrice(product.commerce)
 
+  const catalogOnly = product.commercialMode !== "SELLABLE"
+  const variants = sortByWeight(product.commerce?.variants ?? [])
+  const quickVariant =
+    variants.find((item) => isVariantAvailable(item)) ?? variants[0]
+  const canQuickAdd = Boolean(
+    quickVariant && canPurchaseVariant(product.commerce, quickVariant, catalogOnly),
+  )
+
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(false)
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(
+    () => () => {
+      if (addedTimer.current) clearTimeout(addedTimer.current)
+    },
+    [],
+  )
+
+  const handleQuickAdd = async () => {
+    if (!quickVariant || !canQuickAdd || adding) return
+    setAdding(true)
+    try {
+      await addItem(quickVariant.id, 1, {
+        productTitle: product.title,
+        variantTitle: visibleVariantTitle(quickVariant.title),
+        thumbnail: product.commerce?.thumbnail ?? null,
+        unitPrice: quickVariant.price ?? 0,
+        productHandle: product.commerce?.handle ?? product.handle,
+        productId: product.commerce?.id ?? null,
+      })
+      notify({
+        title: dictionary.commerce.addedToCart,
+        description: product.title,
+      })
+      setAdded(true)
+      if (addedTimer.current) clearTimeout(addedTimer.current)
+      addedTimer.current = setTimeout(() => setAdded(false), 1400)
+    } catch (reason) {
+      notify({
+        title: dictionary.commerce.cartError,
+        description:
+          reason instanceof Error ? reason.message : dictionary.commerce.cartErrorLead,
+        tone: "error",
+      })
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  const quickAddLabel = added
+    ? dictionary.catalog.quickAddedLabel.replace("{{title}}", product.title)
+    : dictionary.catalog.quickAddLabel.replace("{{title}}", product.title)
+  const rating = product.rating && product.rating.count > 0 ? product.rating : null
+  const ratingAverage = rating ? formatRatingAverage(rating.average) : ""
+  const ratingLabel = rating
+    ? rating.count === 1
+      ? dictionary.catalog.ratingSummaryAriaOne.replace("{{average}}", ratingAverage)
+      : dictionary.catalog.ratingSummaryAria
+          .replace("{{average}}", ratingAverage)
+          .replace("{{count}}", String(rating.count))
+    : ""
+
   return (
-    <article className="catalog-card" data-card-visual={visual.mode}>
+    <article
+      className={`catalog-card${canQuickAdd ? " catalog-card--addable" : ""}`}
+      data-card-visual={visual.mode}
+    >
       <Link className="catalog-card__link" href={endpoint}>
         <span className="catalog-card__image">
           <span className="catalog-badges" role="group" aria-label={dictionary.catalog.productBadges}>
             {product.isNew ? (
-              <span className="catalog-badge catalog-badge--new">{dictionary.catalog.newBadge}</span>
+              <NewSticker
+                label={dictionary.catalog.newBadge}
+                className="catalog-badge catalog-badge--new"
+              />
             ) : null}
             {product.commercialMode === "CATALOG_ONLY" ? (
               <span className="catalog-badge catalog-badge--catalog">{dictionary.catalog.modeCatalogOnly}</span>
@@ -73,45 +161,82 @@ export function CatalogCard({
         <div className="catalog-card__body">
           <p className="catalog-card__family">{product.family?.name ?? fallbackFamily ?? ""}</p>
           <h2 className="catalog-card__title">{product.title}</h2>
-          {size ? <span className="catalog-card__size">{size}</span> : null}
-          {presentations.length > 1 ? (
-            <span className="catalog-card__presentations">
-              {dictionary.catalog.presentationCount.replace(
-                "{{count}}",
-                String(presentations.length),
-              )}
+          {rating ? (
+            <span className="catalog-card__rating">
+              <StarRating average={rating.average} label={ratingLabel} size="sm" />
+              <span className="catalog-card__rating-value" aria-hidden="true">
+                {ratingAverage} ({rating.count})
+              </span>
             </span>
           ) : null}
-          {price ? (
-            <span className={`catalog-card__price${price.onSale ? " is-sale" : ""}`}>
-              {price.onSale && price.originalAmount !== null ? (
-                <s className="catalog-card__price-original">
-                  {formatMoney(price.originalAmount, price.currencyCode, locale)}
-                </s>
+          {size || presentations.length > 1 ? (
+            <p className="catalog-card__note">
+              {size ? <span>{size}</span> : null}
+              {size && presentations.length > 1 ? <span aria-hidden="true"> · </span> : null}
+              {presentations.length > 1 ? (
+                <span>
+                  {dictionary.catalog.presentationCount.replace(
+                    "{{count}}",
+                    String(presentations.length),
+                  )}
+                </span>
               ) : null}
-              <span>
-                {price.count > 1 ? `${dictionary.catalog.fromPrice} ` : ""}
-                {formatMoney(price.amount, price.currencyCode, locale)}
+            </p>
+          ) : null}
+          <div className="catalog-card__price-row">
+            {price ? (
+              <span className={`catalog-card__price${price.onSale ? " is-sale" : ""}`}>
+                {price.onSale && price.originalAmount !== null ? (
+                  <s className="catalog-card__price-original">
+                    {formatMoney(price.originalAmount, price.currencyCode, locale)}
+                  </s>
+                ) : null}
+                <span>
+                  {price.count > 1 ? `${dictionary.catalog.fromPrice} ` : ""}
+                  {formatMoney(price.amount, price.currencyCode, locale)}
+                </span>
+                {price.onSale ? (
+                  <span className="catalog-card__sale">{dictionary.catalog.onSale}</span>
+                ) : null}
               </span>
-              {price.onSale ? (
-                <span className="catalog-card__sale">{dictionary.catalog.onSale}</span>
-              ) : null}
+            ) : (
+              <span className="catalog-card__price catalog-card__price--unavailable">
+                {dictionary.commerce.priceUnavailable}
+              </span>
+            )}
+          </div>
+          {product.certifications.length ? (
+            <span className="catalog-card__meta">
+              {product.certifications.map((certification) => (
+                <span key={certification}>{certification}</span>
+              ))}
             </span>
-          ) : (
-            <span className="catalog-card__price catalog-card__price--unavailable">
-              {dictionary.commerce.priceUnavailable}
+          ) : null}
+          {!canQuickAdd ? (
+            <span className="catalog-card__action" aria-hidden="true">
+              <ArrowRightIcon />
             </span>
-          )}
-          <span className="catalog-card__meta">
-            {product.certifications.map((certification) => (
-              <span key={certification}>{certification}</span>
-            ))}
-          </span>
-          <span className="catalog-card__action" aria-hidden="true">
-            {dictionary.catalog.viewProduct}
-          </span>
+          ) : null}
         </div>
       </Link>
+      {canQuickAdd ? (
+        <button
+          type="button"
+          onClick={() => void handleQuickAdd()}
+          disabled={adding}
+          aria-busy={adding}
+          aria-label={quickAddLabel}
+          title={quickAddLabel}
+          className={`catalog-card__add${added ? " is-added" : ""}`}
+        >
+          {added ? (
+            <CheckIcon className="catalog-card__add-icon catalog-card__add-icon--check" />
+          ) : (
+            <CartIcon className="catalog-card__add-icon catalog-card__add-icon--cart" />
+          )}
+          <span className="catalog-card__add-label">{dictionary.catalog.addToCart}</span>
+        </button>
+      ) : null}
     </article>
   )
 }

@@ -1,8 +1,9 @@
 "use client"
 
+import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 
-import { CloseIcon } from "@/components/icons"
+import { CloseIcon } from "@/components/icons-animated"
 import type { CmsBanner } from "@/lib/cms/client"
 import type { Dictionary } from "@/lib/i18n"
 
@@ -59,11 +60,13 @@ function canAutoOpen(frequency: CmsBanner["frequency"]) {
 }
 
 export function UpcomingEventsDialog({ banners, dictionary }: UpcomingEventsDialogProps) {
+  const pathname = usePathname()
   const dialogRef = useRef<HTMLDialogElement | null>(null)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [imageRatio, setImageRatio] = useState<number | null>(null)
+  const [imageLoaded, setImageLoaded] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
   const dragStartX = useRef<number | null>(null)
@@ -106,11 +109,14 @@ export function UpcomingEventsDialog({ banners, dictionary }: UpcomingEventsDial
     image.onload = () => {
       if (image.naturalWidth > 0 && image.naturalHeight > 0) {
         setImageRatio(image.naturalWidth / image.naturalHeight)
+        setImageLoaded(true)
       }
     }
+    image.onerror = () => setImageLoaded(false)
     image.src = first.image
     return () => {
       image.onload = null
+      image.onerror = null
     }
   }, [slides])
 
@@ -121,13 +127,14 @@ export function UpcomingEventsDialog({ banners, dictionary }: UpcomingEventsDial
   }, [openDialog])
 
   useEffect(() => {
+    const isHome = /^\/(es|en)\/?$/.test(pathname)
     const primary = banners.find((banner) => banner.autoOpen && banner.image)
-    if (!primary) return
+    if (!isHome || !primary || !imageLoaded) return
     const timer = window.setTimeout(() => {
       if (canAutoOpen(primary.frequency)) openDialog()
     }, AUTO_OPEN_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [banners, openDialog])
+  }, [banners, openDialog, pathname, imageLoaded])
 
   useEffect(() => {
     const dialog = dialogRef.current

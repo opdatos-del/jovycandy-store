@@ -1,62 +1,500 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
+import { ListIcon } from "@/components/icons"
+import {
+  BookmarkIcon,
+  CheckIcon,
+  CloseIcon,
+  HeartIcon,
+  PlusIcon,
+} from "@/components/icons-animated"
+import { buttonClass, cx } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerList } from "@/lib/medusa/customer"
 
 import { jsonRequest } from "./account-request"
+import { useToast } from "./toast-provider"
 
+type ListsSummary = { lists: CustomerList[] }
+
+async function requestLists(signal?: AbortSignal): Promise<"guest" | CustomerList[]> {
+  const response = await fetch("/api/account/lists?summary=1", { cache: "no-store", signal })
+  if (response.status === 401) return "guest"
+  if (!response.ok) throw new Error("request-failed")
+  const payload = (await response.json()) as ListsSummary
+  return payload.lists ?? []
+}
+
+/**
+ * Acciones de guardado del producto: favorito con un clic y selector de listas
+ * desplegable con creación en línea. El estado del corazón se consulta en modo
+ * resumen (sin precios ni disponibilidad) para no cargar el catálogo completo.
+ */
 export function SaveToList({ locale, variantId }: { locale: Locale; variantId: string }) {
-  const [lists, setLists] = useState<CustomerList[]>()
-  const [guest, setGuest] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState("")
   const spanish = locale === "es"
+  const { notify } = useToast()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const createToggleRef = useRef<HTMLButtonElement>(null)
+  const restoreCreateFocus = useRef(false)
+  const rawId = useId()
+  const panelId = `save-to-list-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`
 
-  return <details onToggle={(event) => {
-    if (!event.currentTarget.open || lists || busy) return
+  const [lists, setLists] = useState<CustomerList[] | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [guest, setGuest] = useState(false)
+  const [loadError, setLoadError] = useState("")
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [pendingKey, setPendingKey] = useState<string | null>(null)
+  const [status, setStatus] = useState("")
+  const [actionError, setActionError] = useState("")
+  const [showCreate, setShowCreate] = useState(false)
+  const [newListName, setNewListName] = useState("")
+  const [createError, setCreateError] = useState("")
+
+  async function retryLoad() {
+    setLoading(true)
+    setLoadError("")
+    try {
+      const result = await requestLists()
+      if (result === "guest") {
+        setGuest(true)
+        setLists(null)
+        return
+      }
+      setGuest(false)
+      setLists(result)
+      setLoadError("")
+    } catch (reason) {
+      if (reason instanceof Error && reason.name === "AbortError") return
+      setLoadError(spanish ? "No se pudieron cargar tus listas." : "We couldn't load your lists.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void requestLists(controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return
+        if (result === "guest") {
+          setGuest(true)
+          setLists(null)
+          return
+        }
+        setGuest(false)
+        setLists(result)
+        setLoadError("")
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return
+        if (reason instanceof Error && reason.name === "AbortError") return
+        setLoadError(spanish ? "No se pudieron cargar tus listas." : "We couldn't load your lists.")
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [spanish, variantId])
+
+  useEffect(() => {
+    if (!showCreate && restoreCreateFocus.current) {
+      restoreCreateFocus.current = false
+      createToggleRef.current?.focus()
+    }
+  }, [showCreate])
+
+  useEffect(() => {
+    if (!panelOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPanelOpen(false)
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setPanelOpen(false)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener("pointerdown", onPointerDown)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("pointerdown", onPointerDown)
+    }
+  }, [panelOpen])
+
+  async function refreshLists() {
+    const result = await requestLists()
+    if (result === "guest") {
+      setGuest(true)
+      setLists(null)
+      return
+    }
     setGuest(false)
-    setBusy(true)
-    setMessage("")
-    void fetch("/api/account/lists", { cache: "no-store" }).then(async (response) => {
-      if (response.status === 401) return setGuest(true)
-      if (!response.ok) throw new Error()
-      setLists((await response.json()).lists)
-    }).catch(() => setMessage(spanish ? "No se pudieron cargar tus listas." : "We couldn't load your lists."))
-      .finally(() => setBusy(false))
-  }}>
-    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-jovy-ink underline underline-offset-4">
-      {spanish ? "Guardar en una lista" : "Save to a list"}
-    </summary>
-    {guest ? <Link href={`/${locale}/cuenta`} className="text-sm text-jovy-ink underline underline-offset-4">
-      {spanish ? "Inicia sesión para guardar esta presentación" : "Sign in to save this variant"}
-    </Link> : null}
-    {lists ? <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-      event.preventDefault()
-      if (busy) return
-      setBusy(true)
-      setMessage("")
-      const listId = new FormData(event.currentTarget).get("list")
-      void jsonRequest("/api/account/lists", {
-        method: "POST", body: JSON.stringify({ action: "add", list_id: listId, variant_id: variantId }),
-      }).then(() => setMessage(spanish ? "Presentación guardada." : "Variant saved."))
-        .catch(() => setMessage(spanish ? "No se pudo guardar la presentación." : "We couldn't save this variant."))
-        .finally(() => setBusy(false))
-    }}>
-      <label className="grid gap-1 text-sm font-semibold text-jovy-ink">{spanish ? "Lista" : "List"}
-        <select name="list" className="min-h-11 max-w-52 rounded-xl border border-jovy-ink-line bg-white px-2 text-base">
-          {lists.map((list) => <option key={list.id} value={list.id}>{list.name ?? (spanish ? "Mis favoritos" : "My favorites")}</option>)}
-        </select>
-      </label>
-      <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-jovy-ink px-4 text-sm font-semibold text-white disabled:opacity-50">
-        {spanish ? "Guardar" : "Save"}
-      </button>
-      <Link href={`/${locale}/cuenta/listas`} className="min-h-11 py-3 text-sm font-medium text-jovy-ink underline underline-offset-4">
-        {spanish ? "Ver mis listas" : "View my lists"}
-      </Link>
-    </form> : null}
-    <p role="status" className="text-sm text-jovy-ink-soft">{busy ? (spanish ? "Cargando…" : "Loading…") : message}</p>
-  </details>
+    setLists(result)
+    setLoadError("")
+  }
+
+  function postList(body: Record<string, string>) {
+    return jsonRequest<{ id: string }>("/api/account/lists", { method: "POST", body: JSON.stringify(body) })
+  }
+
+  const favorites = lists?.find((list) => list.id === "favorites") ?? null
+  const favoriteItem = favorites?.items.find((item) => item.variant?.id === variantId) ?? null
+  const inFavorites = Boolean(favoriteItem)
+  const customLists = lists?.filter((list) => list.id !== "favorites") ?? []
+  const savedToCustomList = customLists.some((list) =>
+    list.items.some((item) => item.variant?.id === variantId),
+  )
+  const favoriteLabel = inFavorites
+    ? (spanish ? "Quitar de favoritos" : "Remove from favorites")
+    : (spanish ? "Guardar en favoritos" : "Save to favorites")
+  const listLabel = spanish ? "Guardar en lista" : "Save to list"
+
+  function itemInList(list: CustomerList) {
+    return list.items.find((item) => item.variant?.id === variantId) ?? null
+  }
+
+  function togglePanel() {
+    const next = !panelOpen
+    setPanelOpen(next)
+    if (next) {
+      setActionError("")
+      if (!lists && !guest && !loading && loadError) retryLoad()
+    }
+  }
+
+  async function toggleFavorite() {
+    if (pendingKey) return
+    if (guest) {
+      setPanelOpen(true)
+      return
+    }
+    if (!lists) {
+      setPanelOpen(true)
+      if (loadError) retryLoad()
+      return
+    }
+    setPendingKey("favorite")
+    setActionError("")
+    setStatus("")
+    try {
+      if (favoriteItem) {
+        await postList({ action: "remove", list_id: "favorites", item_id: favoriteItem.id })
+        await refreshLists()
+        const message = spanish ? "Quitado de favoritos." : "Removed from favorites."
+        setStatus(message)
+        notify({ title: message, tone: "info" })
+      } else {
+        await postList({ action: "add", list_id: "favorites", variant_id: variantId })
+        await refreshLists()
+        const message = spanish ? "Guardado en favoritos." : "Saved to favorites."
+        setStatus(message)
+        notify({
+          title: message,
+          description: spanish ? "Puedes verlo en Mis favoritos." : "You can find it in My favorites.",
+        })
+      }
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : (spanish ? "No se pudo actualizar favoritos." : "Favorites could not be updated.")
+      setActionError(message)
+      notify({ title: message, tone: "error" })
+    } finally {
+      setPendingKey(null)
+    }
+  }
+
+  async function toggleList(list: CustomerList) {
+    if (pendingKey || guest || !lists) return
+    const existing = itemInList(list)
+    const listName = list.name ?? (spanish ? "Mis favoritos" : "My favorites")
+    setPendingKey(`list:${list.id}`)
+    setActionError("")
+    setStatus("")
+    try {
+      if (existing) {
+        await postList({ action: "remove", list_id: list.id, item_id: existing.id })
+      } else {
+        await postList({ action: "add", list_id: list.id, variant_id: variantId })
+      }
+      await refreshLists()
+      setStatus(existing
+        ? (spanish ? `Quitado de «${listName}».` : `Removed from “${listName}”.`)
+        : (spanish ? `Guardado en «${listName}».` : `Saved to “${listName}”.`))
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : (spanish ? "No se pudo actualizar la lista." : "The list could not be updated."))
+    } finally {
+      setPendingKey(null)
+    }
+  }
+
+  async function createList(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pendingKey) return
+    const trimmed = newListName.trim()
+    if (!trimmed) {
+      setCreateError(spanish ? "Escribe un nombre para la lista." : "Enter a name for the list.")
+      return
+    }
+    setPendingKey("create")
+    setActionError("")
+    setCreateError("")
+    setStatus("")
+    let createdId: string | null = null
+    try {
+      const created = await postList({ action: "create", name: trimmed })
+      createdId = created.id
+      await postList({ action: "add", list_id: created.id, variant_id: variantId })
+      await refreshLists()
+      setNewListName("")
+      restoreCreateFocus.current = true
+      setShowCreate(false)
+      const message = spanish ? `Guardado en «${trimmed}».` : `Saved to “${trimmed}”.`
+      setStatus(message)
+      notify({
+        title: spanish ? "Lista creada" : "List created",
+        description: message,
+      })
+    } catch (reason) {
+      if (createdId) await refreshLists().catch(() => undefined)
+      setCreateError(reason instanceof Error ? reason.message : (spanish ? "No se pudo crear la lista." : "The list could not be created."))
+    } finally {
+      setPendingKey(null)
+    }
+  }
+
+  function renderListRow(list: CustomerList) {
+    const existing = itemInList(list)
+    const listName = list.name ?? (spanish ? "Mis favoritos" : "My favorites")
+    const isFavorites = list.id === "favorites"
+    const rowPending = pendingKey === `list:${list.id}`
+    const count = list.items.length
+    return (
+      <li key={list.id}>
+        <button
+          type="button"
+          aria-pressed={Boolean(existing)}
+          disabled={Boolean(pendingKey)}
+          onClick={() => void toggleList(list)}
+          className={cx(
+            "flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70",
+            existing
+              ? "border-jovy-teal/50 bg-jovy-teal-soft/70"
+              : "border-jovy-ink-line bg-white hover:bg-jovy-cream",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cx(
+              "grid h-8 w-8 shrink-0 place-items-center rounded-full",
+              isFavorites ? "bg-jovy-danger-soft text-jovy-berry" : existing ? "bg-jovy-teal text-white" : "bg-jovy-cream text-jovy-ink",
+            )}
+          >
+            {rowPending ? (
+              <span className="jovy-spinner h-4 w-4" />
+            ) : existing ? (
+              <CheckIcon className="h-4 w-4" />
+            ) : isFavorites ? (
+              <HeartIcon className="h-4 w-4" />
+            ) : (
+              <ListIcon className="h-4 w-4" />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-jovy-ink">{listName}</span>
+            <span className="block text-xs text-jovy-ink-soft">
+              {count} {count === 1 ? (spanish ? "producto" : "product") : (spanish ? "productos" : "products")}
+            </span>
+          </span>
+          <span aria-hidden="true" className={cx("shrink-0 text-xs font-semibold", existing ? "text-jovy-teal-deep" : "text-jovy-ink-soft")}>
+            {existing ? (spanish ? "Guardado" : "Saved") : (spanish ? "Agregar" : "Add")}
+          </span>
+        </button>
+      </li>
+    )
+  }
+
+  return (
+    <div ref={rootRef} className="product-save">
+      <div
+        className="product-save__actions"
+        role="group"
+        aria-label={spanish ? "Guardar producto" : "Save product"}
+      >
+        <button
+          type="button"
+          aria-pressed={inFavorites}
+          aria-busy={pendingKey === "favorite"}
+          aria-label={favoriteLabel}
+          title={favoriteLabel}
+          onClick={() => void toggleFavorite()}
+          disabled={pendingKey === "favorite"}
+          className="product-save__icon-button"
+        >
+          {pendingKey === "favorite" ? (
+            <span className="jovy-spinner" aria-hidden="true" />
+          ) : (
+            <HeartIcon
+              className={cx("product-save__icon", inFavorites && "jovy-pop")}
+              filled={inFavorites}
+            />
+          )}
+        </button>
+
+        <button
+          type="button"
+          aria-expanded={panelOpen}
+          aria-controls={panelOpen ? panelId : undefined}
+          aria-label={listLabel}
+          title={listLabel}
+          onClick={togglePanel}
+          className={cx(
+            "product-save__icon-button",
+            savedToCustomList && "is-saved",
+          )}
+        >
+          <BookmarkIcon className="product-save__icon" filled={savedToCustomList} />
+        </button>
+      </div>
+
+      {panelOpen ? (
+        <div
+          id={panelId}
+          className="product-save__panel jovy-animate-in rounded-jovy border border-jovy-ink-line bg-white p-4 shadow-jovy-float"
+        >
+          {guest ? (
+            <div className="grid gap-3">
+              <p className="text-sm font-semibold text-jovy-ink">
+                {spanish ? "Guarda tus antojos favoritos" : "Save your favorite treats"}
+              </p>
+              <p className="text-sm leading-6 text-jovy-ink-soft">
+                {spanish
+                  ? "Inicia sesión para guardar esta presentación en favoritos o en tus listas privadas."
+                  : "Sign in to save this variant to favorites or your private lists."}
+              </p>
+              <Link href={`/${locale}/cuenta`} className={`${buttonClass("primary", "sm")} min-h-11 justify-self-start`}>
+                {spanish ? "Inicia sesión" : "Sign in"}
+              </Link>
+            </div>
+          ) : loading && !lists ? (
+            <div role="status" className="flex items-center gap-2 py-1 text-sm text-jovy-ink-soft">
+              <span className="jovy-spinner" aria-hidden="true" />
+              {spanish ? "Cargando tus listas…" : "Loading your lists…"}
+            </div>
+          ) : loadError && !lists ? (
+            <div className="grid gap-3">
+              <p role="alert" className="text-sm font-medium text-jovy-danger">{loadError}</p>
+              <button type="button" onClick={retryLoad} className={`${buttonClass("secondary", "sm")} min-h-11 justify-self-start`}>
+                {spanish ? "Reintentar" : "Try again"}
+              </button>
+            </div>
+          ) : lists ? (
+            <div className="grid gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-jovy-ink-soft">
+                  {spanish ? "Tus listas" : "Your lists"}
+                </p>
+                <button
+                  type="button"
+                  aria-label={spanish ? "Cerrar selector de listas" : "Close list picker"}
+                  onClick={() => setPanelOpen(false)}
+                  className="grid h-9 w-9 place-items-center rounded-full text-jovy-ink-soft transition-colors hover:bg-jovy-cream hover:text-jovy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+
+              <ul className="grid gap-1.5">
+                {favorites ? renderListRow(favorites) : null}
+                {customLists.map(renderListRow)}
+              </ul>
+              {!customLists.length ? (
+                <p className="text-xs leading-5 text-jovy-ink-soft">
+                  {spanish
+                    ? "Aún no tienes listas propias. Crea una para separar antojos por ocasión."
+                    : "You don't have custom lists yet. Create one to organize treats by occasion."}
+                </p>
+              ) : null}
+
+              {showCreate ? (
+                <form onSubmit={createList} noValidate className="grid gap-2 rounded-xl border border-jovy-ink-line bg-jovy-sand p-3">
+                  <label htmlFor={`${panelId}-new`} className="text-xs font-semibold text-jovy-ink">
+                    {spanish ? "Nombre de la nueva lista" : "New list name"}
+                  </label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      id={`${panelId}-new`}
+                      name="new-list"
+                      value={newListName}
+                      required
+                      maxLength={80}
+                      autoFocus
+                      autoComplete="off"
+                      placeholder={spanish ? "Cumpleaños, oficina, regalos…" : "Birthday, office, gifts…"}
+                      aria-invalid={createError ? true : undefined}
+                      aria-describedby={createError ? `${panelId}-new-error` : undefined}
+                      onChange={(event) => { setNewListName(event.target.value); if (createError) setCreateError("") }}
+                      className={cx(
+                        "min-h-11 min-w-0 flex-1 rounded-xl border bg-white px-3 text-base text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-jovy-teal-deep focus:ring-2 focus:ring-jovy-teal-deep/25",
+                        createError ? "border-jovy-danger" : "border-jovy-ink-line",
+                      )}
+                    />
+                    <button
+                      type="submit"
+                      disabled={pendingKey === "create"}
+                      className={`${buttonClass("primary", "sm")} min-h-11`}
+                    >
+                      {pendingKey === "create"
+                        ? (spanish ? "Creando…" : "Creating…")
+                        : (spanish ? "Crear y guardar" : "Create and save")}
+                    </button>
+                  </div>
+                  {createError ? (
+                    <p id={`${panelId}-new-error`} role="alert" className="text-xs font-medium text-jovy-danger">
+                      {createError}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { restoreCreateFocus.current = true; setShowCreate(false); setCreateError(""); setNewListName("") }}
+                      disabled={pendingKey === "create"}
+                      className="min-h-10 text-xs font-semibold text-jovy-ink-soft underline underline-offset-4 disabled:opacity-50"
+                    >
+                      {spanish ? "Cancelar" : "Cancel"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button
+                  ref={createToggleRef}
+                  type="button"
+                  onClick={() => { setShowCreate(true); setCreateError("") }}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-dashed border-jovy-ink-line px-4 text-sm font-semibold text-jovy-ink transition-colors hover:border-jovy-teal hover:bg-jovy-teal-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                >
+                  <PlusIcon className="h-4 w-4" />
+                  {spanish ? "Crear nueva lista" : "Create new list"}
+                </button>
+              )}
+
+              {actionError ? <p role="alert" className="text-sm font-medium text-jovy-danger">{actionError}</p> : null}
+              {status ? <p role="status" className="text-sm font-medium text-jovy-teal-deep">{status}</p> : null}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-jovy-ink-line pt-3">
+                <Link
+                  href={`/${locale}/cuenta/listas`}
+                  className="inline-flex min-h-10 items-center text-sm font-semibold text-jovy-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                >
+                  {spanish ? "Ver mis listas" : "View my lists"}
+                </Link>
+                <span className="text-xs text-jovy-ink-soft">
+                  {spanish ? "Solo tú puedes ver tus listas." : "Only you can see your lists."}
+                </span>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
 }

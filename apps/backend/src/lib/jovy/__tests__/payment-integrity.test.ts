@@ -3,12 +3,14 @@ import { assertCartPaymentIntegrity } from "../payment-integrity"
 const previousEnvironment = {
   JOVY_DEMO_MODE: process.env.JOVY_DEMO_MODE,
   DEPLOYMENT_ENV: process.env.DEPLOYMENT_ENV,
+  JOVY_STRIPE_SANDBOX_ENABLED: process.env.JOVY_STRIPE_SANDBOX_ENABLED,
   JOVY_MANUAL_CHECKOUT_FOR_E2E: process.env.JOVY_MANUAL_CHECKOUT_FOR_E2E,
 }
 
 beforeAll(() => {
   process.env.JOVY_DEMO_MODE = "true"
   process.env.DEPLOYMENT_ENV = "development"
+  process.env.JOVY_STRIPE_SANDBOX_ENABLED = "false"
   process.env.JOVY_MANUAL_CHECKOUT_FOR_E2E = "true"
 })
 
@@ -82,7 +84,10 @@ describe("integridad de pago al completar carrito", () => {
   })
 
   it("valida el PaymentIntent de Stripe en modo test y monto exacto", () => {
-    const stripeCart = {
+    const previousStripeSandbox = process.env.JOVY_STRIPE_SANDBOX_ENABLED
+    process.env.JOVY_STRIPE_SANDBOX_ENABLED = "true"
+    try {
+      const stripeCart = {
       ...manualCart,
       payment_collection: {
         ...manualCart.payment_collection,
@@ -99,23 +104,26 @@ describe("integridad de pago al completar carrito", () => {
         }],
       },
     }
-    expect(() => assertCartPaymentIntegrity(stripeCart)).not.toThrow()
+      expect(() => assertCartPaymentIntegrity(stripeCart)).not.toThrow()
 
-    for (const data of [
-      { amount: 10_000, currency: "mxn", livemode: true },
-      { amount: 9_999, currency: "mxn", livemode: false },
-      { amount: 10_000, currency: "usd", livemode: false },
-    ]) {
-      expect(() => assertCartPaymentIntegrity({
-        ...stripeCart,
-        payment_collection: {
-          ...stripeCart.payment_collection,
-          payment_sessions: [{
-            ...stripeCart.payment_collection.payment_sessions[0],
-            data,
-          }],
-        },
-      })).toThrow("Stripe")
+      for (const data of [
+        { amount: 10_000, currency: "mxn", livemode: true },
+        { amount: 9_999, currency: "mxn", livemode: false },
+        { amount: 10_000, currency: "usd", livemode: false },
+      ]) {
+        expect(() => assertCartPaymentIntegrity({
+          ...stripeCart,
+          payment_collection: {
+            ...stripeCart.payment_collection,
+            payment_sessions: [{
+              ...stripeCart.payment_collection.payment_sessions[0],
+              data,
+            }],
+          },
+        })).toThrow("Stripe")
+      }
+    } finally {
+      process.env.JOVY_STRIPE_SANDBOX_ENABLED = previousStripeSandbox
     }
   })
 

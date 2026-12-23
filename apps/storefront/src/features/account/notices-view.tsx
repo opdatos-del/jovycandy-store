@@ -3,25 +3,31 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
-import { Button, Card, EmptyState, LoadingBlock, SectionTitle, StatusBadge } from "@/components/ui/primitives"
+import { BellIcon, PackageIcon } from "@/components/icons-animated"
+import { Alert, Button, Card, EmptyState, LoadingBlock, StatusBadge, ToggleSwitch } from "@/components/ui/primitives"
 import { orderDate } from "@/lib/commerce/order-status"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerNotice, RestockSubscription } from "@/lib/medusa/customer"
 
 import { jsonRequest } from "@/features/commerce/account-request"
+import { useToast } from "@/features/commerce/toast-provider"
 
 import { useAccount } from "./account-context"
+import { AccountSectionHeading } from "./account-visuals"
 
 type Feed = { notices: CustomerNotice[]; marketingEmail: boolean }
 
 export function AccountNoticesView({ locale }: { locale: Locale }) {
   const spanish = locale === "es"
   const { customer } = useAccount()
+  const { notify } = useToast()
   const [feed, setFeed] = useState<Feed | null>(null)
   const [filter, setFilter] = useState<"all" | "unread">("all")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [restock, setRestock] = useState<RestockSubscription[]>([])
+  const [marketingDraft, setMarketingDraft] = useState<boolean | null>(null)
+  const [marketingNotice, setMarketingNotice] = useState("")
 
   useEffect(() => {
     const controller = new AbortController()
@@ -79,14 +85,21 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
     }
   }
 
-  async function saveMarketing(enabled: boolean) {
+  async function saveMarketing() {
+    if (!feed || busy) return
+    const enabled = marketingDraft ?? feed.marketingEmail
     setBusy(true)
+    setError("")
+    setMarketingNotice("")
     try {
       const result = await jsonRequest<{ marketingEmail: boolean }>("/api/account/notices", {
         method: "POST",
         body: JSON.stringify({ action: "set_marketing_email", enabled }),
       })
       setFeed((current) => current ? { ...current, marketingEmail: result.marketingEmail } : current)
+      setMarketingDraft(null)
+      setMarketingNotice(spanish ? "Preferencia guardada." : "Preference saved.")
+      notify({ title: spanish ? "Preferencias guardadas" : "Preferences saved" })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : (spanish ? "No se pudo guardar la preferencia." : "The preference could not be saved."))
     } finally {
@@ -95,6 +108,8 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
   }
 
   const unread = feed?.notices.filter((notice) => !notice.read_at).length ?? 0
+  const marketingValue = marketingDraft ?? feed?.marketingEmail ?? false
+  const marketingDirty = Boolean(feed && marketingDraft !== null && marketingDraft !== feed.marketingEmail)
   const visible = feed?.notices.filter((notice) => filter === "all" || !notice.read_at) ?? []
 
   return (
@@ -113,7 +128,7 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
         ) : null}
       </div>
 
-      {error ? <p role="alert" className="rounded-xl border border-jovy-danger/30 bg-jovy-danger-soft px-4 py-3 text-sm text-jovy-danger">{error}</p> : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
       {!feed && !error ? <LoadingBlock label={spanish ? "Cargando avisos…" : "Loading notices…"} /> : null}
 
       {feed ? (
@@ -129,6 +144,7 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
 
           {!visible.length ? (
             <EmptyState
+              icon={<BellIcon className="h-6 w-6" />}
               title={filter === "unread"
                 ? (spanish ? "No tienes avisos sin leer" : "No unread notices")
                 : (spanish ? "Todavía no hay avisos" : "No notices yet")}
@@ -143,7 +159,7 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
                 const placed = notice.kind === "order_placed"
                 return (
                   <li key={notice.id}>
-                    <Card className={`p-4 ${notice.read_at ? "bg-white" : "border-jovy-teal/40 bg-jovy-teal-soft/30"}`}>
+                    <Card className={`p-4 ${notice.read_at ? "" : "jovy-card--highlight"}`}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex items-start gap-3">
                           <span aria-hidden="true" className={`mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full ${restock ? "bg-jovy-teal-soft text-jovy-teal-deep" : placed ? "bg-jovy-teal-soft text-jovy-teal-deep" : "bg-jovy-danger-soft text-jovy-danger"}`}>
@@ -196,7 +212,10 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
           )}
 
           <Card>
-            <SectionTitle>{spanish ? "Avisos de reposición" : "Restock alerts"}</SectionTitle>
+            <AccountSectionHeading
+              icon={<PackageIcon className="h-5 w-5" />}
+              title={spanish ? "Avisos de reposición" : "Restock alerts"}
+            />
             <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
               {spanish
                 ? "Te avisamos aquí, dentro de tu cuenta, cuando una presentación agotada vuelva a estar disponible. No reservamos stock."
@@ -235,23 +254,28 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
             )}
           </Card>
 
-          <Card>
-            <SectionTitle>{spanish ? "Preferencias de comunicación" : "Communication preferences"}</SectionTitle>
-            <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
-              {spanish
+          <Card className="grid content-start gap-4">
+            <AccountSectionHeading
+              icon={<BellIcon className="h-5 w-5" />}
+              title={spanish ? "Preferencias de comunicación" : "Communication preferences"}
+              description={spanish
                 ? "Los avisos de pedidos siempre aparecen en tu cuenta. El correo promocional es opcional."
                 : "Order notices always appear in your account. Promotional email is optional."}
-            </p>
-            <label className="mt-3 flex min-h-11 items-center gap-3 text-sm text-jovy-ink">
-              <input
-                type="checkbox"
-                className="h-5 w-5 accent-jovy-teal-deep"
-                checked={feed.marketingEmail}
-                disabled={busy}
-                onChange={(event) => void saveMarketing(event.target.checked)}
-              />
-              {spanish ? "Quiero recibir promociones por correo cuando estén disponibles." : "Email me promotions when available."}
-            </label>
+            />
+            <ToggleSwitch
+              label={spanish ? "Quiero recibir promociones por correo cuando estén disponibles." : "Email me promotions when available."}
+              description={spanish ? "Podrás desactivarlo cuando quieras." : "You can turn it off anytime."}
+              checked={marketingValue}
+              disabled={busy}
+              onChange={(checked) => { setMarketingDraft(checked); setMarketingNotice("") }}
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="sm" className="min-h-11" disabled={!marketingDirty || busy} onClick={() => void saveMarketing()}>
+                {busy ? (spanish ? "Guardando…" : "Saving…") : (spanish ? "Guardar preferencia" : "Save preference")}
+              </Button>
+              {marketingNotice ? <p role="status" className="text-sm font-medium text-jovy-teal-deep">{marketingNotice}</p> : null}
+              {marketingDirty && !busy ? <p role="status" className="text-xs text-jovy-ink-soft">{spanish ? "Tienes un cambio sin guardar." : "You have an unsaved change."}</p> : null}
+            </div>
           </Card>
         </>
       ) : null}

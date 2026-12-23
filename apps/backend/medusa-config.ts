@@ -2,9 +2,12 @@ import path from 'path'
 import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 import { resolveRuntimeConfiguration } from './src/lib/jovy/runtime-configuration'
 import { assertRuntimePreflight, isBuildCommand } from './src/lib/jovy/runtime-preflight'
+import { installHttpLogRedaction } from './src/lib/jovy/log-redaction'
 import { stripeSandboxModule } from './src/lib/jovy/stripe-sandbox'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+// AUD-04: redacta query y referer sensibles antes de escribir el log HTTP.
+installHttpLogRedaction()
 
 const runtime = resolveRuntimeConfiguration()
 const stripeSandbox = stripeSandboxModule(process.env, runtime.deploymentEnvironment)
@@ -90,6 +93,9 @@ module.exports = defineConfig({
     },
     {
       resolve: "./src/modules/jovy-product-editorial",
+    },
+    {
+      resolve: "./src/modules/jovy-product-ratings",
     },
     {
       resolve: "./src/modules/jovy-authz",

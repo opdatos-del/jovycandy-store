@@ -1,0 +1,10 @@
+{
+    "mcpServers":  {
+                       "playwright":  {
+                                          "enabled":  true
+                                      },
+                       "dblocal":  {
+                                       "enabled":  false
+                                   }
+                   }
+}

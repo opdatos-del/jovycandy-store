@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 
-import { ArrowRightIcon } from "@/components/icons"
+import { ArrowRightIcon } from "@/components/icons-animated"
 import type { HomeContent } from "@/lib/cms/client"
 import type { Dictionary, Locale } from "@/lib/i18n"
 

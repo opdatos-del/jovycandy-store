@@ -119,6 +119,7 @@ services:
       PORT: "3000"
       HOSTNAME: 0.0.0.0
       SITE_URL: https://${STAGING_HOST}
+      PUBLIC_MEDUSA_URL: https://${STAGING_HOST}/api/medusa
       MEDUSA_BACKEND_URL: http://backend:9000
       MEDUSA_PUBLISHABLE_API_KEY: ${MEDUSA_PUBLISHABLE_API_KEY}
       JOVY_COMMERCE_SECRET: ${JOVY_COMMERCE_SECRET:?JOVY_COMMERCE_SECRET is required}
@@ -197,7 +198,7 @@ services:
     environment:
       <<: *backend-env
       WORKER_MODE: shared
-    command: ["sh", "-lc", "pnpm exec medusa exec ./src/scripts/seed-jovy-catalog.js && pnpm exec medusa exec ./src/scripts/seed-commerce-lab.js"]
+    command: ["sh", "-lc", "pnpm exec medusa exec ./src/scripts/seed-initial-data.js && pnpm exec medusa exec ./src/scripts/seed-jovy-catalog.js && pnpm exec medusa exec ./src/scripts/seed-commerce-lab.js"]
     depends_on:
       postgres:
         condition: service_healthy

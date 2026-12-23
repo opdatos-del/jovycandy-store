@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { ContactTrigger } from "@/components/contact-trigger"
+import { LockIcon, MessageIcon, TruckIcon } from "@/components/icons"
+import { CartIcon, PackageIcon } from "@/components/icons-animated"
 import { formatMoney } from "@/lib/commerce/format"
 import {
   canPurchaseVariant,
@@ -27,6 +29,7 @@ type ProductPurchaseProps = {
   productTitle: string
   fallbackWeight?: string | null
 }
+
 
 export function ProductPurchase({
   locale,
@@ -61,6 +64,14 @@ export function ProductPurchase({
   const quantityLimit = maxPurchasableQuantity(variant)
   const purchaseQuantity = Math.min(quantity, Math.max(1, quantityLimit))
   const canBuy = canPurchaseVariant(commerce, variant, catalogOnly)
+  const selectedWeight = weightLabel(variant?.title) ?? fallbackWeight ?? null
+
+  useEffect(() => {
+    if (!selectedWeight) return
+    window.dispatchEvent(
+      new CustomEvent("jovy:variant-weight", { detail: selectedWeight }),
+    )
+  }, [selectedWeight])
 
   useEffect(() => {
     const node = rootRef.current
@@ -122,20 +133,61 @@ export function ProductPurchase({
             ? copy.available
             : copy.itemUnavailable
 
+  const availabilityTone =
+    !variant || variant.price === null || !available
+      ? "is-unavailable"
+      : !variant.manageInventory
+        ? "is-neutral"
+        : ""
+
   return (
     <div className="product-buy" ref={rootRef}>
       {catalogOnly ? (
         <>
-          <ContactTrigger className="catalog-primary-button product-buy__primary">
+          <ContactTrigger className="catalog-primary-button product-buy__primary product-buy__primary--contact">
             {dictionary.catalog.contactToBuy}
           </ContactTrigger>
           <p className="product-buy__note">{dictionary.catalog.catalogOnlyNote}</p>
         </>
       ) : (
         <>
+          <div className="product-buy__price">
+            <div className="product-buy__price-main">
+              <small className="product-buy__label">{copy.total}</small>
+              {variant?.onSale && variant.originalPrice !== null ? (
+                <s className="product-buy__original">
+                  {formatMoney(variant.originalPrice, currency, locale)}
+                </s>
+              ) : null}
+              <span key={variant?.id} className="product-buy__amount jovy-pop">
+                {price === null
+                  ? copy.priceUnavailable
+                  : formatMoney(price, currency, locale)}
+              </span>
+              {variant?.onSale ? <span className="product-buy__sale">{copy.onSale}</span> : null}
+            </div>
+            <div className="product-buy__price-meta">
+              {price !== null ? (
+                <span className="product-buy__vat">{dictionary.catalog.vatIncluded}</span>
+              ) : null}
+              <span className={`product-buy__availability ${availabilityTone}`.trim()}>
+                {availability}
+              </span>
+              {selectedWeight || variants.length > 1 ? (
+                <span className="product-buy__meta-line">
+                  {selectedWeight ? <strong>{selectedWeight}</strong> : null}
+                  {selectedWeight && variants.length > 1 ? <span aria-hidden="true"> · </span> : null}
+                  {variants.length > 1
+                    ? dictionary.catalog.presentationCount.replace("{{count}}", String(variants.length))
+                    : null}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
           {variants.length > 1 ? (
             <fieldset className="product-variants">
-              <legend>{copy.presentation}</legend>
+              <legend>{dictionary.catalog.choosePresentation}</legend>
               <div className="product-variants__options">
                 {variants.map((item) => {
                   const selected = item.id === variant?.id
@@ -143,7 +195,7 @@ export function ProductPurchase({
                   return (
                     <label
                       key={item.id}
-                      className={`${selected ? "is-selected" : ""}${itemAvailable ? "" : " is-unavailable"}`}
+                      className={`product-variant${selected ? " is-selected" : ""}${itemAvailable ? "" : " is-unavailable"}`}
                     >
                       <input
                         type="radio"
@@ -157,8 +209,13 @@ export function ProductPurchase({
                           setQuantity(1)
                         }}
                       />
-                      <span>{weightLabel(item.title) ?? item.title}</span>
-                      <small>
+                      {item.onSale && item.originalPrice !== null ? (
+                        <span className="product-variant__flag">{copy.onSale}</span>
+                      ) : null}
+                      <span className="product-variant__weight">
+                        {weightLabel(item.title) ?? item.title}
+                      </span>
+                      <small className="product-variant__price">
                         {item.price === null
                           ? copy.priceUnavailable
                           : formatMoney(item.price, item.currencyCode ?? currency, locale)}
@@ -177,27 +234,6 @@ export function ProductPurchase({
               </div>
             </fieldset>
           ) : null}
-
-          <div className="product-buy__price">
-            <div>
-              {variant?.onSale && variant.originalPrice !== null ? (
-                <s className="product-buy__original">
-                  {formatMoney(variant.originalPrice, currency, locale)}
-                </s>
-              ) : null}
-              <span key={variant?.id} className="product-buy__amount jovy-pop">
-                {price === null
-                  ? copy.priceUnavailable
-                  : formatMoney(price, currency, locale)}
-              </span>
-              {variant?.onSale ? <span className="product-buy__sale">{copy.onSale}</span> : null}
-            </div>
-            <span
-              className={`product-buy__availability ${available ? "" : "is-unavailable"}`}
-            >
-              {availability}
-            </span>
-          </div>
 
           <div className="product-buy__row">
             <div className="product-quantity" role="group" aria-label={copy.quantity}>
@@ -228,14 +264,19 @@ export function ProductPurchase({
             >
               {adding ? (
                 <>
-                  <span className="jovy-spinner" aria-hidden="true" /> {copy.adding}
+                  <span className="jovy-spinner" aria-hidden="true" />
+                  <span>{copy.adding}</span>
                 </>
               ) : justAdded ? (
                 <>✓ {copy.added}</>
               ) : (
-                copy.addToCart
+                <>
+                  <CartIcon className="product-buy__cta-icon" aria-hidden="true" />
+                  <span>{copy.addToCart}</span>
+                </>
               )}
             </button>
+            {variant ? <SaveToList key={variant.id} variantId={variant.id} locale={locale} /> : null}
           </div>
 
           {variant?.manageInventory && !variant.allowBackorder ? (
@@ -248,20 +289,38 @@ export function ProductPurchase({
             <RestockButton locale={locale} variantId={variant.id} />
           ) : null}
 
-          {variant ? <SaveToList key={variant.id} variantId={variant.id} locale={locale} /> : null}
+          <div className="product-assurance">
+            <div className="product-assurance__item" title={copy.assuranceMadeInDetail}>
+              <PackageIcon />
+              <span>
+                <strong>{copy.madeIn}</strong>
+                <span className="product-assurance__detail">{copy.assuranceMadeInDetail}</span>
+              </span>
+            </div>
+            <div className="product-assurance__item" title={copy.assuranceSecureDetail}>
+              <LockIcon />
+              <span>
+                <strong>{copy.assuranceSecureTitle}</strong>
+                <span className="product-assurance__detail">{copy.assuranceSecureDetail}</span>
+              </span>
+            </div>
+            <div className="product-assurance__item" title={copy.assuranceShippingDetail}>
+              <TruckIcon />
+              <span>
+                <strong>{copy.assuranceShippingTitle}</strong>
+                <span className="product-assurance__detail">{copy.assuranceShippingDetail}</span>
+              </span>
+            </div>
+          </div>
 
-          <ul className="product-trust" aria-label={copy.demoNote}>
-            <li>{copy.shippingDemo}</li>
-            <li>{copy.madeIn}</li>
-          </ul>
-
-          <p className="product-buy__note">
+          <p className="product-buy__note product-buy__note--demo">
             {price === null ? copy.priceUnavailable : copy.demoNote}
           </p>
         </>
       )}
 
       <ContactTrigger className="catalog-secondary-button product-buy__secondary">
+        <MessageIcon aria-hidden="true" />
         {dictionary.catalog.askQuestion}
       </ContactTrigger>
 
@@ -270,7 +329,7 @@ export function ProductPurchase({
         hidden={!(stickyVisible && canBuy)}
       >
         <span className="product-sticky-buy__price">
-          {weightLabel(variant?.title) ?? fallbackWeight ?? productTitle}
+          {selectedWeight ?? productTitle}
           <strong>
             {price === null ? copy.priceUnavailable : formatMoney(price, currency, locale)}
           </strong>

@@ -250,7 +250,7 @@ export function EventsSection({ content, dictionary }: EventsSectionProps) {
                       type="button"
                       onClick={() => setActiveEvent(event)}
                       aria-label={`${dictionary.events.viewFull} ${event.title}`}
-                      className="flex h-full w-full overflow-hidden rounded-[1.4rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,252,245,0.98),rgba(255,244,219,0.94))] p-2 text-left shadow-[0_18px_44px_rgba(79,54,26,0.12)] transition-shadow duration-300 hover:shadow-[0_24px_56px_rgba(79,54,26,0.18)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700 sm:rounded-[1.6rem] sm:p-2.5 md:rounded-[1.75rem] md:p-3 lg:rounded-[1.9rem]"
+                      className="jovy-card jovy-card--lift flex h-full w-full overflow-hidden p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700 sm:p-2.5 md:p-3"
                     >
                       <span className="relative block w-full overflow-hidden rounded-[1.1rem] bg-white/80 sm:rounded-[1.25rem] md:rounded-[1.35rem] lg:rounded-[1.45rem]">
                         {event.image ? (

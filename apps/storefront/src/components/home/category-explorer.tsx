@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 
+import { NewSticker } from "@/components/new-sticker"
 import type { CmsCategory, CmsFamilyLogo, CmsProduct } from "@/lib/cms/client"
 import { responsiveSrcSet } from "@/lib/images"
 import type { Dictionary, Locale } from "@/lib/i18n"
@@ -416,9 +417,10 @@ function ProductPanel({ category, title, products, familyLogos, locale }: Produc
                       >
                         <span className="relative block w-full">
                           {product.isNew ? (
-                            <span className="absolute left-0 top-0 z-10 rounded-full bg-white px-2.5 py-1 text-[0.55rem] font-black uppercase tracking-[0.16em] text-[#b4234a] shadow-sm">
-                              Nuevo
-                            </span>
+                            <NewSticker
+                              label={locale === "en" ? "New" : "Nuevo"}
+                              className="absolute left-0 top-0 z-10 w-14 sm:w-16"
+                            />
                           ) : null}
                           {image ? (
                             <img

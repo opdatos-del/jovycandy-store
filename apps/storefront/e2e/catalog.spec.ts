@@ -203,7 +203,7 @@ test.describe("catálogo Medusa", () => {
     const columns = await grid.evaluate((node) =>
       getComputedStyle(node).gridTemplateColumns.split(" ").length,
     )
-    expect(columns).toBe(6)
+    expect(columns).toBe(3)
     const sidebarPosition = await page
       .locator(".catalog-sidebar")
       .filter({ visible: true })
@@ -218,7 +218,7 @@ test.describe("catálogo Medusa", () => {
     const tabletColumns = await grid.evaluate((node) =>
       getComputedStyle(node).gridTemplateColumns.split(" ").length,
     )
-    expect(tabletColumns).toBe(3)
+    expect(tabletColumns).toBe(1)
     await expect(page.getByRole("button", { name: /^Filtros/ })).toBeVisible()
 
     await page.setViewportSize({ width: 375, height: 812 })
@@ -315,7 +315,7 @@ test.describe("catálogo Medusa", () => {
 
   test("mantiene la versión en inglés", async ({ page }) => {
     await page.goto("/en/catalogo")
-    await expect(page.getByRole("heading", { level: 1, name: "Gummies for every craving" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Sweets with recipe and craving" })).toBeVisible()
     await expect(page.getByLabel("Search products")).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
