@@ -3,16 +3,15 @@
 import Link from "next/link"
 import { useEffect, useState, type ReactNode } from "react"
 
+import { ListIcon, MapPinIcon } from "@/components/icons"
 import {
   ArrowRightIcon,
   BellIcon,
   CartIcon,
   HeartIcon,
-  ListIcon,
-  MapPinIcon,
   PackageIcon,
   UserIcon,
-} from "@/components/icons"
+} from "@/components/icons-animated"
 import { Card, EmptyState, Skeleton, buttonClass } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
 import type { Locale } from "@/lib/i18n"

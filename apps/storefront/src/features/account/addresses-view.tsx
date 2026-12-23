@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 
-import { CheckIcon, MapPinIcon, PencilIcon, TrashIcon } from "@/components/icons"
+import { MapPinIcon } from "@/components/icons"
+import { CheckIcon, PencilIcon, TrashIcon } from "@/components/icons-animated"
 import { Alert, Button, Card, EmptyState, StatusBadge, TextField } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerAddress } from "@/lib/medusa/customer"

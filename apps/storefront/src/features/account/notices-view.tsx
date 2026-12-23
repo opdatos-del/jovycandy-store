@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
-import { BellIcon, PackageIcon } from "@/components/icons"
+import { BellIcon, PackageIcon } from "@/components/icons-animated"
 import { Alert, Button, Card, EmptyState, LoadingBlock, StatusBadge, ToggleSwitch } from "@/components/ui/primitives"
 import { orderDate } from "@/lib/commerce/order-status"
 import type { Locale } from "@/lib/i18n"

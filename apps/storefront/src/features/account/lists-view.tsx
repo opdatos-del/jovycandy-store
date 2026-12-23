@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 
-import { ArrowRightIcon, HeartIcon, ListIcon, PlusIcon } from "@/components/icons"
+import { ListIcon } from "@/components/icons"
+import { ArrowRightIcon, HeartIcon, PlusIcon } from "@/components/icons-animated"
 import { Alert, Button, EmptyState, SectionTitle, Skeleton, TextField, buttonClass } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerList } from "@/lib/medusa/customer"

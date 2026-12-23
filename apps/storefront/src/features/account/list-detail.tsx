@@ -4,14 +4,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
-import {
-  ArrowLeftIcon,
-  HeartIcon,
-  ListIcon,
-  LockIcon,
-  PencilIcon,
-  TrashIcon,
-} from "@/components/icons"
+import { ListIcon, LockIcon } from "@/components/icons"
+import { ArrowLeftIcon, HeartIcon, PencilIcon, TrashIcon } from "@/components/icons-animated"
 import { Alert, Button, EmptyState, Skeleton, StatusBadge, TextField, buttonClass } from "@/components/ui/primitives"
 import { formatMoney } from "@/lib/commerce/format"
 import type { Locale } from "@/lib/i18n"

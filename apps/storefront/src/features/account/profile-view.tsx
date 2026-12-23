@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
-import { BellIcon, CheckIcon, LockIcon, UserIcon } from "@/components/icons"
+import { LockIcon } from "@/components/icons"
+import { BellIcon, CheckIcon, UserIcon } from "@/components/icons-animated"
 import {
   Alert,
   Button,

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
-import { HeartIcon, ListIcon } from "@/components/icons"
+import { ListIcon } from "@/components/icons"
+import { HeartIcon } from "@/components/icons-animated"
 import { cx } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerList } from "@/lib/medusa/customer"

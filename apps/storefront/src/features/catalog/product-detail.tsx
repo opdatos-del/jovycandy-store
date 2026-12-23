@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { ArrowLeftIcon, ArrowRightIcon } from "@/components/icons"
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/icons-animated"
 import { NewSticker } from "@/components/new-sticker"
 import { ProductGallery } from "@/features/commerce/product-gallery"
 import { ProductPurchase } from "@/features/commerce/product-purchase"

@@ -3,15 +3,14 @@
 import Link from "next/link"
 import { useEffect, useId, useRef, useState } from "react"
 
+import { ChevronDownIcon, ListIcon } from "@/components/icons"
 import {
   BookmarkIcon,
   CheckIcon,
-  ChevronDownIcon,
   CloseIcon,
   HeartIcon,
-  ListIcon,
   PlusIcon,
-} from "@/components/icons"
+} from "@/components/icons-animated"
 import { buttonClass, cx } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerList } from "@/lib/medusa/customer"
@@ -324,7 +323,7 @@ export function SaveToList({ locale, variantId }: { locale: Locale; variantId: s
         >
           <HeartIcon
             className={cx("h-4 w-4", inFavorites && !pendingKey && "jovy-pop")}
-            fill={inFavorites ? "currentColor" : "none"}
+            filled={inFavorites}
           />
           <span>
             {pendingKey === "favorite"
