@@ -276,6 +276,7 @@ export function ProductPurchase({
                 </>
               )}
             </button>
+            {variant ? <SaveToList key={variant.id} variantId={variant.id} locale={locale} /> : null}
           </div>
 
           {variant?.manageInventory && !variant.allowBackorder ? (
@@ -287,8 +288,6 @@ export function ProductPurchase({
           {!available && variant && variant.manageInventory && !variant.allowBackorder && variant.price !== null ? (
             <RestockButton locale={locale} variantId={variant.id} />
           ) : null}
-
-          {variant ? <SaveToList key={variant.id} variantId={variant.id} locale={locale} /> : null}
 
           <div className="product-assurance">
             <div className="product-assurance__item" title={copy.assuranceMadeInDetail}>

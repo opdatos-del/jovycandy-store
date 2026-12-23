@@ -75,6 +75,11 @@ confianza, sociales, de estado y decorativos permanecen en SVG estático. El tam
 contenedor (`h-* w-*` o el CSS existente) y el SVG interno lo ocupa al 100 %. Los iconos
 decorativos conservan `aria-hidden="true"` y la animación respeta `prefers-reduced-motion`.
 
+En la ficha, favoritos y guardar en lista son botones de icono (corazón y marcador) ubicados
+junto al CTA de compra; el selector de listas se despliega como panel flotante bajo esos
+botones. Los botones exponen su nombre accesible en `aria-label` y `title`, y el marcador
+indica cuando el producto ya está en alguna lista propia.
+
 ## 5. Responsive
 
 | Ancho | Catálogo | Ficha |
