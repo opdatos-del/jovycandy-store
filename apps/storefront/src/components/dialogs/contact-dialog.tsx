@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { ArrowRightIcon, CloseIcon } from "@/components/icons"
+import { ArrowRightIcon, CloseIcon } from "@/components/icons-animated"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 type ContactDialogProps = {

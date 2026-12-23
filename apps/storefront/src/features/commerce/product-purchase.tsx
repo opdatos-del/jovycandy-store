@@ -3,13 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { ContactTrigger } from "@/components/contact-trigger"
-import {
-  CartIcon,
-  LockIcon,
-  MessageIcon,
-  PackageIcon,
-  TruckIcon,
-} from "@/components/icons"
+import { LockIcon, MessageIcon, TruckIcon } from "@/components/icons"
+import { CartIcon, PackageIcon } from "@/components/icons-animated"
 import { formatMoney } from "@/lib/commerce/format"
 import { variantGrams } from "@/lib/commerce/product-presentations"
 import {

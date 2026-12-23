@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { CloseIcon, MapPinIcon } from "@/components/icons"
+import { MapPinIcon } from "@/components/icons"
+import { CloseIcon } from "@/components/icons-animated"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
 type LocationDialogProps = {

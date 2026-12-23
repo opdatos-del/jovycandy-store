@@ -15,6 +15,7 @@
     "test:scripts": "node --test scripts/tsconfig-guard.test.cjs scripts/campaign-e2e-cleanup.test.cjs scripts/campaign-logged-process.test.cjs scripts/checkout-payment.test.cjs scripts/cms-publication.test.cjs scripts/public-url.test.cjs"
   },
   "dependencies": {
+    "@animateicons/react": "0.13.1",
     "@stripe/react-stripe-js": "7.1.0",
     "@stripe/stripe-js": "10.4.0",
     "next": "16.4.6",

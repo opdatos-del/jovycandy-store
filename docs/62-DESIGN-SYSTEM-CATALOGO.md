@@ -69,6 +69,12 @@ El alta rápida desde tarjetas usa el mismo `CommerceProvider` que la ficha: eli
 variante disponible, notifica con toast y muestra confirmación temporal. El nombre accesible del
 botón incluye el producto (`Añadir {título}`) para no colisionar con el CTA principal de la ficha.
 
+Los iconos de interacción (menú, cierre, carrito, cuenta, favoritos, acciones de cuenta, flechas
+de CTA y alta rápida) usan `@animateicons/react` y animan al pasar el cursor. Los iconos de
+confianza, sociales, de estado y decorativos permanecen en SVG estático. El tamaño lo define el
+contenedor (`h-* w-*` o el CSS existente) y el SVG interno lo ocupa al 100 %. Los iconos
+decorativos conservan `aria-hidden="true"` y la animación respeta `prefers-reduced-motion`.
+
 ## 5. Responsive
 
 | Ancho | Catálogo | Ficha |
