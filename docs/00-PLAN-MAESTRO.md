@@ -31,7 +31,7 @@ La auditoría de `admin-webjovy` identifica gestión editorial de productos de c
 ## Arquitectura aprobada
 
 - **Repositorio:** un Git independiente en `prototipo`, con remoto privado configurado y sin repositorios anidados.
-- **Workspace:** pnpm 11 con lockfile autoritativo en la raíz. Un lockfile anidado generado por Next.js está pendiente de eliminación autorizada.
+- **Workspace:** pnpm 12 con lockfile autoritativo en la raíz. Un lockfile anidado generado por Next.js está pendiente de eliminación autorizada.
 - **Storefront:** Next.js App Router, TypeScript estricto, Tailwind y Server Components por defecto en `apps/storefront`.
 - **Backend y administración:** Medusa v2 y su Admin nativo en `apps/backend`.
 - **Persistencia:** PostgreSQL local y aislado, con base prevista `jovycandy_prototipo_medusa`.

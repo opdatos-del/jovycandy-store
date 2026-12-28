@@ -31,7 +31,7 @@ Para cambios comerciales, ejecutar unitarias, integración aislada y E2E del rec
 | E2E efímero | Mutaciones de catálogo, clientes, pedidos e inventario | Usar launcher PostgreSQL efímero con identidad verificada; actualmente depende de PostgreSQL 18 en Windows |
 | Stripe sandbox | Pago conectado de prueba | Base aislada y credenciales **nuevas** `*_test_*`; habilitación y rotación autorizadas |
 
-Requisitos: Node `>=22.23.4 <25`, pnpm `>=11.17.0 <12`, PostgreSQL local, `.env` privados basados en `apps/backend/.env.example` y `apps/storefront/.env.example`. Seguir `docs/02-CONFIGURACION-LOCAL.md` para instalar, crear base autorizada, migrar, crear usuario Admin y arrancar; verificar `http://localhost:9000/health`, `/app` y `http://localhost:3000`. Nunca copiar secretos o bases históricas.
+Requisitos: Node `>=22.23.4 <25`, pnpm `>=12.31.0 <13`, PostgreSQL local, `.env` privados basados en `apps/backend/.env.example` y `apps/storefront/.env.example`. Seguir `docs/02-CONFIGURACION-LOCAL.md` para instalar, crear base autorizada, migrar, crear usuario Admin y arrancar; verificar `http://localhost:9000/health`, `/app` y `http://localhost:3000`. Nunca copiar secretos o bases históricas.
 
 Bootstrap local reproducible:
 

@@ -2,6 +2,15 @@ packages:
   - "apps/*"
   - "packages/*"
 
+# Requerido por Medusa en monorepos con pnpm; pnpm 12 solo lee estas
+# opciones desde pnpm-workspace.yaml.
+publicHoistPattern:
+  - "*@medusajs/*"
+  - "@typescript-eslint/*"
+  - "@tanstack/react-query"
+  - "react-i18next"
+  - "react-router-dom"
+
 overrides:
   "@medusajs/dashboard@2.22.6>react-router-dom": "7.18.5"
   "exceljs@4.4.0>unzipper": "0.12.5"

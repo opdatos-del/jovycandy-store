@@ -96,7 +96,7 @@ if (-not (Test-Path -LiteralPath $storefrontEnv)) {
 Write-Host ""
 Write-Host "== Dependencias =="
 Assert-Version -Name "Node.js" -Actual ((& node -p "process.versions.node").Trim()) -Minimum "22.23.4" -MaximumExclusive "25.0.0"
-Assert-Version -Name "pnpm" -Actual ((& pnpm --version).Trim()) -Minimum "11.17.0" -MaximumExclusive "12.0.0"
+Assert-Version -Name "pnpm" -Actual ((& pnpm --version).Trim()) -Minimum "12.31.0" -MaximumExclusive "13.0.0"
 
 $deployment = $env:DEPLOYMENT_ENV
 if (-not $deployment) { $deployment = Get-EnvValue -Path $backendEnv -Key "DEPLOYMENT_ENV" }

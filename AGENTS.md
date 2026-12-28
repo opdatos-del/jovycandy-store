@@ -29,7 +29,7 @@ Name: prototipo (JovyCandy 3.0, repositorio independiente de los proyectos hist�
 Verified against `package.json` and `docs/02-CONFIGURACION-LOCAL.md`:
 
 ```powershell
-pnpm install                                  # Node >=22.23.4, pnpm >=11.17.0 <12
+pnpm install                                  # Node >=22.23.4, pnpm >=12.31.0 <13
 pnpm dev                                      # ambas apps en paralelo
 pnpm dev:storefront                           # http://localhost:3000
 pnpm dev:backend                              # http://localhost:9000 (requiere PostgreSQL + .env)
@@ -58,7 +58,7 @@ así que no sustituye a los comandos `test:*` anteriores.
 - Mantener secretos locales fuera de Git: solo `.env.example` se versiona.
 - No usar Docker, despliegues ni servicios de producción; el entorno es local.
 - No modificar `pnpm-workspace.yaml` (`allowBuilds`, `packageExtensions`) ni usar `--force`
-  para saltar la política de scripts de pnpm 11.
+  para saltar la política de scripts de pnpm 12.
 - Migraciones nuevas por módulo en `apps/backend/src/modules/<modulo>/migrations/`;
   no reescribir migraciones aplicadas.
 - `apps/backend/static/` es contenido de runtime del provider `file-local`
