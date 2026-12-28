@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { ArrowLeftIcon, ArrowRightIcon } from "@/components/icons-animated"
+import { ArrowLeftIcon } from "@/components/icons-animated"
 import { NewSticker } from "@/components/new-sticker"
 import { ProductGallery } from "@/features/commerce/product-gallery"
 import { ProductPurchase } from "@/features/commerce/product-purchase"
@@ -9,8 +9,9 @@ import {
   summarizePresentations,
 } from "@/lib/commerce/product-presentations"
 import type { Dictionary, Locale } from "@/lib/i18n"
-import { CatalogCard, type CatalogProduct } from "./product-card"
+import type { CatalogProduct } from "./product-card"
 import { ProductRating } from "./product-rating"
+import { RelatedProducts } from "./related-products"
 
 type ProductDetailProps = {
   locale: Locale
@@ -184,32 +185,12 @@ export function ProductDetail({
         </section>
 
         {related.length ? (
-          <section className="product-related rec-related" aria-labelledby="related-title">
-            <div className="product-related__heading">
-              <div>
-                <p className="product-eyebrow-plain">{dictionary.catalog.relatedEyebrow}</p>
-                <h2 id="related-title">
-                  {dictionary.catalog.relatedTitleLead}{" "}
-                  <em>{dictionary.catalog.relatedTitleEmphasis}</em>
-                </h2>
-              </div>
-              <Link className="product-related__link" href={`/${locale}/catalogo`}>
-                {dictionary.catalog.viewAllCatalog}
-                <ArrowRightIcon aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="product-related__grid">
-              {related.map((item) => (
-                <CatalogCard
-                  key={item.id}
-                  product={item}
-                  locale={locale}
-                  dictionary={dictionary}
-                  fallbackFamily={categoryName}
-                />
-              ))}
-            </div>
-          </section>
+          <RelatedProducts
+            related={related}
+            locale={locale}
+            dictionary={dictionary}
+            fallbackFamily={categoryName}
+          />
         ) : null}
 
         <section className="product-story rec-story" aria-labelledby="product-story-title">

@@ -62,7 +62,7 @@ El header y footer corporativos existentes se conservan sin cambios.
 | Búsqueda | vacía, con debounce, sin resultados, conserva filtros en URL |
 | Grilla | 3 columnas en escritorio; 1 columna tipo lista con botón de icono en ≤980 px; paginación de 12 |
 | Ficha | `SELLABLE` con compra; `CATALOG_ONLY` con contacto; presentación agotada |
-| Relacionados | tarjetas horizontales con alta rápida al carrito |
+| Relacionados | carrusel horizontal con scroll-snap, 4/3/2/1 tarjetas visibles, controles según overflow y alta rápida al carrito |
 | Estampa/leyenda | refleja la presentación seleccionada al cambiar de variante |
 
 El alta rápida desde tarjetas usa el mismo `CommerceProvider` que la ficha: elige la primera
