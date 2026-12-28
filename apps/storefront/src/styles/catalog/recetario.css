@@ -3046,6 +3046,50 @@
   margin-bottom: 0;
 }
 
+.catalog.receta-producto .product-related__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.catalog.receta-producto .product-related__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.catalog.receta-producto .product-related__nav {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 1px dashed #d9c8a8;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--rec-ink);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.catalog.receta-producto .product-related__nav:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--rec-teal);
+  background: var(--rec-teal-soft);
+  color: var(--rec-ink-deep);
+}
+
+.catalog.receta-producto .product-related__nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.catalog.receta-producto .product-related__nav-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
 .catalog.receta-producto .product-related__heading .product-eyebrow-plain {
   margin: 0 0 0.1rem;
   color: var(--rec-berry);
@@ -3108,10 +3152,28 @@
 }
 
 .catalog.receta-producto .product-related__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  display: flex;
   gap: 1rem;
   margin-top: 1rem;
+  padding: 0.35rem 0.25rem 0.9rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0.25rem;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.catalog.receta-producto .product-related__grid::-webkit-scrollbar {
+  display: none;
+}
+
+.catalog.receta-producto .product-related__grid > .catalog-card {
+  flex: 0 0 calc((100% - 3rem) / 4);
+  min-width: 0;
+  scroll-snap-align: start;
 }
 
 .catalog.receta-producto .product-related .catalog-card {
@@ -3510,9 +3572,21 @@
   }
 }
 
+@media (max-width: 1199px) {
+  .catalog.receta-producto .product-related__grid > .catalog-card {
+    flex-basis: calc((100% - 2rem) / 3);
+  }
+}
+
+@media (max-width: 899px) {
+  .catalog.receta-producto .product-related__grid > .catalog-card {
+    flex-basis: min(calc((100% - 1rem) / 2), 360px);
+  }
+}
+
 @media (max-width: 700px) {
-  .catalog.receta-producto .product-related__grid {
-    grid-template-columns: minmax(0, 1fr);
+  .catalog.receta-producto .product-related__grid > .catalog-card {
+    flex-basis: min(86%, 340px);
   }
 }
 

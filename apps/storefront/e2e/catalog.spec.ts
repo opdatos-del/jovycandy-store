@@ -423,6 +423,28 @@ test.describe("catálogo Medusa", () => {
     await expect(page.locator(".product-quantity output")).toHaveText("2")
   })
 
+  test("carrusel de relacionados avanza con controles y sin huérfanas", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await page.goto("/es/productos/jovy-ositos-surtidos")
+    const track = page.locator(".product-related__grid")
+    const cards = track.locator(".catalog-card")
+    await expect(cards).toHaveCount(4)
+    const next = page.getByRole("button", { name: "Ver más recomendados" })
+    const prev = page.getByRole("button", { name: "Ver recomendados anteriores" })
+    await expect(prev).toBeDisabled()
+    await expect(next).toBeEnabled()
+    const widths = await cards.evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().width)),
+    )
+    expect(new Set(widths).size).toBe(1)
+    expect(widths[0]).toBeLessThanOrEqual(320)
+    await next.click()
+    await expect.poll(() => track.evaluate((node) => Math.round(node.scrollLeft))).toBeGreaterThan(0)
+    await expect(next).toBeDisabled()
+    await expect(prev).toBeEnabled()
+    await expectNoHorizontalOverflow(page)
+  })
+
   test("ficha muestra galería ampliable y presentaciones en gramos", async ({ page }) => {
     await page.goto("/es/productos/jovy-ositos-surtidos")
     const gallery = page.locator(".product-gallery")
