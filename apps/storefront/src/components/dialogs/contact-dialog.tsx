@@ -121,10 +121,10 @@ export function ContactDialog({ dictionary }: ContactDialogProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) setOpen(false)
       }}
-      className="m-auto max-h-[92dvh] w-[min(96vw,56rem)] overflow-y-auto rounded-2xl bg-[#fffaf0] p-0 shadow-2xl backdrop:bg-stone-950/55 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[92dvh] w-[min(96vw,56rem)] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-stone-950/55 backdrop:backdrop-blur-sm"
     >
       <section>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200/70 bg-[#fffaf0]/95 px-5 py-4 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200/70 bg-white/95 px-5 py-4 backdrop-blur">
           <div>
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.3em] text-stone-500">{dictionary.contact.subtitle}</p>
             <h2 id={titleId} className="text-2xl font-semibold text-stone-900">{dictionary.contact.title}</h2>

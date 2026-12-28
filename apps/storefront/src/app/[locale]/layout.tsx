@@ -43,7 +43,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fff5d4",
+  themeColor: "#ffffff",
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -82,7 +82,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   return (
     <html lang={locale} className={`${jovySans.variable} ${jovySerif.variable}`} data-scroll-behavior="smooth">
-      <body className="flex min-h-svh flex-col bg-[#fff5d4]">
+      <body className="flex min-h-svh flex-col bg-white">
         <a
           href="#contenido"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-[#0d3b6e] focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-white"

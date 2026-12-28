@@ -206,7 +206,7 @@ export function EventsSection({ content, dictionary }: EventsSectionProps) {
       id="eventos"
       className="events-section relative overflow-hidden pb-16 pt-14 sm:pb-20 sm:pt-20"
       style={{
-        backgroundImage: "linear-gradient(180deg, #fff5d4 0%, #fff8e0 50%, #fff5d4 100%)",
+        backgroundImage: "linear-gradient(180deg, #ffffff 0%, #ffffff 100%)",
         // Las media queries históricas de `.events-section` no están en una capa
         // y pisan las utilidades de Tailwind; el padding va inline para mandar.
         paddingTop: "clamp(3.5rem, 6vw, 6rem)",

@@ -23,7 +23,7 @@
   --rec-edge: #e6d8bd;
   --rec-rule: rgb(13 59 110 / 0.065);
   color: var(--rec-ink);
-  background: var(--rec-cream);
+  background: #ffffff;
   font-family: var(--font-sans);
   line-height: 1.4;
   letter-spacing: 0;
@@ -1536,7 +1536,7 @@
   --pdp-teal-soft: var(--rec-teal-soft);
   --pdp-berry: var(--rec-berry);
   --pdp-blush: var(--rec-blush);
-  background: var(--rec-cream);
+  background: #ffffff;
   color: var(--rec-ink);
 }
 

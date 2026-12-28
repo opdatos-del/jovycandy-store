@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/primitives"
 
 export default function AccountLoading() {
   return (
-    <main className="bg-jovy-cream pb-16 pt-24 sm:pt-28" aria-busy="true">
+    <main className="bg-white pb-16 pt-24 sm:pt-28" aria-busy="true">
       <span className="sr-only">Cargando tu cuenta…</span>
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">

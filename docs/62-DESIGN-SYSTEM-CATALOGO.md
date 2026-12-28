@@ -11,7 +11,9 @@ Los estilos base viven en `src/styles/catalog/catalog.css`; el tema Recetario se
 se limita con los prefijos `.catalog.recetario` (tienda) y `.catalog.receta-producto` (ficha),
 por lo que no afecta la Home ni el resto del sitio.
 
-El header y footer corporativos existentes se conservan sin cambios.
+El fondo de página de toda la tienda es blanco (`#ffffff`); el papel crema y la
+mantequilla se conservan como acentos en tarjetas, marcos y etiquetas. El header
+y footer corporativos existentes se conservan sin cambios.
 
 El área de cuenta (`login`, registro, verificación, restablecer contraseña y
 perfil) reutiliza los mismos tokens y gramática visual del recetario desde

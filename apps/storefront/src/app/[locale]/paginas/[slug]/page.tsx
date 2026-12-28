@@ -58,7 +58,7 @@ export default async function EditorialPage({ params }: EditorialPageProps) {
   const { page } = result
 
   return (
-    <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
+    <main id="contenido" tabIndex={-1} className="bg-white pb-20 pt-28 sm:pt-32">
       <article className="mx-auto max-w-3xl px-4 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink sm:text-4xl">
           {page.title}
