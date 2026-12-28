@@ -13,6 +13,11 @@ por lo que no afecta la Home ni el resto del sitio.
 
 El header y footer corporativos existentes se conservan sin cambios.
 
+El área de cuenta (`login`, registro, verificación, restablecer contraseña y
+perfil) reutiliza los mismos tokens y gramática visual del recetario desde
+`src/styles/account/account.css`, scopeados en `.jovy-account`. No comparte el
+selector `.catalog`, por lo que no altera catálogo, ficha, carrito ni checkout.
+
 ## 2. Tokens del tema
 
 | Rol | Token | Valor |
@@ -116,6 +121,7 @@ indica cuando el producto ya está en alguna lista propia.
 ## 8. Documentos relacionados
 
 - Catálogo: `docs/60-CATALOGO-PRODUCTOS.md`.
+- Cuenta de cliente: `docs/69-CUENTAS-CLIENTE-B2C.md`.
 - Integración comercial: `docs/64-PLAN-INTEGRACION-MEDUSA-TIENDA.md`.
 - Propuesta de origen: `docs/prototipos/propuestas-v3-2026-12-21/tienda-08-recetario-dulces.html`
   y `pdp-08-receta-dulce.html`.

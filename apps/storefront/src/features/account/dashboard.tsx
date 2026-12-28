@@ -217,7 +217,7 @@ export function AccountDashboard({ locale }: { locale: Locale }) {
                           : (spanish ? `${favorites.items.length} productos guardados` : `${favorites.items.length} saved products`))
                       : (spanish ? "Toca el corazón en cualquier producto para verlo aquí." : "Tap the heart on any product to see it here.")}
                   />
-                  <ListCover list={favorites} locale={locale} />
+                  {favorites.items.length ? <ListCover list={favorites} locale={locale} /> : null}
                   <Link href={`/${locale}/cuenta/listas/favorites`} className={`${buttonClass("secondary", "sm")} w-full`}>
                     {spanish ? "Ver mis favoritos" : "View my favorites"}
                   </Link>
@@ -239,10 +239,10 @@ export function AccountDashboard({ locale }: { locale: Locale }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="group flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 text-sm font-medium text-jovy-ink transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                      className="account-quick-link group"
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-jovy-ink-soft shadow-sm group-hover:text-jovy-teal-deep">
+                        <span aria-hidden="true" className="account-quick-link__icon grid h-8 w-8 shrink-0 place-items-center rounded-full">
                           {item.icon}
                         </span>
                         <span className="min-w-0 truncate">{item.label}</span>
@@ -277,22 +277,17 @@ function StatCard({
   tone?: StatTone
   highlight?: boolean
 }) {
-  const tones: Record<StatTone, string> = {
-    ink: "bg-jovy-cream text-jovy-ink",
-    teal: "bg-jovy-teal-soft text-jovy-teal-deep",
-    berry: "bg-jovy-danger-soft text-jovy-berry",
-  }
   return (
     <Link
       href={href}
-      className="group jovy-card jovy-card--lift p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+      className="account-stat group"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[0.7rem] font-semibold uppercase leading-4 tracking-[0.1em] text-jovy-ink-soft">{label}</p>
-          <p className={`mt-1.5 text-3xl font-semibold leading-none ${highlight ? "text-jovy-berry" : "text-jovy-ink"}`}>{value}</p>
+          <p className="account-stat__label">{label}</p>
+          <p className={`account-stat__value mt-1.5 text-3xl font-semibold ${highlight ? "text-jovy-berry" : "text-jovy-ink"}`}>{value}</p>
         </div>
-        <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tones[tone]}`}>
+        <span aria-hidden="true" className={`account-stat__icon account-stat__icon--${tone} grid h-10 w-10 shrink-0 place-items-center rounded-full`}>
           {icon}
         </span>
       </div>

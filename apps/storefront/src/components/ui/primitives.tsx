@@ -16,7 +16,7 @@ export function cx(...values: Array<string | false | null | undefined>) {
 }
 
 const baseButton =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors " +
+  "jovy-button inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep " +
   "focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
 
@@ -37,7 +37,7 @@ const buttonSizes = {
 export type ButtonVariant = keyof typeof buttonVariants
 
 export function buttonClass(variant: ButtonVariant = "primary", size: keyof typeof buttonSizes = "md") {
-  return cx(baseButton, buttonVariants[variant], buttonSizes[size])
+  return cx(baseButton, `jovy-button--${variant} jovy-button--${size}`, buttonVariants[variant], buttonSizes[size])
 }
 
 export function Button({
@@ -79,7 +79,7 @@ export function SectionTitle({
   className?: string
 }) {
   return (
-    <Tag className={cx("text-lg font-semibold tracking-tight text-jovy-ink", className)}>
+    <Tag className={cx("jovy-section-title text-lg font-semibold tracking-tight text-jovy-ink", className)}>
       {children}
     </Tag>
   )
@@ -121,7 +121,7 @@ function FieldMessages({ name, error, hint }: Pick<FieldChrome, "name" | "error"
 }
 
 const inputClass =
-  "min-h-12 w-full rounded-xl border bg-white px-3.5 text-base text-stone-900 outline-none transition " +
+  "jovy-input min-h-12 w-full rounded-xl border bg-white px-3.5 text-base text-stone-900 outline-none transition " +
   "placeholder:text-stone-400 focus:border-jovy-teal-deep focus:ring-2 focus:ring-jovy-teal-deep/25"
 
 export function TextField({
@@ -197,7 +197,7 @@ export function Alert({
     warning: "border-amber-300 bg-amber-50 text-amber-900",
   } as const
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-xl border px-4 py-3 text-sm leading-6", tones[tone], className)}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("jovy-alert jovy-alert--" + tone + " rounded-xl border px-4 py-3 text-sm leading-6", tones[tone], className)}>
       {title ? <p className="font-semibold">{title}</p> : null}
       {children}
     </div>
@@ -219,7 +219,7 @@ export function StatusBadge({
     info: "border-jovy-ink/20 bg-jovy-ink/5 text-jovy-ink",
   } as const
   return (
-    <span className={cx("inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold", tones[tone])}>
+    <span className={cx("jovy-badge inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold", tones[tone])}>
       {children}
     </span>
   )
@@ -239,14 +239,14 @@ export function EmptyState({
   titleAs?: "p" | "h1" | "h2"
 }) {
   return (
-    <div className="grid justify-items-center gap-3 rounded-jovy border border-dashed border-jovy-ink-line bg-jovy-sand px-6 py-12 text-center">
+    <div className="jovy-empty grid justify-items-center gap-3 rounded-jovy border border-dashed border-jovy-ink-line bg-jovy-sand px-6 py-12 text-center">
       {icon ? (
-        <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-jovy-teal-soft text-jovy-teal-deep">
+        <span aria-hidden="true" className="jovy-empty__icon grid h-14 w-14 place-items-center rounded-full bg-jovy-teal-soft text-jovy-teal-deep">
           {icon}
         </span>
       ) : null}
-      <Title className="text-lg font-semibold text-jovy-ink">{title}</Title>
-      <p className="max-w-md text-sm leading-6 text-jovy-ink-soft">{description}</p>
+      <Title className="jovy-empty__title text-lg font-semibold text-jovy-ink">{title}</Title>
+      <p className="jovy-empty__desc max-w-md text-sm leading-6 text-jovy-ink-soft">{description}</p>
       {action}
     </div>
   )
@@ -273,7 +273,7 @@ export function ToggleSwitch({
   return (
     <label
       className={cx(
-        "flex items-start justify-between gap-4 rounded-jovy border border-jovy-ink-line bg-white p-4 transition-colors",
+        "jovy-switch flex items-start justify-between gap-4 rounded-jovy border border-jovy-ink-line bg-white p-4 transition-colors",
         disabled ? "opacity-70" : "cursor-pointer hover:border-jovy-teal/50",
       )}
     >
@@ -307,7 +307,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cx("block rounded-xl bg-jovy-ink/5 motion-safe:animate-pulse", className)}
+      className={cx("account-skeleton block rounded-xl bg-jovy-ink/5 motion-safe:animate-pulse", className)}
     />
   )
 }

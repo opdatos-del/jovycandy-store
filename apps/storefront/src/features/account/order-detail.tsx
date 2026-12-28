@@ -50,12 +50,12 @@ export function AccountOrderDetail({ locale, orderId }: { locale: Locale; orderI
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="account-order-head flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href={`/${locale}/cuenta/pedidos`} className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4">
+          <Link href={`/${locale}/cuenta/pedidos`} className="account-back-link">
             {spanish ? "← Volver a mis pedidos" : "← Back to my orders"}
           </Link>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-jovy-ink">
+          <h2 className="account-heading mt-2">
             {spanish ? "Pedido" : "Order"} {orderNumber(order.displayId, order.id)}
           </h2>
           <p className="mt-1 text-sm text-jovy-ink-soft">
@@ -73,7 +73,7 @@ export function AccountOrderDetail({ locale, orderId }: { locale: Locale; orderI
       </div>
 
       {payment?.hint ? (
-        <p className="rounded-xl border border-jovy-ink-line bg-jovy-sand px-4 py-3 text-sm leading-6 text-jovy-ink-soft">
+        <p className="account-hint">
           {payment.hint}
         </p>
       ) : null}
@@ -86,7 +86,7 @@ export function AccountOrderDetail({ locale, orderId }: { locale: Locale; orderI
           <ul className="divide-y divide-jovy-ink-line">
             {order.items.map((item) => (
               <li key={item.id} className="flex items-start gap-3 p-4 sm:p-5">
-                <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-jovy-ink-line bg-white">
+                <span className="account-order-item__thumb">
                   {item.thumbnail ? (
                     <img src={item.thumbnail} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-contain p-1.5" />
                   ) : (

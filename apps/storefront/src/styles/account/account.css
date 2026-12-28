@@ -1,0 +1,1588 @@
+/* ==========================================================================
+   Cuenta Jovy · Tema Recetario
+   Lleva el cuaderno de cocina del catálogo y la ficha de producto al acceso,
+   registro y área de cuenta. Todo va scopeado en `.jovy-account` para no
+   alterar el checkout, el carrito ni el resto del sitio.
+   ========================================================================== */
+
+.jovy-account {
+  --rec-ink: #0d3b6e;
+  --rec-ink-deep: #08294d;
+  --rec-ink-soft: #5b6f82;
+  --rec-cream: #fffaf0;
+  --rec-paper: #fffdf7;
+  --rec-sand: #fffdf7;
+  --rec-butter: #fff1bf;
+  --rec-teal: #00afaa;
+  --rec-teal-deep: #007f7b;
+  --rec-teal-soft: #eafaf6;
+  --rec-berry: #b4234a;
+  --rec-blush: #fff0ec;
+  --rec-aqua: #e8fbf7;
+  --rec-blue-soft: #edf5ff;
+  --rec-edge: #e6d8bd;
+  --rec-edge-strong: #d9c8a8;
+  --rec-rule: rgb(13 59 110 / 0.065);
+  color: var(--rec-ink);
+  background: var(--rec-cream);
+  font-family: var(--font-sans);
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.jovy-account *,
+.jovy-account *::before,
+.jovy-account *::after {
+  box-sizing: border-box;
+}
+
+.jovy-account :where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--rec-teal);
+  outline-offset: 3px;
+}
+
+.jovy-account p {
+  letter-spacing: 0;
+}
+
+.jovy-account :where(a, button, summary, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Bordes y líneas heredados de las utilidades de comercio: se tibian al papel. */
+
+.jovy-account .border-jovy-ink-line {
+  border-color: var(--rec-edge);
+}
+
+.jovy-account .divide-jovy-ink-line > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--rec-edge);
+}
+
+.jovy-account .account-skeleton {
+  border-radius: 10px;
+  background: rgb(13 59 110 / 0.08);
+}
+
+/* ---------- Tipografía editorial ---------- */
+
+.jovy-account .account-kicker {
+  display: inline-block;
+  align-self: flex-start;
+  width: fit-content;
+  padding: 0.3rem 0.7rem;
+  border-radius: 4px;
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  transform: rotate(-1deg);
+  box-shadow: 0 1px 0 rgb(13 59 110 / 0.08);
+}
+
+.jovy-account .account-kicker--berry {
+  background: var(--rec-blush);
+  color: var(--rec-berry);
+}
+
+.jovy-account .account-title {
+  margin: 0.9rem 0 0;
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.95rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  overflow-wrap: break-word;
+}
+
+.jovy-account .account-title em {
+  color: var(--rec-berry);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.jovy-account .account-eyebrow {
+  margin: 0;
+  color: var(--rec-berry);
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+.jovy-account .account-product-title {
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.jovy-account .account-price {
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.jovy-account .account-lead {
+  max-width: 58ch;
+  margin: 0.55rem 0 0;
+  color: var(--rec-ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.jovy-account .account-heading {
+  margin: 0;
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.jovy-account .account-heading-sm {
+  margin: 0;
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  overflow-wrap: break-word;
+}
+
+.jovy-account .jovy-section-title {
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.jovy-account .account-section-icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  border: 1px solid rgb(0 175 170 / 0.22);
+  border-radius: 50%;
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+}
+
+.jovy-account .account-section-title {
+  margin: 0;
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.jovy-account .account-section-desc {
+  margin-top: 0.15rem;
+  color: var(--rec-ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.jovy-account .account-link {
+  color: var(--rec-ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 150ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-link:hover {
+    color: var(--rec-berry);
+  }
+}
+
+.jovy-account .account-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  width: fit-content;
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rec-ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-back-link:hover {
+    background: var(--rec-teal-soft);
+    color: var(--rec-ink);
+  }
+}
+
+.jovy-account .account-danger-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rec-berry);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-danger-link:hover {
+    background: var(--rec-blush);
+  }
+}
+
+/* ---------- Botones ---------- */
+
+.jovy-account .jovy-button {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.05rem;
+  border-radius: 12px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  box-shadow: none;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.jovy-account .jovy-button--sm {
+  padding: 0.5rem 0.85rem;
+  font-size: 0.76rem;
+}
+
+.jovy-account .jovy-button--lg {
+  min-height: 3rem;
+  padding: 0.7rem 1.15rem;
+  font-size: 0.88rem;
+}
+
+.jovy-account .jovy-button--primary {
+  border: 0;
+  background: var(--rec-berry);
+  color: #fff;
+}
+
+.jovy-account .jovy-button--secondary {
+  border: 1px dashed var(--rec-edge-strong);
+  background: #fff;
+  color: var(--rec-ink);
+}
+
+.jovy-account .jovy-button--ghost {
+  border: 0;
+  background: transparent;
+  color: var(--rec-ink);
+}
+
+.jovy-account .jovy-button--danger {
+  border: 1px solid rgb(180 35 74 / 0.35);
+  background: #fff;
+  color: var(--rec-berry);
+}
+
+.jovy-account .jovy-button--inverse {
+  border: 1px solid var(--rec-edge);
+  background: #fff;
+  color: var(--rec-ink);
+}
+
+@media (hover: hover) {
+  .jovy-account .jovy-button--primary:hover:not(:disabled) {
+    background: var(--rec-teal);
+    color: var(--rec-ink-deep);
+  }
+
+  .jovy-account .jovy-button--secondary:hover:not(:disabled) {
+    border-style: solid;
+    border-color: var(--rec-teal);
+    background: var(--rec-teal-soft);
+  }
+
+  .jovy-account .jovy-button--ghost:hover:not(:disabled) {
+    background: var(--rec-teal-soft);
+    color: var(--rec-teal-deep);
+  }
+
+  .jovy-account .jovy-button--danger:hover:not(:disabled) {
+    border-color: var(--rec-berry);
+    background: var(--rec-blush);
+  }
+
+  .jovy-account .jovy-button--inverse:hover:not(:disabled) {
+    border-color: var(--rec-teal);
+    background: var(--rec-teal-soft);
+  }
+}
+
+.jovy-account .jovy-button:focus-visible {
+  outline: 2px solid var(--rec-teal);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.jovy-account .jovy-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ---------- Campos de formulario ---------- */
+
+.jovy-account .jovy-input {
+  border: 1.5px solid var(--rec-edge);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--rec-ink);
+  box-shadow: 3px 3px 0 rgb(13 59 110 / 0.06);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.jovy-account .jovy-input::placeholder {
+  color: var(--rec-ink-soft);
+  opacity: 0.65;
+}
+
+.jovy-account .jovy-input:focus {
+  border-color: var(--rec-teal);
+  outline: none;
+  box-shadow: 3px 3px 0 var(--rec-teal-soft);
+}
+
+.jovy-account .jovy-input[aria-invalid="true"] {
+  border-color: var(--rec-berry);
+  box-shadow: 3px 3px 0 var(--rec-blush);
+}
+
+/* ---------- Alertas, insignias e interruptores ---------- */
+
+.jovy-account .jovy-alert {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.jovy-account .jovy-alert--info {
+  border-color: var(--rec-edge);
+  background: var(--rec-blue-soft);
+  color: var(--rec-ink);
+}
+
+.jovy-account .jovy-alert--success {
+  border-color: rgb(0 175 170 / 0.4);
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+}
+
+.jovy-account .jovy-alert--error {
+  border-color: rgb(180 35 74 / 0.35);
+  background: var(--rec-blush);
+  color: var(--rec-berry);
+}
+
+.jovy-account .jovy-alert--warning {
+  border-color: #f0d58a;
+  background: var(--rec-butter);
+  color: var(--rec-ink);
+}
+
+.jovy-account .jovy-badge {
+  border-radius: 6px;
+  padding: 0.22rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.jovy-account .jovy-badge.border-jovy-ink-line {
+  border-color: var(--rec-edge);
+  background: var(--rec-paper);
+  color: var(--rec-ink-soft);
+}
+
+.jovy-account .jovy-switch {
+  border: 1px dashed var(--rec-edge-strong);
+  border-radius: 12px;
+  background: var(--rec-paper);
+}
+
+@media (hover: hover) {
+  .jovy-account .jovy-switch:hover {
+    border-color: var(--rec-teal);
+    border-style: solid;
+  }
+}
+
+/* ---------- Estado vacío ---------- */
+
+.jovy-account .jovy-empty {
+  border: 1px dashed var(--rec-edge-strong);
+  border-radius: 16px;
+  padding: 2.4rem 1.5rem;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 24px, var(--rec-rule) 24px 25px),
+    var(--rec-paper);
+  color: var(--rec-ink);
+}
+
+.jovy-account .jovy-empty__icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 1px solid var(--rec-edge);
+  background: var(--rec-butter);
+  color: var(--rec-ink);
+}
+
+.jovy-account .jovy-empty__title {
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.jovy-account .jovy-empty__desc {
+  color: var(--rec-ink-soft);
+}
+
+/* ---------- Tarjetas ---------- */
+
+.jovy-account .jovy-card {
+  border: 1px solid var(--rec-edge);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 26px -22px rgb(13 59 110 / 0.5);
+}
+
+.jovy-account .jovy-card--lg {
+  border-radius: 18px;
+  box-shadow: 0 18px 30px -24px rgb(13 59 110 / 0.55);
+}
+
+.jovy-account .jovy-card--lift:focus-within {
+  border-color: var(--rec-teal);
+  box-shadow: 0 18px 28px -24px rgb(13 59 110 / 0.45);
+  transform: translateY(-3px);
+}
+
+@media (hover: hover) {
+  .jovy-account .jovy-card--lift:hover {
+    border-color: var(--rec-teal);
+    box-shadow: 0 18px 28px -24px rgb(13 59 110 / 0.45);
+    transform: translateY(-3px);
+  }
+}
+
+.jovy-account .jovy-card--highlight {
+  background: var(--rec-teal-soft);
+}
+
+.jovy-account .jovy-card--danger {
+  border-color: rgb(180 35 74 / 0.4);
+  background: var(--rec-blush);
+  box-shadow: 0 14px 26px -22px rgb(180 35 74 / 0.45);
+}
+
+/* ---------- Acceso y registro ---------- */
+
+.jovy-account .account-auth-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 64rem;
+}
+
+.jovy-account .account-auth {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--rec-edge);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 34px -26px rgb(13 59 110 / 0.55);
+}
+
+@media (min-width: 1024px) {
+  .jovy-account .account-auth {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+}
+
+.jovy-account .account-auth__aside {
+  position: relative;
+  display: none;
+  min-height: 600px;
+  overflow: hidden;
+  flex-direction: column;
+  padding: 2.4rem 2.2rem 2.2rem;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 26px, var(--rec-rule) 26px 27px),
+    radial-gradient(circle at 18% 12%, #fffdf5 0%, var(--rec-cream) 58%, var(--rec-butter) 100%);
+  color: var(--rec-ink);
+}
+
+@media (min-width: 1024px) {
+  .jovy-account .account-auth__aside {
+    display: flex;
+  }
+}
+
+.jovy-account .account-auth__aside::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  z-index: 1;
+  width: 7rem;
+  height: 1.5rem;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(0 175 170 / 0.34) 0 6px,
+    rgb(255 255 255 / 0.55) 6px 12px
+  );
+  box-shadow: 0 2px 4px rgb(13 59 110 / 0.1);
+  transform: translateX(-50%) rotate(-2deg);
+  pointer-events: none;
+}
+
+.jovy-account .account-auth__aside::after {
+  content: "";
+  position: absolute;
+  right: -4.5rem;
+  bottom: -4rem;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  background: var(--rec-teal-soft);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.jovy-account .account-auth__brand {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+}
+
+.jovy-account .account-auth__logo {
+  display: inline-flex;
+  border: 1px solid var(--rec-edge);
+  border-radius: 10px;
+  background: #fff;
+  padding: 0.6rem 0.9rem;
+  box-shadow: 0 10px 18px -14px rgb(13 59 110 / 0.5);
+}
+
+.jovy-account .account-auth__title {
+  max-width: 15ch;
+  margin: 0;
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 3.6vw, 2.85rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.jovy-account .account-auth__title em {
+  color: var(--rec-berry);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.jovy-account .account-auth__copy {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--rec-ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.jovy-account .account-auth__media {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 2rem;
+}
+
+.jovy-account .account-auth__photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 11.5rem;
+  max-width: 54%;
+  aspect-ratio: 1;
+  padding: 0.85rem;
+  border: 1px solid var(--rec-edge);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 24px, var(--rec-rule) 24px 25px),
+    #fff;
+  box-shadow: 0 18px 30px -24px rgb(13 59 110 / 0.55);
+  transform: rotate(-2deg);
+}
+
+.jovy-account .account-auth__photo::before {
+  content: "";
+  position: absolute;
+  top: -0.6rem;
+  left: 50%;
+  width: 4.4rem;
+  height: 1.15rem;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(255 241 191 / 0.95) 0 5px,
+    rgb(255 253 247 / 0.7) 5px 10px
+  );
+  box-shadow: 0 2px 4px rgb(13 59 110 / 0.1);
+  transform: translateX(-50%) rotate(3deg);
+  pointer-events: none;
+}
+
+.jovy-account .account-auth__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.jovy-account .account-auth__stamp {
+  width: auto;
+  height: 5.5rem;
+  max-width: 42%;
+  object-fit: contain;
+  transform: rotate(3deg);
+}
+
+.jovy-account .account-auth__panel {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  padding: clamp(1.35rem, 4vw, 2.4rem);
+  background: #fff;
+}
+
+.jovy-account .account-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-self: stretch;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.25rem;
+  border: 1px solid var(--rec-edge);
+  border-radius: 12px;
+  background: var(--rec-cream);
+}
+
+.jovy-account .account-tab {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--rec-ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-tab:hover {
+    color: var(--rec-ink);
+  }
+}
+
+.jovy-account .account-tab[aria-pressed="true"] {
+  background: var(--rec-berry);
+  color: #fff;
+  box-shadow: 0 1px 0 rgb(13 59 110 / 0.15);
+}
+
+.jovy-account .account-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  color: var(--rec-ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.jovy-account .account-divider {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--rec-edge-strong);
+}
+
+.jovy-account .account-auth__skeleton {
+  display: none;
+  min-height: 560px;
+  border-radius: 0;
+}
+
+@media (min-width: 1024px) {
+  .jovy-account .account-auth__skeleton {
+    display: block;
+  }
+}
+
+/* ---------- Encabezado de sesión ---------- */
+
+.jovy-account .account-hero__inner {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.jovy-account .account-hero__identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1rem;
+}
+
+.jovy-account .account-hero__logout {
+  flex: none;
+}
+
+.jovy-account .account-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.4rem, 3vw, 1.9rem);
+  border: 1px solid var(--rec-edge);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 26px, var(--rec-rule) 26px 27px),
+    radial-gradient(circle at 12% 0%, #fffdf5 0%, var(--rec-paper) 55%, var(--rec-butter) 100%);
+  box-shadow: 0 18px 30px -24px rgb(13 59 110 / 0.55);
+  color: var(--rec-ink);
+}
+
+.jovy-account .account-hero::before {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  right: 1.6rem;
+  width: 4.6rem;
+  height: 1.1rem;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(0 175 170 / 0.34) 0 5px,
+    rgb(255 255 255 / 0.55) 5px 10px
+  );
+  box-shadow: 0 2px 4px rgb(13 59 110 / 0.1);
+  transform: rotate(3deg);
+  pointer-events: none;
+}
+
+.jovy-account .account-hero__kicker {
+  margin: 0;
+  color: var(--rec-berry);
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.jovy-account .account-hero__title {
+  margin: 0.15rem 0 0;
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 3.2vw, 2.45rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.jovy-account .account-hero__email {
+  margin: 0.25rem 0 0;
+  color: var(--rec-ink-soft);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.jovy-account .account-avatar {
+  border: 2px solid var(--rec-edge);
+  background: var(--rec-butter);
+  color: var(--rec-ink);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  box-shadow: 0 10px 18px -14px rgb(13 59 110 / 0.55);
+}
+
+/* ---------- Navegación de cuenta ---------- */
+
+.jovy-account .account-layout {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.jovy-account .account-nav {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jovy-account .account-nav__list {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+@media (min-width: 760px) {
+  .jovy-account .account-layout {
+    grid-template-columns: minmax(11.5rem, 13rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .jovy-account .account-nav {
+    position: sticky;
+    top: 7rem;
+  }
+
+  .jovy-account .account-nav__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.jovy-account .account-nav__panel {
+  border: 1px solid var(--rec-edge);
+  border-radius: 16px;
+  background: #fff;
+  padding: 0.5rem;
+  box-shadow: 0 14px 26px -22px rgb(13 59 110 / 0.5);
+}
+
+.jovy-account .account-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  color: var(--rec-ink-soft);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.jovy-account .account-nav__link[aria-current="page"] {
+  background: var(--rec-berry);
+  color: #fff;
+  box-shadow: 0 1px 0 rgb(13 59 110 / 0.15);
+}
+
+@media (hover: hover) {
+  .jovy-account .account-nav__link:not([aria-current="page"]):hover {
+    background: var(--rec-teal-soft);
+    color: var(--rec-ink);
+  }
+}
+
+.jovy-account .account-nav__icon {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.jovy-account .account-nav__link[aria-current="page"] .account-nav__icon {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-nav__link:not([aria-current="page"]):hover .account-nav__icon {
+    background: var(--rec-butter);
+    color: var(--rec-ink);
+  }
+}
+
+.jovy-account .account-nav__extra {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.5rem;
+  border: 1px dashed var(--rec-edge-strong);
+  border-radius: 14px;
+  background: var(--rec-paper);
+}
+
+@media (min-width: 760px) {
+  .jovy-account .account-nav__extra {
+    display: grid;
+    gap: 0.25rem;
+  }
+}
+
+.jovy-account .account-nav__extra-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 0.65rem;
+  border-radius: 9px;
+  color: var(--rec-ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-nav__extra-link:hover {
+    background: var(--rec-teal-soft);
+    color: var(--rec-ink);
+  }
+}
+
+/* ---------- Resumen: tarjetas de estadística y accesos ---------- */
+
+.jovy-account .account-stat {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--rec-edge);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 22px -20px rgb(13 59 110 / 0.5);
+  text-decoration: none;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-stat:hover {
+    border-color: var(--rec-teal);
+    box-shadow: 0 16px 24px -22px rgb(13 59 110 / 0.45);
+    transform: translateY(-2px);
+  }
+}
+
+.jovy-account .account-stat__label {
+  color: var(--rec-ink-soft);
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.jovy-account .account-stat__value {
+  font-family: var(--font-serif);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.jovy-account .account-stat__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border: 1px solid var(--rec-edge);
+  border-radius: 50%;
+}
+
+.jovy-account .account-stat__icon--ink {
+  background: var(--rec-butter);
+  color: var(--rec-ink);
+}
+
+.jovy-account .account-stat__icon--teal {
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+}
+
+.jovy-account .account-stat__icon--berry {
+  background: var(--rec-blush);
+  color: var(--rec-berry);
+}
+
+.jovy-account .account-quick-link {
+  display: flex;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 10px;
+  color: var(--rec-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-quick-link:hover {
+    background: var(--rec-cream);
+  }
+}
+
+.jovy-account .account-quick-link__icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 1px solid rgb(0 175 170 / 0.18);
+  border-radius: 50%;
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+}
+
+/* ---------- Listas y portadas ---------- */
+
+.jovy-account .account-list-cover {
+  border: 1px solid var(--rec-edge);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 22px, var(--rec-rule) 22px 23px),
+    var(--rec-paper);
+}
+
+.jovy-account .account-list-cover > span {
+  border: 1px solid var(--rec-edge);
+  background: #fff;
+}
+
+.jovy-account .account-list-cover__icon {
+  border: 1px solid var(--rec-edge);
+  background: var(--rec-butter);
+  box-shadow: none;
+}
+
+.jovy-account .account-list-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--rec-edge);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 26px, var(--rec-rule) 26px 27px),
+    #fff;
+  box-shadow: 0 16px 28px -22px rgb(13 59 110 / 0.5);
+  padding: clamp(1.7rem, 3.5vw, 2.2rem) clamp(1.25rem, 3vw, 1.9rem) clamp(1.3rem, 3vw, 1.7rem);
+}
+
+.jovy-account .account-list-hero::before {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  left: 1.6rem;
+  width: 4.2rem;
+  height: 1.05rem;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(255 241 191 / 0.95) 0 5px,
+    rgb(255 253 247 / 0.7) 5px 10px
+  );
+  box-shadow: 0 2px 4px rgb(13 59 110 / 0.1);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.jovy-account .account-list-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--rec-edge);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 22px -20px rgb(13 59 110 / 0.5);
+  text-decoration: none;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.jovy-account .account-list-card:focus-within {
+  border-color: var(--rec-teal);
+  box-shadow: 0 18px 28px -24px rgb(13 59 110 / 0.45);
+  transform: translateY(-3px);
+}
+
+@media (hover: hover) {
+  .jovy-account .account-list-card:hover {
+    border-color: var(--rec-teal);
+    box-shadow: 0 18px 28px -24px rgb(13 59 110 / 0.45);
+    transform: translateY(-3px);
+  }
+}
+
+.jovy-account .account-list-card__arrow {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rec-cream);
+  color: var(--rec-ink-soft);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .jovy-account .account-list-card:hover .account-list-card__arrow {
+    background: var(--rec-berry);
+    color: #fff;
+  }
+}
+
+.jovy-account .account-count-chip {
+  display: inline-flex;
+  min-width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--rec-edge);
+  border-radius: 999px;
+  background: var(--rec-butter);
+  color: var(--rec-ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.jovy-account .account-list-product {
+  overflow: hidden;
+  border: 1px solid var(--rec-edge);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 26px -22px rgb(13 59 110 / 0.5);
+}
+
+.jovy-account .account-list-product__media {
+  position: relative;
+  display: grid;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  overflow: hidden;
+  padding: 1rem;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 24px, var(--rec-rule) 24px 25px),
+    radial-gradient(circle at 50% 46%, #fffdf5 0%, var(--rec-butter) 80%);
+}
+
+.jovy-account .account-flag {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--rec-edge);
+  border-radius: 4px;
+  background: var(--rec-butter);
+  color: var(--rec-ink);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  box-shadow: 0 1px 0 rgb(13 59 110 / 0.12);
+}
+
+/* ---------- Pedidos, perfil y avisos ---------- */
+
+.jovy-account .account-order-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.jovy-account .account-order-thumb {
+  display: grid;
+  place-items: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  overflow: hidden;
+  border: 1px solid var(--rec-edge);
+  border-radius: 10px;
+  background: var(--rec-paper);
+  box-shadow: 0 6px 10px -8px rgb(13 59 110 / 0.45);
+}
+
+.jovy-account .account-order-item__thumb {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--rec-edge);
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 20px, var(--rec-rule) 20px 21px),
+    var(--rec-paper);
+}
+
+.jovy-account .account-profile-card {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 26px, var(--rec-rule) 26px 27px),
+    #fff;
+}
+
+.jovy-account .account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid rgb(0 175 170 / 0.35);
+  border-radius: 6px;
+  background: var(--rec-teal-soft);
+  color: var(--rec-teal-deep);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.jovy-account .account-field-box {
+  border: 1px dashed var(--rec-edge-strong);
+  border-radius: 12px;
+  background: var(--rec-paper);
+  padding: 0.8rem 0.9rem;
+}
+
+.jovy-account .account-hint {
+  border: 1px dashed var(--rec-edge-strong);
+  border-radius: 12px;
+  background: var(--rec-paper);
+  padding: 0.8rem 1rem;
+  color: var(--rec-ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.jovy-account .account-confirm {
+  border: 1px solid rgb(180 35 74 / 0.35);
+  border-radius: 12px;
+  background: var(--rec-blush);
+  padding: 0.8rem;
+}
+
+.jovy-account .account-restock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px dashed var(--rec-edge-strong);
+  border-radius: 10px;
+  background: var(--rec-paper);
+  padding: 0.65rem 0.85rem;
+}
+
+/* ---------- Páginas independientes: restablecer y verificar ---------- */
+
+.jovy-account .account-sheet {
+  position: relative;
+  overflow: hidden;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 2.4rem);
+  border: 1px solid var(--rec-edge);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 26px, var(--rec-rule) 26px 27px),
+    #fff;
+  box-shadow: 0 18px 30px -24px rgb(13 59 110 / 0.55);
+}
+
+.jovy-account .account-sheet::before {
+  content: "";
+  position: absolute;
+  top: 0.8rem;
+  right: 1.6rem;
+  width: 4.6rem;
+  height: 1.1rem;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(0 175 170 / 0.34) 0 5px,
+    rgb(255 255 255 / 0.55) 5px 10px
+  );
+  box-shadow: 0 2px 4px rgb(13 59 110 / 0.1);
+  transform: rotate(3deg);
+  pointer-events: none;
+}
+
+.jovy-account .account-sheet__body {
+  margin-top: 1.4rem;
+}
+
+/* ---------- Móvil: cabecera compacta, navegación ligera y acciones apiladas ---------- */
+
+@media (max-width: 639px) {
+  .jovy-account .account-shell {
+    gap: 1rem;
+  }
+
+  .jovy-account .account-hero {
+    padding: 1rem 1.05rem;
+    border-radius: 16px;
+  }
+
+  .jovy-account .account-hero::before {
+    display: none;
+  }
+
+  .jovy-account .account-hero__inner {
+    gap: 0.7rem;
+  }
+
+  .jovy-account .account-hero__identity {
+    gap: 0.7rem;
+  }
+
+  .jovy-account .account-hero__identity .account-avatar {
+    width: 3rem;
+    height: 3rem;
+    font-size: 1rem;
+  }
+
+  .jovy-account .account-hero__kicker {
+    font-size: 0.78rem;
+  }
+
+  .jovy-account .account-hero__title {
+    font-size: 1.45rem;
+  }
+
+  .jovy-account .account-hero__email {
+    font-size: 0.72rem;
+  }
+
+  .jovy-account .jovy-button.account-hero__logout {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .jovy-account .account-hero__logout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .jovy-account .account-heading {
+    font-size: 1.75rem;
+  }
+
+  .jovy-account .account-profile-card {
+    display: none;
+  }
+
+  .jovy-account .account-page-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .jovy-account .account-page-head > .jovy-button {
+    width: 100%;
+  }
+
+  .jovy-account .account-page-head__actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .jovy-account .account-page-head__actions > * {
+    width: 100%;
+  }
+
+  .jovy-account .account-order-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .jovy-account .account-order-head > div:last-child {
+    width: 100%;
+  }
+
+  .jovy-account .account-order-head .jovy-button {
+    width: 100%;
+  }
+
+  .jovy-account .account-list-hero {
+    padding: 1.55rem 1.15rem 1.25rem;
+    border-radius: 16px;
+  }
+
+  .jovy-account .account-list-cover--hero,
+  .jovy-account .account-list-cover--card {
+    aspect-ratio: 16 / 8;
+  }
+
+  .jovy-account .account-list-cover--summary {
+    aspect-ratio: 16 / 9;
+  }
+
+  .jovy-account .account-list-hero__cover {
+    margin-top: 0.25rem;
+  }
+}
+
+@media (max-width: 759px) {
+  .jovy-account .account-nav__panel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .jovy-account .account-nav__list {
+    gap: 0.45rem;
+  }
+
+  .jovy-account .account-nav__link {
+    gap: 0.45rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--rec-edge);
+    border-radius: 12px;
+    background: #fff;
+    font-size: 0.82rem;
+  }
+
+  .jovy-account .account-nav__link[aria-current="page"] {
+    border-color: var(--rec-berry);
+    background: var(--rec-berry);
+    color: #fff;
+  }
+
+  .jovy-account .account-nav__icon {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+}
+
+@media (hover: hover) and (max-width: 759px) {
+  .jovy-account .account-nav__link:not([aria-current="page"]):hover {
+    border-color: var(--rec-teal);
+    background: var(--rec-teal-soft);
+  }
+}
+
+/* Feedback táctil: sin estados hover persistentes en pantallas sin puntero fino. */
+
+@media (hover: none) {
+  .jovy-account .account-nav__link:not([aria-current="page"]):active,
+  .jovy-account .account-nav__extra-link:active,
+  .jovy-account .account-quick-link:active,
+  .jovy-account .account-back-link:active {
+    background: var(--rec-teal-soft);
+    color: var(--rec-ink);
+  }
+
+  .jovy-account .account-nav__link:not([aria-current="page"]):active .account-nav__icon {
+    background: var(--rec-butter);
+    color: var(--rec-ink);
+  }
+
+  .jovy-account .account-link:active {
+    color: var(--rec-berry);
+  }
+
+  .jovy-account .account-danger-link:active {
+    background: var(--rec-blush);
+  }
+
+  .jovy-account .account-tab:not([aria-pressed="true"]):active {
+    color: var(--rec-ink);
+  }
+
+  .jovy-account .account-stat:active,
+  .jovy-account .account-list-card:active {
+    border-color: var(--rec-teal);
+  }
+}
+
+/* ---------- Movimiento reducido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .jovy-account .jovy-card--lift:hover,
+  .jovy-account .jovy-card--lift:focus-within,
+  .jovy-account .account-stat:hover,
+  .jovy-account .account-list-card:hover,
+  .jovy-account .account-list-card:focus-within {
+    transform: none;
+  }
+}

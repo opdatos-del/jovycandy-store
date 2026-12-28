@@ -8,6 +8,7 @@ import { BellIcon as AnimatedBellIcon } from "@animateicons/react/lucide/bell-ic
 import { BookmarkIcon as AnimatedBookmarkIcon } from "@animateicons/react/lucide/bookmark-icon"
 import { CheckIcon as AnimatedCheckIcon } from "@animateicons/react/lucide/check-icon"
 import { HeartIcon as AnimatedHeartIcon } from "@animateicons/react/lucide/heart-icon"
+import { LogOutIcon as AnimatedLogOutIcon } from "@animateicons/react/lucide/log-out-icon"
 import { MenuIcon as AnimatedMenuIcon } from "@animateicons/react/lucide/menu-icon"
 import { PackageIcon as AnimatedPackageIcon } from "@animateicons/react/lucide/package-icon"
 import { PencilIcon as AnimatedPencilIcon } from "@animateicons/react/lucide/pencil-icon"
@@ -64,6 +65,7 @@ export const PackageIcon = createAnimatedIcon(AnimatedPackageIcon, "PackageIcon"
 export const PencilIcon = createAnimatedIcon(AnimatedPencilIcon, "PencilIcon")
 export const PlusIcon = createAnimatedIcon(AnimatedPlusIcon, "PlusIcon")
 export const CartIcon = createAnimatedIcon(AnimatedShoppingCartIcon, "CartIcon")
+export const LogOutIcon = createAnimatedIcon(AnimatedLogOutIcon, "LogOutIcon")
 export const TrashIcon = createAnimatedIcon(AnimatedTrashIcon, "TrashIcon")
 export const UserIcon = createAnimatedIcon(AnimatedUserIcon, "UserIcon")
 

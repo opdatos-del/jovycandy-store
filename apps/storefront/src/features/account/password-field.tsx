@@ -70,7 +70,7 @@ export function PasswordField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cx(
-            "min-h-12 w-full rounded-xl border bg-white py-3 pl-3.5 pr-14 text-base text-stone-900 outline-none transition",
+            "jovy-input min-h-12 w-full rounded-xl border bg-white py-3 pl-3.5 pr-14 text-base text-stone-900 outline-none transition",
             "placeholder:text-stone-400 focus:border-jovy-teal-deep focus:ring-2 focus:ring-jovy-teal-deep/25",
             error ? "border-jovy-danger" : "border-jovy-ink-line",
           )}

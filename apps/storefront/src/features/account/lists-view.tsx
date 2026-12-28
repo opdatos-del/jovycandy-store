@@ -85,8 +85,8 @@ export function AccountListsView({ locale }: { locale: Locale }) {
   return (
     <div className="grid gap-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight text-jovy-ink">{spanish ? "Mis listas" : "My lists"}</h2>
-        <p className="mt-1 text-sm leading-6 text-jovy-ink-soft">
+        <h2 className="account-heading">{spanish ? "Mis listas" : "My lists"}</h2>
+        <p className="account-lead">
           {spanish
             ? "Guarda antojos en favoritos u organiza listas propias. Son privadas: solo tú puedes verlas."
             : "Save treats to favorites or organize your own lists. They are private: only you can see them."}
@@ -125,15 +125,18 @@ export function AccountListsView({ locale }: { locale: Locale }) {
           {favorites ? (
             <Link
               href={`/${locale}/cuenta/listas/${encodeURIComponent(favorites.id)}`}
-              className="group relative grid overflow-hidden jovy-card jovy-card--lg jovy-card--lift p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:items-center sm:gap-6 sm:p-6"
+              className={`account-list-hero group grid ${
+                favorites.items.length
+                  ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] lg:items-center lg:gap-6"
+                  : ""
+              }`}
             >
-              <span aria-hidden="true" className="pointer-events-none absolute -left-14 -top-16 h-44 w-44 rounded-full bg-jovy-danger-soft" />
               <div className="relative min-w-0">
-                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-jovy-berry">
+                <span className="account-eyebrow inline-flex items-center gap-1.5">
                   <HeartIcon className="h-4 w-4" />
                   {spanish ? "Favoritos" : "Favorites"}
-                </p>
-                <h3 className="mt-2 text-2xl font-semibold tracking-tight text-jovy-ink">
+                </span>
+                <h3 className="account-heading-sm mt-2">
                   {spanish ? "Mis favoritos" : "My favorites"}
                 </h3>
                 <p className="mt-1 text-sm leading-6 text-jovy-ink-soft">
@@ -143,21 +146,23 @@ export function AccountListsView({ locale }: { locale: Locale }) {
                         : (spanish ? `${favorites.items.length} productos guardados para cuando quieras volver a ellos.` : `${favorites.items.length} saved products to come back to.`))
                     : (spanish ? "Todavía no tienes favoritos. Toca el corazón en cualquier producto." : "No favorites yet. Tap the heart on any product.")}
                 </p>
-                <span className={`${buttonClass("secondary", "sm")} mt-4 w-fit group-hover:border-jovy-ink/30`}>
+                <span className={`${buttonClass("secondary", "sm")} mt-4 w-full justify-center sm:w-fit`}>
                   {spanish ? "Ver mis favoritos" : "View my favorites"}
                   <ArrowRightIcon className="h-4 w-4" />
                 </span>
               </div>
-              <div className="relative mt-5 sm:mt-0">
-                <ListCover list={favorites} locale={locale} variant="hero" />
-              </div>
+              {favorites.items.length ? (
+                <div className="relative mt-5 lg:mt-0">
+                  <ListCover list={favorites} locale={locale} variant="hero" />
+                </div>
+              ) : null}
             </Link>
           ) : null}
 
           <div className="grid gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <SectionTitle as="h3">{spanish ? "Listas propias" : "Custom lists"}</SectionTitle>
-              <span className="inline-flex min-w-7 items-center justify-center rounded-full border border-jovy-ink-line bg-white px-2.5 py-1 text-xs font-semibold text-jovy-ink-soft">
+              <span className="account-count-chip">
                 {custom.length}
               </span>
             </div>
@@ -203,20 +208,20 @@ export function AccountListsView({ locale }: { locale: Locale }) {
             </form>
 
             {custom.length ? (
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid gap-4 lg:grid-cols-2">
                 {custom.map((list) => {
                   const count = list.items.length
                   return (
                     <li key={list.id} className="min-w-0">
                       <Link
                         href={`/${locale}/cuenta/listas/${encodeURIComponent(list.id)}`}
-                        className="group flex h-full flex-col overflow-hidden jovy-card jovy-card--lift p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                        className="account-list-card group p-3"
                       >
                         <ListCover list={list} locale={locale} />
                         <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
                           <div className="flex items-start justify-between gap-3">
-                            <h3 className="min-w-0 break-words text-base font-semibold leading-5 text-jovy-ink">{list.name}</h3>
-                            <span aria-hidden="true" className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-jovy-cream text-jovy-ink-soft transition-colors group-hover:bg-jovy-ink group-hover:text-white">
+                            <h3 className="account-heading-sm min-w-0 break-words">{list.name}</h3>
+                            <span aria-hidden="true" className="account-list-card__arrow mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full">
                               <ArrowRightIcon className="h-3.5 w-3.5" />
                             </span>
                           </div>
