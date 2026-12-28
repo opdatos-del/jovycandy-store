@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { MapPinIcon } from "@/components/icons"
-import { ArrowRightIcon, CartIcon, HeartIcon, UserIcon } from "@/components/icons-animated"
+import { ArrowRightIcon, CartIcon, HeartIcon, LogOutIcon, UserIcon } from "@/components/icons-animated"
 import { Alert, Button, Skeleton, TextField } from "@/components/ui/primitives"
 import type { Dictionary, Locale } from "@/lib/i18n"
 import type { Customer } from "@/lib/medusa/customer"
@@ -284,13 +284,13 @@ export function AccountShell({ locale, dictionary, children }: Props) {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-5xl" aria-busy="true">
+      <div className="account-auth-page" aria-busy="true">
         <span className="sr-only">{dictionary.commerce.loading}</span>
-        <div className="grid overflow-hidden jovy-card jovy-card--lg lg:grid-cols-[0.92fr_1.08fr]">
-          <Skeleton className="hidden min-h-[560px] rounded-none lg:block" />
-          <div className="grid gap-4 p-6 sm:p-8">
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-8 w-56 max-w-full" />
+        <div className="account-auth">
+          <Skeleton className="account-auth__skeleton" />
+          <div className="account-auth__panel grid gap-4">
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="h-12 w-56 max-w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
@@ -303,67 +303,64 @@ export function AccountShell({ locale, dictionary, children }: Props) {
 
   if (!customer) {
     return (
-      <div className="mx-auto w-full max-w-5xl">
-        <div className="overflow-hidden jovy-card jovy-card--lg">
-          <div className="grid lg:grid-cols-[0.92fr_1.08fr]">
-            <aside className="relative hidden min-h-[560px] flex-col overflow-hidden bg-jovy-ink p-8 text-white lg:flex">
-              <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-jovy-teal/25 blur-2xl" />
-              <span aria-hidden="true" className="pointer-events-none absolute -left-24 bottom-10 h-72 w-72 rounded-full border border-white/10" />
-              <span aria-hidden="true" className="pointer-events-none absolute right-10 top-40 h-3 w-3 rounded-full bg-jovy-berry" />
-
-              <div className="relative z-10">
-                <span className="inline-flex rounded-2xl bg-white p-2.5 shadow-jovy-float">
-                  <Image
-                    src="/assets/brand/logo/jovy-logo-480.webp"
-                    alt="Jovy"
-                    width={480}
-                    height={270}
-                    className="h-11 w-auto object-contain"
-                  />
-                </span>
-                <p className="mt-8 text-xs font-semibold uppercase tracking-[0.22em] text-jovy-teal-soft">
-                  {spanish ? "Tu espacio Jovy" : "Your Jovy space"}
-                </p>
-                <h2 className="mt-3 max-w-xs text-3xl font-semibold leading-tight tracking-tight">
-                  {spanish ? "Un espacio para tus antojos." : "A space for your cravings."}
-                </h2>
-                <p className="mt-3 max-w-xs text-sm leading-6 text-white/75">
-                  {spanish
-                    ? "Hechos para convivir, también cuando compras en línea."
-                    : "Made to share, online too."}
-                </p>
-              </div>
-
-              <div className="relative z-10 mt-auto flex items-end justify-between gap-4 pt-10">
-                <span className="grid h-48 w-48 place-items-center rounded-full bg-jovy-cream/95 p-4 shadow-jovy-float">
-                  <Image
-                    src="/assets/catalog/products/gummi-bears-640.webp"
-                    alt=""
-                    width={640}
-                    height={640}
-                    className="h-full w-full object-contain"
-                  />
-                </span>
+      <div className="account-auth-page">
+        <div className="account-auth">
+          <aside className="account-auth__aside">
+            <div className="account-auth__brand">
+              <span className="account-auth__logo">
                 <Image
-                  src="/hechos-para-convivir.webp"
-                  alt="Hechos para convivir"
-                  width={400}
-                  height={400}
-                  className="h-24 w-auto object-contain"
+                  src="/assets/brand/logo/jovy-logo-480.webp"
+                  alt="Jovy"
+                  width={480}
+                  height={270}
+                  className="h-11 w-auto object-contain"
                 />
-              </div>
-            </aside>
+              </span>
+              <span className="account-kicker">
+                {spanish ? "Tu espacio Jovy" : "Your Jovy space"}
+              </span>
+              <h2 className="account-auth__title">
+                {spanish
+                  ? <>Un espacio para tus <em>antojos</em>.</>
+                  : <>A space for your <em>cravings</em>.</>}
+              </h2>
+              <p className="account-auth__copy">
+                {spanish
+                  ? "Hechos para convivir, también cuando compras en línea."
+                  : "Made to share, online too."}
+              </p>
+            </div>
 
-            <div className="p-5 sm:p-8">
+            <div className="account-auth__media">
+              <span className="account-auth__photo">
+                <Image
+                  src="/assets/catalog/products/gummi-bears-640.webp"
+                  alt=""
+                  width={640}
+                  height={640}
+                  className="h-full w-full object-contain"
+                />
+              </span>
+              <Image
+                src="/hechos-para-convivir.webp"
+                alt="Hechos para convivir"
+                width={400}
+                height={400}
+                className="account-auth__stamp"
+              />
+            </div>
+          </aside>
+
+          <div className="account-auth__panel">
               {verification ? (
                 <>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-jovy-berry">
+                  <span className="account-kicker account-kicker--berry">
                     {spanish ? "JovyCandy · Cuenta" : "JovyCandy · Account"}
-                  </p>
-                  <h1 className="mt-2 text-3xl font-semibold tracking-tight text-jovy-ink">
+                  </span>
+                  <h1 className="account-title">
                     {dictionary.account.verifyTitle}
                   </h1>
-                  <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
+                  <p className="account-lead">
                     {dictionary.account.verifyLead}{" "}
                     <strong className="break-all font-semibold text-jovy-ink">{verification.email}</strong>.
                   </p>
@@ -390,7 +387,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                         type="button"
                         onClick={() => void resendCode()}
                         disabled={busy}
-                        className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4 disabled:opacity-50"
+                        className="account-link disabled:opacity-50"
                       >
                         {dictionary.account.resendCode}
                       </button>
@@ -398,7 +395,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                         type="button"
                         onClick={changeEmail}
                         disabled={busy}
-                        className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4 disabled:opacity-50"
+                        className="account-link disabled:opacity-50"
                       >
                         {dictionary.account.changeEmail}
                       </button>
@@ -410,7 +407,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                   <div
                     role="group"
                     aria-label={spanish ? "Entrar o crear cuenta" : "Sign in or create account"}
-                    className="flex rounded-full border border-jovy-ink-line bg-jovy-sand p-1"
+                    className="account-tabs"
                   >
                     {([
                       ["login", dictionary.account.login],
@@ -421,24 +418,20 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                         type="button"
                         aria-pressed={mode === value}
                         onClick={() => changeMode(value)}
-                        className={`min-h-10 flex-1 rounded-full px-3 text-sm font-semibold transition ${
-                          mode === value
-                            ? "bg-jovy-ink text-white shadow-sm"
-                            : "text-jovy-ink-soft hover:text-jovy-ink"
-                        }`}
+                        className="account-tab"
                       >
                         {label}
                       </button>
                     ))}
                   </div>
 
-                  <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-jovy-berry">
+                  <span className="account-kicker account-kicker--berry mt-6">
                     {spanish ? "JovyCandy · Cuenta" : "JovyCandy · Account"}
-                  </p>
-                  <h1 className="mt-2 text-3xl font-semibold tracking-tight text-jovy-ink">
+                  </span>
+                  <h1 className="account-title">
                     {mode === "login" ? dictionary.account.loginTitle : dictionary.account.registerTitle}
                   </h1>
-                  <p className="mt-2 text-sm leading-6 text-jovy-ink-soft">
+                  <p className="account-lead">
                     {mode === "login" ? dictionary.account.loginLead : dictionary.account.registerLead}
                   </p>
 
@@ -481,7 +474,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                       <div className="-mt-1 text-right">
                         <Link
                           href={`/${locale}/restablecer`}
-                          className="text-xs font-medium text-jovy-ink-soft underline underline-offset-4 hover:text-jovy-ink"
+                          className="account-link text-xs"
                         >
                           {dictionary.account.forgotPassword}
                         </Link>
@@ -500,7 +493,7 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                 </>
               )}
 
-              <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-jovy-ink-soft">
+              <p className="account-note">
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" className="mt-0.5 shrink-0">
                   <rect x="4" y="10" width="16" height="11" rx="2.5" />
                   <path d="M8 10V7a4 4 0 0 1 8 0v3" />
@@ -510,12 +503,11 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                   : "Your session is stored in an HttpOnly cookie. Your password is never stored in the browser."}
               </p>
 
-              <div className="mt-5 border-t border-jovy-ink-line pt-4">
-                <Link href={`/${locale}/catalogo`} className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4">
+              <div className="account-divider">
+                <Link href={`/${locale}/catalogo`} className="account-link">
                   {spanish ? "Seguir comprando como invitado" : "Continue as a guest"}
                 </Link>
               </div>
-            </div>
           </div>
         </div>
       </div>
@@ -527,40 +519,46 @@ export function AccountShell({ locale, dictionary, children }: Props) {
 
   return (
     <AccountContext.Provider value={{ customer, busy, refreshCustomer, logout }}>
-      <div className="grid min-w-0 grid-cols-1 gap-6">
-        <header className="relative overflow-hidden jovy-card jovy-card--lg jovy-card--ink p-5 text-white sm:p-7">
-          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-jovy-teal/25 blur-2xl" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/4 h-48 w-48 rounded-full border border-white/10" />
-          <span aria-hidden="true" className="pointer-events-none absolute right-24 top-5 h-2.5 w-2.5 rounded-full bg-jovy-berry" />
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+      <div className="account-shell grid min-w-0 grid-cols-1 gap-6">
+        <header className="account-hero">
+          <div className="account-hero__inner">
+            <div className="account-hero__identity">
               <AccountAvatar
                 firstName={customer.first_name}
                 lastName={customer.last_name}
                 email={customer.email}
               />
               <div className="min-w-0">
-                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-jovy-teal-soft">
+                <p className="account-hero__kicker">
                   {spanish ? "Tu espacio Jovy" : "Your Jovy space"}
                 </p>
-                <h1 className="mt-0.5 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
+                <h1 className="account-hero__title">
                   {customer.first_name
                     ? (spanish ? `Hola, ${customer.first_name}` : `Hello, ${customer.first_name}`)
                     : dictionary.account.title}
                 </h1>
-                <p className="mt-0.5 break-all text-sm text-white/75">{customer.email}</p>
+                <p className="account-hero__email">{customer.email}</p>
               </div>
             </div>
-            <Button variant="inverse" size="sm" onClick={() => void logout()} disabled={busy} className="min-h-11">
-              {dictionary.account.logout}
+            <Button
+              variant="inverse"
+              size="sm"
+              onClick={() => void logout()}
+              disabled={busy}
+              className="account-hero__logout min-h-11"
+              aria-label={dictionary.account.logout}
+              title={dictionary.account.logout}
+            >
+              <LogOutIcon className="h-4 w-4 sm:hidden" />
+              <span className="account-hero__logout-label">{dictionary.account.logout}</span>
             </Button>
           </div>
         </header>
 
-        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
-          <nav aria-label={spanish ? "Secciones de mi cuenta" : "Account sections"} className="min-w-0 max-w-full lg:sticky lg:top-28">
-            <div className="jovy-card p-2">
-              <ul className="grid w-full max-w-full grid-cols-2 gap-1 lg:grid-cols-1">
+        <div className="account-layout">
+          <nav aria-label={spanish ? "Secciones de mi cuenta" : "Account sections"} className="account-nav">
+            <div className="account-nav__panel">
+              <ul className="account-nav__list">
                 {navItems.map((item) => {
                   const active = isActive(item.path)
                   return (
@@ -568,20 +566,9 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                       <Link
                         href={`${base}${item.path}`}
                         aria-current={active ? "page" : undefined}
-                        className={`group flex min-h-11 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2 sm:gap-2.5 sm:px-3 ${
-                          active
-                            ? "bg-jovy-ink text-white shadow-sm"
-                            : "text-jovy-ink-soft hover:bg-jovy-cream hover:text-jovy-ink"
-                        }`}
+                        className="account-nav__link"
                       >
-                        <span
-                          aria-hidden="true"
-                          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${
-                            active
-                              ? "bg-white/15 text-white"
-                              : "bg-jovy-cream text-jovy-ink group-hover:bg-jovy-teal-soft group-hover:text-jovy-teal-deep"
-                          }`}
-                        >
+                        <span aria-hidden="true" className="account-nav__icon">
                           <NavIcon name={item.icon} />
                         </span>
                         <span className="min-w-0 truncate">{labels[item.key]}</span>
@@ -591,16 +578,16 @@ export function AccountShell({ locale, dictionary, children }: Props) {
                 })}
               </ul>
             </div>
-            <div className="mt-4 hidden rounded-jovy border border-jovy-ink-line bg-jovy-sand p-2 lg:grid lg:gap-1">
+            <div className="account-nav__extra">
               <Link
                 href={`/${locale}/carrito`}
-                className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-jovy-ink-soft transition-colors hover:bg-white hover:text-jovy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                className="account-nav__extra-link"
               >
                 <CartIcon className="h-4 w-4" /> {spanish ? "Mi carrito" : "My cart"}
               </Link>
               <Link
                 href={`/${locale}/catalogo`}
-                className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-jovy-ink-soft transition-colors hover:bg-white hover:text-jovy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                className="account-nav__extra-link"
               >
                 <ArrowRightIcon className="h-4 w-4" /> {spanish ? "Ir al catálogo" : "Go to catalog"}
               </Link>

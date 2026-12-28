@@ -110,7 +110,7 @@ export function PasswordReset({ token, locale, dictionary }: Props) {
         </Button>
         <Link
           href={`/${locale}/cuenta`}
-          className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4"
+          className="account-link"
         >
           {dictionary.account.backToLogin}
         </Link>
@@ -139,7 +139,7 @@ export function PasswordReset({ token, locale, dictionary }: Props) {
       </Button>
       <Link
         href={`/${locale}/cuenta`}
-        className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4"
+        className="account-link"
       >
         {dictionary.account.backToLogin}
       </Link>

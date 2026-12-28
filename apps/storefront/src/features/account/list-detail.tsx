@@ -169,7 +169,7 @@ export function AccountListDetail({ locale, listId }: { locale: Locale; listId: 
       <div className="grid gap-4">
         <Link
           href={`/${locale}/cuenta/listas`}
-          className="inline-flex min-h-10 w-fit items-center gap-2 rounded-full px-2.5 text-sm font-semibold text-jovy-ink-soft transition-colors hover:bg-white hover:text-jovy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+          className="account-back-link"
         >
           <ArrowLeftIcon className="h-4 w-4" />
           {spanish ? "Volver a mis listas" : "Back to my lists"}
@@ -190,16 +190,16 @@ export function AccountListDetail({ locale, listId }: { locale: Locale; listId: 
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="account-page-head flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/${locale}/cuenta/listas`}
-          className="inline-flex min-h-10 items-center gap-2 rounded-full px-2.5 text-sm font-semibold text-jovy-ink-soft transition-colors hover:bg-white hover:text-jovy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+          className="account-back-link"
         >
           <ArrowLeftIcon className="h-4 w-4" />
           {spanish ? "Volver a mis listas" : "Back to my lists"}
         </Link>
         {!isFavorites ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="account-page-head__actions flex flex-wrap gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -228,14 +228,14 @@ export function AccountListDetail({ locale, listId }: { locale: Locale; listId: 
         ) : null}
       </div>
 
-      <section className="overflow-hidden jovy-card jovy-card--lg p-5 sm:p-6">
-        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
+      <section className="account-list-hero">
+        <div className={total ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_12rem] lg:items-center" : "min-w-0"}>
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-jovy-berry">
+            <span className="account-eyebrow inline-flex items-center gap-1.5">
               {isFavorites ? <HeartIcon className="h-4 w-4" /> : <ListIcon className="h-4 w-4" />}
               {isFavorites ? (spanish ? "Favoritos" : "Favorites") : (spanish ? "Lista privada" : "Private list")}
-            </p>
-            <h2 className="mt-1.5 break-words text-2xl font-semibold tracking-tight text-jovy-ink sm:text-3xl">{title}</h2>
+            </span>
+            <h2 className="account-heading mt-1.5 break-words">{title}</h2>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-jovy-ink-soft">
               <span>{total} {total === 1 ? (spanish ? "producto" : "product") : (spanish ? "productos" : "products")}</span>
               <span aria-hidden="true">·</span>
@@ -244,17 +244,12 @@ export function AccountListDetail({ locale, listId }: { locale: Locale; listId: 
                 {spanish ? "Privada" : "Private"}
               </span>
             </p>
-            {!total ? (
-              <p className="mt-3 max-w-md text-sm leading-6 text-jovy-ink-soft">
-                {isFavorites
-                  ? (spanish ? "Abre un producto y toca el corazón para guardarlo aquí." : "Open a product and tap the heart to save it here.")
-                  : (spanish ? "Abre un producto y usa «Guardar en lista» para agregarlo aquí." : "Open a product and use “Save to list” to add it here.")}
-              </p>
-            ) : null}
           </div>
-          <div className="mx-auto w-full max-w-[18rem] sm:mx-0 sm:max-w-none">
-            <ListCover list={list} locale={locale} variant="summary" />
-          </div>
+          {total ? (
+            <div className="account-list-hero__cover mx-auto w-full max-w-[18rem] lg:mx-0 lg:max-w-none">
+              <ListCover list={list} locale={locale} variant="summary" />
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -345,16 +340,16 @@ export function AccountListDetail({ locale, listId }: { locale: Locale; listId: 
           action={<Link href={`/${locale}/catalogo`} className={buttonClass("primary", "sm")}>{spanish ? "Explorar catálogo" : "Explore catalog"}</Link>}
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           {list.items.map(({ id, variant }) => {
             const onSale = variant?.originalPrice != null && variant.price != null && variant.originalPrice > variant.price
             const pending = pendingItem === id
             return (
               <li
                 key={id}
-                className={`group flex flex-col overflow-hidden jovy-card jovy-card--lift ${pending ? "opacity-70" : ""}`}
+                className={`account-list-product group flex flex-col overflow-hidden ${pending ? "opacity-70" : ""}`}
               >
-                <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-jovy-cream p-4">
+                <div className="account-list-product__media">
                   {variant?.thumbnail ? (
                     <Link
                       href={`/${locale}/productos/${encodeURIComponent(variant.product.handle)}`}
@@ -374,7 +369,7 @@ export function AccountListDetail({ locale, listId }: { locale: Locale; listId: 
                     <span aria-hidden="true" className="h-12 w-12 rounded-full bg-jovy-teal/20" />
                   )}
                   {onSale ? (
-                    <span className="absolute left-3 top-3 rounded-full bg-jovy-berry px-2.5 py-1 text-[0.6875rem] font-semibold text-white">
+                    <span className="account-flag">
                       {spanish ? "Oferta" : "Sale"}
                     </span>
                   ) : null}
@@ -386,14 +381,14 @@ export function AccountListDetail({ locale, listId }: { locale: Locale; listId: 
                       <div className="min-w-0">
                         <Link
                           href={`/${locale}/productos/${encodeURIComponent(variant.product.handle)}`}
-                          className="text-base font-semibold leading-5 text-jovy-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                          className="account-product-title underline-offset-4 hover:underline"
                         >
                           {variant.product.title}
                         </Link>
                         {variant.title ? <p className="mt-0.5 text-xs text-jovy-ink-soft">{variant.title}</p> : null}
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-base font-semibold text-jovy-ink">
+                        <p className="account-price text-base font-semibold">
                           {variant.price !== null && variant.price !== undefined
                             ? formatMoney(variant.price, variant.currencyCode ?? "mxn", locale)
                             : (spanish ? "Precio no disponible" : "Price unavailable")}

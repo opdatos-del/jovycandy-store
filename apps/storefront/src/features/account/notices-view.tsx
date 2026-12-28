@@ -114,10 +114,10 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="account-page-head flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-jovy-ink">{spanish ? "Notificaciones" : "Notifications"}</h2>
-          <p className="mt-1 text-sm leading-6 text-jovy-ink-soft">
+          <h2 className="account-heading">{spanish ? "Notificaciones" : "Notifications"}</h2>
+          <p className="account-lead">
             {spanish ? "Novedades reales de tus pedidos. Nada de avisos simulados." : "Real updates about your orders. No simulated notices."}
           </p>
         </div>
@@ -224,7 +224,7 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
             {restock.length ? (
               <ul className="mt-3 grid gap-2">
                 {restock.map((subscription) => (
-                  <li key={subscription.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-jovy-ink-line bg-jovy-sand/50 px-3 py-2.5">
+                  <li key={subscription.id} className="account-restock-row">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-jovy-ink">
                         {subscription.product_title ?? (spanish ? "Presentación agotada" : "Out-of-stock option")}
@@ -240,7 +240,7 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
                       type="button"
                       disabled={busy}
                       onClick={() => void cancelRestock(subscription.id)}
-                      className="min-h-9 text-xs font-semibold text-jovy-danger underline underline-offset-4 disabled:opacity-50"
+                      className="account-danger-link disabled:opacity-50"
                     >
                       {spanish ? "Cancelar aviso" : "Cancel alert"}
                     </button>
@@ -270,7 +270,7 @@ export function AccountNoticesView({ locale }: { locale: Locale }) {
               onChange={(checked) => { setMarketingDraft(checked); setMarketingNotice("") }}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Button size="sm" className="min-h-11" disabled={!marketingDirty || busy} onClick={() => void saveMarketing()}>
+              <Button size="sm" className="min-h-11 w-full sm:w-auto" disabled={!marketingDirty || busy} onClick={() => void saveMarketing()}>
                 {busy ? (spanish ? "Guardando…" : "Saving…") : (spanish ? "Guardar preferencia" : "Save preference")}
               </Button>
               {marketingNotice ? <p role="status" className="text-sm font-medium text-jovy-teal-deep">{marketingNotice}</p> : null}

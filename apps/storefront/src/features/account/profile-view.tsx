@@ -115,26 +115,25 @@ export function AccountProfileView({ locale }: { locale: Locale }) {
   return (
     <div className="grid gap-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight text-jovy-ink">{spanish ? "Mi perfil" : "My profile"}</h2>
-        <p className="mt-1 text-sm leading-6 text-jovy-ink-soft">
+        <h2 className="account-heading">{spanish ? "Mi perfil" : "My profile"}</h2>
+        <p className="account-lead">
           {spanish ? "Mantén tus datos al día. El correo de acceso se mantiene protegido." : "Keep your details up to date. Your sign-in email stays protected."}
         </p>
       </header>
 
-      <Card className="relative overflow-hidden p-5 sm:p-6">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-jovy-teal-soft" />
+      <Card className="account-profile-card relative overflow-hidden p-5 sm:p-6">
         <div className="relative flex flex-wrap items-center gap-4">
           <AccountAvatar size="lg" firstName={fields.first_name} lastName={fields.last_name} email={customer.email} />
           <div className="min-w-0 flex-1">
-            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-jovy-teal-deep">
+            <span className="account-kicker">
               {spanish ? "Cuenta Jovy" : "Jovy account"}
-            </p>
-            <p className="mt-0.5 break-words text-xl font-semibold text-jovy-ink">
+            </span>
+            <p className="account-heading-sm mt-2 break-words">
               {fullName || (spanish ? "Tu perfil" : "Your profile")}
             </p>
             <p className="mt-0.5 break-all text-sm text-jovy-ink-soft">{customer.email}</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-jovy-teal/40 bg-white px-3 py-1 text-xs font-semibold text-jovy-teal-deep">
+          <span className="account-pill basis-full sm:basis-auto">
             <CheckIcon className="h-3.5 w-3.5" />
             {spanish ? "Sesión iniciada" : "Signed in"}
           </span>
@@ -183,10 +182,10 @@ export function AccountProfileView({ locale }: { locale: Locale }) {
               />
               {saved ? (
                 <Alert tone="success">
-                  <span className="inline-flex items-center gap-2">
+                  <div className="inline-flex items-center gap-2">
                     <CheckIcon className="h-4 w-4" />
                     {spanish ? "Cambios guardados." : "Changes saved."}
-                  </span>
+                  </div>
                 </Alert>
               ) : null}
               <div>
@@ -204,7 +203,7 @@ export function AccountProfileView({ locale }: { locale: Locale }) {
               description={spanish ? "Tu correo de acceso está protegido." : "Your sign-in email stays protected."}
             />
             <div className="mt-5 grid gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-jovy-ink-line bg-white px-3.5 py-3">
+              <div className="account-field-box flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-[0.1em] text-jovy-ink-soft">
                     {spanish ? "Correo electrónico" : "Email address"}
@@ -221,7 +220,7 @@ export function AccountProfileView({ locale }: { locale: Locale }) {
                   ? "El correo de acceso no se puede cambiar desde aquí mientras no exista un flujo verificado de cambio."
                   : "The sign-in email cannot be changed here until a verified change flow exists."}
               </p>
-              <Link href={`/${locale}/restablecer`} className={`${buttonClass("secondary", "sm")} min-h-11 w-fit`}>
+              <Link href={`/${locale}/restablecer`} className={`${buttonClass("secondary", "sm")} min-h-11 w-full justify-center sm:w-fit`}>
                 {spanish ? "Restablecer contraseña" : "Reset password"}
               </Link>
             </div>
@@ -252,14 +251,14 @@ export function AccountProfileView({ locale }: { locale: Locale }) {
           )}
           {marketing !== null ? (
             <div className="flex flex-wrap items-center gap-3">
-              <Button size="sm" className="min-h-11" onClick={() => void saveMarketing()} disabled={!marketingDirty || marketingBusy}>
+              <Button size="sm" className="min-h-11 w-full sm:w-auto" onClick={() => void saveMarketing()} disabled={!marketingDirty || marketingBusy}>
                 {marketingBusy ? (spanish ? "Guardando…" : "Saving…") : (spanish ? "Guardar preferencia" : "Save preference")}
               </Button>
               {marketingNotice ? (
-                <p role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-jovy-teal-deep">
+                <span role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-jovy-teal-deep">
                   <CheckIcon className="h-4 w-4" />
                   {marketingNotice}
-                </p>
+                </span>
               ) : null}
               {marketingDirty && !marketingBusy ? (
                 <p role="status" className="text-xs text-jovy-ink-soft">

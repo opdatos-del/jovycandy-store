@@ -123,9 +123,9 @@ export function OrderCard({ order, locale }: { order: CustomerOrder; locale: Loc
 
       {order.items.length ? (
         <div className="flex items-center gap-3">
-          <div className="flex -space-x-2" aria-hidden="true">
+          <div className="account-order-thumbs" aria-hidden="true">
             {order.items.slice(0, 4).map((item) => (
-              <span key={item.id} className="grid h-11 w-11 place-items-center overflow-hidden rounded-full border-2 border-white bg-jovy-sand">
+              <span key={item.id} className="account-order-thumb">
                 {item.thumbnail ? (
                   <img src={item.thumbnail} alt="" width={44} height={44} loading="lazy" className="h-full w-full object-contain p-1" />
                 ) : (

@@ -56,11 +56,18 @@ token no se entrega a JavaScript del navegador.
 
 ## UI
 
-El acceso es una pieza de marca: panel editorial con logotipo, producto y sello
-«Hechos para convivir» en escritorio; en móvil se apoya en el encabezado del
-sitio. Incluye selector Entrar/Crear cuenta, campos con validación contextual,
-revelado de contraseña accesible, aviso de Bloq Mayús y nota de sesión HttpOnly.
-No se muestran tarjetas de beneficios apiladas.
+El área de cuenta usa el tema Recetario del catálogo y la ficha de producto:
+papel crema con renglones, cintas washi, tipografía serif Playfair y acentos
+berry/teal. Los estilos viven en `src/styles/account/account.css`, se importan
+desde `/{locale}/cuenta`, `/{locale}/restablecer` y `/{locale}/verificar`, y
+quedan scopeados en `.jovy-account` para no alterar checkout ni carrito.
+
+El acceso es una pieza de marca: panel de papel con logotipo en tarjeta, titular
+serif, producto en foto polaroid y sello «Hechos para convivir» en escritorio; en
+móvil se apoya en el encabezado del sitio. Incluye selector Entrar/Crear cuenta,
+campos con validación contextual, revelado de contraseña accesible, aviso de
+Bloq Mayús y nota de sesión HttpOnly. No se muestran tarjetas de beneficios
+apiladas.
 
 El alta y el acceso pasan por los route handlers del BFF con validación de
 servidor, comparación de origen y `Sec-Fetch-Site`, mensajes genéricos de
@@ -69,17 +76,27 @@ cada 10 minutos por cuenta; 40 y 20 por IP). En producción el límite en memori
 debe complementarse con el proxy o un almacén distribuido.
 
 El espacio de cuenta usa navegación real con rutas independientes, no anclas
-apiladas. Un encabezado de marca en azul tinta presenta el avatar de iniciales,
-el saludo, el correo y el cierre de sesión; el menú lateral y el de móvil viven
-en una tarjeta con iconos y estado activo. La primera pantalla es un resumen:
-tarjetas de pedidos, listas propias, direcciones y avisos sin leer; último pedido
+apiladas. Un encabezado de papel con renglones y cinta washi presenta el avatar
+de iniciales, el saludo serif, el correo y el cierre de sesión; el menú lateral y
+el de móvil viven en tarjetas con iconos, borde de papel y estado activo en
+berry. Desde 760 px la navegación pasa a barra lateral fija; en móvil se compacta
+el encabezado (salida como botón de icono con nombre accesible), la navegación se
+dispone en botones de dos columnas y las acciones de página ocupan todo el ancho.
+Las listas y direcciones usan una sola columna hasta que hay espacio suficiente, y
+las portadas decorativas de listas vacías no se muestran. Los estados `:hover` se
+limitan a dispositivos con puntero fino; en táctil se usa feedback `:active` para
+evitar colores de hover pegados tras el toque. La primera pantalla es un resumen: tarjetas de pedidos, listas propias,
+direcciones y avisos sin leer; último pedido
 con estado real de pedido, pago y envío, carrito pendiente, vista previa de
 favoritos y accesos rápidos. No inventa datos: cuando falta un pedido, una lista
 o una dirección muestra un estado vacío con la acción que lo resuelve y, si la
 carga falla, permite reintentar.
 
-Las listas muestran portadas construidas con miniaturas reales del catálogo,
-una tarjeta destacada para favoritos y tarjetas para las listas propias. Crear
+Las listas muestran portadas construidas con miniaturas reales del catálogo
+sobre papel con renglones, una tarjeta destacada para favoritos y tarjetas de
+papel para las listas propias con sello de oferta estilo recetario. Las portadas
+solo aparecen cuando la lista tiene productos; el estado vacío queda con su
+descripción y acción. Crear
 una lista valida el nombre en el envío y confirma con aviso; el detalle permite
 renombrar en línea, eliminar con confirmación visible en la misma página (sin
 `window.confirm`), agregar al carrito o quitar productos con su precio y

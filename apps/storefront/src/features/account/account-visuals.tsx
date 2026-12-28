@@ -35,7 +35,7 @@ export function AccountAvatar({
     <span
       aria-hidden="true"
       className={cx(
-        "grid shrink-0 place-items-center rounded-full border border-jovy-teal/30 bg-jovy-teal-soft font-semibold tracking-wide text-jovy-ink",
+        "account-avatar grid shrink-0 place-items-center rounded-full border border-jovy-teal/30 bg-jovy-teal-soft font-semibold tracking-wide text-jovy-ink",
         sizeClass,
         className,
       )}
@@ -65,14 +65,14 @@ export function AccountSectionHeading({
         {icon ? (
           <span
             aria-hidden="true"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-jovy-teal-soft text-jovy-teal-deep"
+            className="account-section-icon grid h-10 w-10 shrink-0 place-items-center rounded-full bg-jovy-teal-soft text-jovy-teal-deep"
           >
             {icon}
           </span>
         ) : null}
         <div className="min-w-0">
-          <Heading className="text-lg font-semibold tracking-tight text-jovy-ink">{title}</Heading>
-          {description ? <p className="mt-0.5 text-sm leading-5 text-jovy-ink-soft">{description}</p> : null}
+          <Heading className="account-section-title text-lg font-semibold tracking-tight text-jovy-ink">{title}</Heading>
+          {description ? <p className="account-section-desc mt-0.5 text-sm leading-5 text-jovy-ink-soft">{description}</p> : null}
         </div>
       </div>
       {action}
@@ -112,7 +112,7 @@ export function ListCover({
       <div
         aria-hidden="true"
         className={cx(
-          "relative grid place-items-center overflow-hidden rounded-xl border border-dashed border-jovy-ink-line bg-jovy-cream",
+          "account-list-cover account-list-cover--" + variant + " relative grid place-items-center overflow-hidden rounded-xl border border-dashed border-jovy-ink-line bg-jovy-cream",
           ratio,
         )}
       >
@@ -121,7 +121,7 @@ export function ListCover({
         <span className="relative grid justify-items-center gap-1.5 px-3 text-center">
           <span
             className={cx(
-              "grid h-11 w-11 place-items-center rounded-full bg-white shadow-jovy-card",
+              "account-list-cover__icon grid h-11 w-11 place-items-center rounded-full bg-white shadow-jovy-card",
               isFavorites ? "text-jovy-berry" : "text-jovy-teal-deep",
             )}
           >
@@ -153,7 +153,7 @@ export function ListCover({
     <div
       aria-hidden="true"
       className={cx(
-        "grid gap-1.5 overflow-hidden rounded-xl border border-jovy-ink-line bg-jovy-cream p-1.5",
+        "account-list-cover account-list-cover--" + variant + " grid gap-1.5 overflow-hidden rounded-xl border border-jovy-ink-line bg-jovy-cream p-1.5",
         ratio,
         layout,
       )}

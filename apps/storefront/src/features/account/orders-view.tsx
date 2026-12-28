@@ -46,8 +46,8 @@ export function AccountOrdersView({ locale }: { locale: Locale }) {
   return (
     <div className="grid gap-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight text-jovy-ink">{spanish ? "Mis pedidos" : "My orders"}</h2>
-        <p className="mt-1 text-sm leading-6 text-jovy-ink-soft">
+        <h2 className="account-heading">{spanish ? "Mis pedidos" : "My orders"}</h2>
+        <p className="account-lead">
           {spanish
             ? "Consulta el estado del pedido, del pago y del envío. Los importes son los que registró Medusa."
             : "Check order, payment and fulfillment status. Amounts are the ones recorded by Medusa."}

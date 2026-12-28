@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { MapPinIcon } from "@/components/icons"
 import { CheckIcon, PencilIcon, TrashIcon } from "@/components/icons-animated"
-import { Alert, Button, Card, EmptyState, StatusBadge, TextField } from "@/components/ui/primitives"
+import { Alert, Button, Card, EmptyState, StatusBadge, TextField, buttonClass } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerAddress } from "@/lib/medusa/customer"
 
@@ -153,14 +153,14 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="account-page-head flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-jovy-ink">{spanish ? "Mis direcciones" : "My addresses"}</h2>
-          <p className="mt-1 text-sm leading-6 text-jovy-ink-soft">
+          <h2 className="account-heading">{spanish ? "Mis direcciones" : "My addresses"}</h2>
+          <p className="account-lead">
             {spanish ? "Guarda las direcciones donde quieres recibir tus pedidos. La predeterminada se elige al pagar." : "Save the addresses where you want to receive orders. The default is preselected at checkout."}
           </p>
         </div>
-        {!formOpen ? (
+        {!formOpen && customer.addresses.length ? (
           <Button size="sm" className="min-h-11" onClick={() => open()}>
             {spanish ? "Agregar dirección" : "Add address"}
           </Button>
@@ -200,7 +200,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
       ) : null}
 
       {customer.addresses.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-4 lg:grid-cols-2">
           {customer.addresses.map((address) => {
             const confirming = confirmingId === address.id
             const headingId = `delete-address-${address.id}`
@@ -235,7 +235,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
                       id={`${headingId}-panel`}
                       role="alertdialog"
                       aria-labelledby={headingId}
-                      className="rounded-xl border border-jovy-danger/30 bg-jovy-danger-soft p-3"
+                      className="account-confirm"
                     >
                       <p id={headingId} className="text-sm font-semibold text-jovy-danger">
                         {spanish ? "¿Eliminar esta dirección?" : "Delete this address?"}
@@ -243,7 +243,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="inline-flex min-h-10 items-center rounded-full border border-jovy-danger/30 bg-white px-3.5 text-sm font-semibold text-jovy-danger transition-colors hover:bg-jovy-danger-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-danger focus-visible:ring-offset-2"
+                          className={buttonClass("danger", "sm")}
                           disabled={busy}
                           onClick={() => void remove(address.id)}
                         >
@@ -252,7 +252,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
                         <button
                           type="button"
                           autoFocus
-                          className="inline-flex min-h-10 items-center rounded-full border border-jovy-ink-line bg-white px-3.5 text-sm font-semibold text-jovy-ink transition-colors hover:bg-jovy-sand disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-teal-deep focus-visible:ring-offset-2"
+                          className={buttonClass("secondary", "sm")}
                           disabled={busy}
                           onClick={() => setConfirmingId(null)}
                         >
@@ -274,7 +274,7 @@ export function AccountAddressesView({ locale }: { locale: Locale }) {
                       <button
                         type="button"
                         disabled={busy}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-jovy-danger transition-colors hover:bg-jovy-danger-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jovy-danger focus-visible:ring-offset-2"
+                        className="account-danger-link disabled:opacity-50"
                         onClick={() => setConfirmingId(address.id)}
                       >
                         <TrashIcon className="h-3.5 w-3.5" />

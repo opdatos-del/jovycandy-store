@@ -41,7 +41,7 @@ export function VerificationLink({ token, locale, dictionary }: Props) {
     return (
       <div className="grid gap-4">
         <Alert tone="error">{dictionary.account.confirmMissing}</Alert>
-        <Link href={`/${locale}/cuenta`} className="text-sm font-medium text-jovy-ink-soft underline underline-offset-4">
+        <Link href={`/${locale}/cuenta`} className="account-link">
           {dictionary.account.goToAccount}
         </Link>
       </div>
