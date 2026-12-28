@@ -12,7 +12,7 @@ permissions:
 
 env:
   NODE_VERSION: "22.23.4"
-  PNPM_VERSION: "11.17.0"
+  PNPM_VERSION: "12.31.0"
 
 jobs:
   build-and-push:

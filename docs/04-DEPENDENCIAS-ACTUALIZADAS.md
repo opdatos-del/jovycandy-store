@@ -1,6 +1,6 @@
 # Dependencias actualizadas y compatibilidad
 
-**Fecha de verificación:** 2026-11-11
+**Fecha de verificación:** 2026-11-11 (pnpm revalidado el 2026-12-28)
 
 Las versiones se contrastaron contra el registro npm y la documentación oficial de Next.js, Medusa y pnpm. Se actualizaron a la versión publicada más reciente cuando era compatible; las restricciones explícitas se mantienen para no crear un árbol inválido.
 
@@ -19,6 +19,7 @@ Las versiones se contrastaron contra el registro npm y la documentación oficial
 | Backend | Zod | `4.6.7` | Última publicada dentro de v4 |
 | Backend | Vite | `8.3.7` | Última publicada |
 | Backend | Jest / tipos Jest | `30.5.2` / `30.0.0` | Últimas publicadas |
+| Toolchain | pnpm | `12.31.0` | Última publicada; fijada en `packageManager`, Dockerfiles, CI y bootstrap |
 
 ## Versiones deliberadamente compatibles
 
@@ -29,16 +30,17 @@ Las versiones se contrastaron contra el registro npm y la documentación oficial
 | React / React DOM del backend | `18.3.1` | Requisito peer de Medusa Admin y `@medusajs/draft-order@2.22.6`; el storefront sí usa React 19.3.1. |
 | Tipos React del backend | React 18 | Deben corresponder al React 18 requerido por Medusa Admin. |
 | `react-i18next` backend | `13.5.0` | Versión fijada por `@medusajs/dashboard@2.22.6`; no se salta a la mayor 18 sin soporte oficial. |
-| pnpm | `11.17.0` local | pnpm `12.18.0` es la última publicada, pero actualizar el binario global modificaría el entorno fuera de `prototipo` y requiere autorización explícita. |
 
 ## Resolución pnpm documentada
 
-Medusa requiere hoisting específico en `.npmrc` cuando se usa pnpm. Además, el upgrade mostró dos imports no declarados por paquetes Medusa:
+Medusa requiere hoisting específico en `pnpm-workspace.yaml` (`publicHoistPattern`) cuando se usa pnpm 12; pnpm 12 ya no lee esas opciones desde `.npmrc`. Además, el upgrade mostró dos imports no declarados por paquetes Medusa:
 
 - `@medusajs/eslint-plugin@2.22.6` importa `@typescript-eslint/typescript-estree`.
 - `@medusajs/framework@2.22.6` importa `typescript` durante el build.
 
 `pnpm-workspace.yaml` corrige ambos con `packageExtensions` limitadas a esas versiones, en lugar de usar overrides globales o depender de enlaces accidentales del workspace. Lint, typecheck y build posteriores validaron la resolución.
+
+Con pnpm 12, el lockfile incluye además el documento boot con la versión resuelta del gestor (`packageManagerDependencies`); es necesario para que `pnpm install --frozen-lockfile` funcione en CI e imágenes.
 
 ## Validación posterior a la actualización
 
@@ -47,6 +49,15 @@ Medusa requiere hoisting específico en `.npmrc` cuando se usa pnpm. Además, el
 - `pnpm typecheck` — correcto.
 - `pnpm build` — correcto para Next.js y Medusa/Admin.
 - Storefront temporal — HTTP 200 después del upgrade.
+
+### Actualización a pnpm 12.31.0 (2026-12-28)
+
+- `pnpm install --frozen-lockfile` — correcto con pnpm 12.31.0; sin cambios en las dependencias del proyecto.
+- `pnpm config list` — reconoce `publicHoistPattern` y `allowBuilds` desde `pnpm-workspace.yaml`.
+- `pnpm --dir apps/backend typecheck` y `pnpm --dir apps/backend lint` — correctos (0 errores; 49 advertencias preexistentes).
+- `pnpm --dir apps/backend test:unit` — correcto (82 suites, 700/700).
+- `pnpm --dir apps/storefront typecheck`, `eslint --quiet` y `test:scripts` — correctos (38/38).
+- `pnpm deploy --help` — confirma que `--legacy` sigue disponible para el Dockerfile del backend.
 
 ## Riesgos abiertos de dependencias
 

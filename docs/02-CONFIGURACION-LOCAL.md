@@ -5,7 +5,7 @@
 | Herramienta | Versión observada | Requisito del proyecto |
 | --- | --- | --- |
 | Node.js | `24.16.0` | `>=22.23.4 <25` |
-| pnpm | `11.17.0` | `>=11.17.0 <12` |
+| pnpm | `12.31.0` | `>=12.31.0 <13` |
 | Git | `2.53.0.windows.1` | Repositorio local |
 | PostgreSQL | servidor 18 en `127.0.0.1:5432` | PostgreSQL local |
 
@@ -248,4 +248,6 @@ sesión y comprobación de titularidad.
 
 ## Nota sobre pnpm
 
-pnpm 11 bloquea scripts de instalación no aprobados. El workspace usa el campo actual `allowBuilds`, no la opción retirada `onlyBuiltDependencies`. No cambie esta política a una aprobación global ni use `--force` para ocultar incompatibilidades.
+pnpm 12 bloquea scripts de instalación no aprobados. El workspace usa el campo actual `allowBuilds`, no la opción retirada `onlyBuiltDependencies`. No cambie esta política a una aprobación global ni use `--force` para ocultar incompatibilidades.
+
+La configuración `publicHoistPattern` que requiere Medusa vive en `pnpm-workspace.yaml`, porque pnpm 12 ya no lee esas opciones desde `.npmrc`.

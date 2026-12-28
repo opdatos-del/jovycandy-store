@@ -2,10 +2,10 @@
   "name": "jovycandy-prototipo",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.17.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=22.23.4 <25",
-    "pnpm": ">=11.17.0 <12"
+    "pnpm": ">=12.31.0 <13"
   },
   "scripts": {
     "dev": "pnpm -r --parallel dev",

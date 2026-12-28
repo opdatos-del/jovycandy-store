@@ -8,15 +8,15 @@ ENV PNPM_HOME="/pnpm" \
     PATH="$PNPM_HOME:$PATH" \
     NEXT_TELEMETRY_DISABLED=1
 
-RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
 WORKDIR /app
 
 FROM base AS deps
 
-# `.npmrc` es obligatorio: Medusa necesita los public-hoist-pattern del
+# `pnpm-workspace.yaml` es obligatorio: Medusa necesita los public-hoist-pattern del
 # monorepo. También se copian los manifests de ambos workspaces porque el
 # lockfile es único para todo el repositorio.
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/backend/package.json apps/backend/package.json
 COPY apps/storefront/package.json apps/storefront/package.json
 
@@ -62,7 +62,7 @@ ENV NODE_ENV=production \
 # pnpm se conserva para los comandos de staging que ejecutan `pnpm exec`.
 # El arranque normal usa el CLI con Node directamente.
 RUN corepack enable \
-    && corepack prepare pnpm@11.17.0 --activate \
+    && corepack prepare pnpm@12.31.0 --activate \
     && chown -R node:node /opt/corepack
 
 WORKDIR /app

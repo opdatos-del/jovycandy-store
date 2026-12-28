@@ -56,7 +56,7 @@ El App Router quedó en `apps/storefront/src/app`, en lugar de `apps/storefront/
 
 ## Workspace y builds de dependencias
 
-`pnpm-workspace.yaml` declara `apps/*` y reserva `packages/*` sin crear paquetes vacíos. La política de pnpm 11 permite exclusivamente scripts de build de `@medusajs/telemetry`, `@swc/core`, `esbuild`, `msgpackr-extract` y `protobufjs`, tras revisar que provienen del árbol generado por Medusa/Next. Otros scripts permanecen bloqueados por defecto.
+`pnpm-workspace.yaml` declara `apps/*` y reserva `packages/*` sin crear paquetes vacíos. La política de pnpm 12 permite exclusivamente scripts de build de `@medusajs/telemetry`, `@swc/core`, `esbuild`, `msgpackr-extract` y `protobufjs`, tras revisar que provienen del árbol generado por Medusa/Next. Otros scripts permanecen bloqueados por defecto.
 
 No hay Git anidado y el lockfile autoritativo es `pnpm-lock.yaml` de la raíz. `create-next-app` dejó además `apps/storefront/pnpm-lock.yaml`, un metadato redundante pendiente de eliminación autorizada. La extracción del backend eliminó únicamente el wrapper temporal y sus dependencias creados por el generador oficial en un intento que no terminó.
 
