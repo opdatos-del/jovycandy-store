@@ -45,7 +45,7 @@ export function LocationDialog({ dictionary }: LocationDialogProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) setOpen(false)
       }}
-      className="m-auto max-h-[92dvh] w-[min(96vw,64rem)] overflow-y-auto rounded-2xl bg-[#fffaf0] p-0 shadow-2xl backdrop:bg-stone-950/55 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[92dvh] w-[min(96vw,64rem)] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-stone-950/55 backdrop:backdrop-blur-sm"
     >
       <section>
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">

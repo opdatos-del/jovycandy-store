@@ -23,8 +23,8 @@ export function Certifications({ dictionary }: CertificationsProps) {
         paddingBottom: "clamp(4.5rem, 7vw, 7rem)",
       }}
     >
-      <SectionWave fill="#fff5d4" position="top" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[#fff5d4]" />
+      <SectionWave fill="#ffffff" position="top" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-white" />
       <div className="flex justify-center px-4">
         <h2 className="font-mono text-xs uppercase tracking-[0.35em] text-white/80 opacity-90 lg:text-sm">{dictionary.certifications.eyebrow}</h2>
       </div>

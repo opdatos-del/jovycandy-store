@@ -32,7 +32,7 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
 
   if (!order) {
     return (
-      <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
+      <main id="contenido" tabIndex={-1} className="bg-white pb-20 pt-28 sm:pt-32">
         <div className="mx-auto grid max-w-xl place-items-center gap-5 px-4 py-24 text-center">
           <h1 className="text-3xl font-semibold tracking-tight text-jovy-ink">
             {spanish ? "No hay un pedido confirmado" : "No confirmed order"}
@@ -52,7 +52,7 @@ export default async function ConfirmationRoute({ params }: ConfirmRouteProps) {
   const date = orderDate(order.createdAt, locale)
 
   return (
-    <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-24 sm:pt-28">
+    <main id="contenido" tabIndex={-1} className="bg-white pb-20 pt-24 sm:pt-28">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Card className="jovy-animate-in p-6 sm:p-8">
           <div className="flex flex-wrap items-start gap-4">

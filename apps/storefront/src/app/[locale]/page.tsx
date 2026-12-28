@@ -25,7 +25,7 @@ export default async function HomePage({ params }: HomePageProps) {
   const fallbackProducts: typeof products = []
 
   return (
-    <main id="contenido" tabIndex={-1} className="relative bg-[#fff5d4] selection:bg-[#0d3b6e] selection:text-white">
+    <main id="contenido" tabIndex={-1} className="relative bg-white selection:bg-[#0d3b6e] selection:text-white">
       <link rel="preload" as="image" href="/assets/marketing/frames/logo/frame-01.webp" fetchPriority="high" />
       <ScrollLogo banner={content.hint[0] ?? null} locale={locale as Locale} />
       <HeroPromo locale={locale} dictionary={dictionary} content={homeContent} />

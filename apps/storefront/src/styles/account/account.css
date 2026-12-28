@@ -24,7 +24,7 @@
   --rec-edge-strong: #d9c8a8;
   --rec-rule: rgb(13 59 110 / 0.065);
   color: var(--rec-ink);
-  background: var(--rec-cream);
+  background: #ffffff;
   font-family: var(--font-sans);
   line-height: 1.4;
   letter-spacing: 0;

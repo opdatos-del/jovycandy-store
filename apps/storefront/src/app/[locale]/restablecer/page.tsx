@@ -22,7 +22,7 @@ export default async function PasswordResetPage({
     <main
       id="contenido"
       tabIndex={-1}
-      className="jovy-account min-h-[calc(100svh-6rem)] bg-jovy-cream pb-16 pt-24 sm:pt-28"
+      className="jovy-account min-h-[calc(100svh-6rem)] bg-white pb-16 pt-24 sm:pt-28"
     >
       <div className="mx-auto w-full max-w-xl px-4 sm:px-6 lg:px-8">
         <section className="account-sheet">

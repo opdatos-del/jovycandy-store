@@ -15,7 +15,7 @@ export default function LocaleNotFound() {
   const spanish = locale === "es"
 
   return (
-    <main id="contenido" tabIndex={-1} className="bg-jovy-cream pb-20 pt-28 sm:pt-32">
+    <main id="contenido" tabIndex={-1} className="bg-white pb-20 pt-28 sm:pt-32">
       <div className="mx-auto max-w-xl px-4 sm:px-6">
         <Card className="p-8 text-center sm:p-10">
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-jovy-berry">404</p>

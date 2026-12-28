@@ -190,7 +190,7 @@ export function HeroPromo({ locale, dictionary, content }: HeroPromoProps) {
         className="pointer-events-none absolute -bottom-px left-0 z-[1] h-[clamp(4.5rem,8vw,11rem)] w-full"
         role="presentation"
       >
-        <path d="M0 132C110 102 216 95 319 100C422 105 517 129 629 136C741 143 853 133 962 118C1071 103 1177 83 1286 81C1346 80 1397 85 1440 92V160H0Z" fill="#fff5d4" />
+        <path d="M0 132C110 102 216 95 319 100C422 105 517 129 629 136C741 143 853 133 962 118C1071 103 1177 83 1286 81C1346 80 1397 85 1440 92V160H0Z" fill="#ffffff" />
       </svg>
     </section>
   )
