@@ -3,15 +3,20 @@
 import Link from "next/link"
 import { useRef, useState } from "react"
 
-import { Button, StatusBadge } from "@/components/ui/primitives"
-import { formatMoney } from "@/lib/commerce/format"
-import { fulfillmentStatus, orderDate, orderNumber, orderStatus, paymentStatus } from "@/lib/commerce/order-status"
+import { Button } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerOrder } from "@/lib/medusa/customer"
 
 import { jsonRequest } from "@/features/commerce/account-request"
 import { useCommerce } from "@/features/commerce/cart-provider"
 import { useToast } from "@/features/commerce/toast-provider"
+
+import {
+  OrderCardHeader,
+  OrderCardItems,
+  OrderCardPaymentHint,
+  OrderCardStatuses,
+} from "./order-card-parts"
 
 type ReorderReport = {
   added: number
@@ -92,56 +97,14 @@ export function BuyAgainButton({
 
 export function OrderCard({ order, locale }: { order: CustomerOrder; locale: Locale }) {
   const spanish = locale === "es"
-  const status = orderStatus(order.status, locale)
-  const payment = paymentStatus(order.paymentStatus, locale)
-  const fulfillment = fulfillmentStatus(order.fulfillmentStatus, locale)
-  const date = orderDate(order.createdAt, locale)
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0)
 
   return (
     <article className="grid gap-4 jovy-card p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-base font-semibold text-jovy-ink">
-            {spanish ? "Pedido" : "Order"} {orderNumber(order.displayId, order.id)}
-          </p>
-          <p className="mt-0.5 text-sm text-jovy-ink-soft">
-            {date ?? (spanish ? "Fecha no disponible" : "Date unavailable")}
-            {units ? ` · ${units} ${units === 1 ? (spanish ? "unidad" : "unit") : (spanish ? "unidades" : "units")}` : ""}
-          </p>
-        </div>
-        <p className="text-lg font-semibold text-jovy-ink">{formatMoney(order.total, order.currencyCode, locale)}</p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {status ? <StatusBadge tone={status.tone}>{status.label}</StatusBadge> : null}
-        {payment ? <StatusBadge tone={payment.tone}>{payment.label}</StatusBadge> : null}
-        {fulfillment && order.fulfillmentStatus !== "not_fulfilled" ? (
-          <StatusBadge tone={fulfillment.tone}>{fulfillment.label}</StatusBadge>
-        ) : null}
-      </div>
-
-      {order.items.length ? (
-        <div className="flex items-center gap-3">
-          <div className="account-order-thumbs" aria-hidden="true">
-            {order.items.slice(0, 4).map((item) => (
-              <span key={item.id} className="account-order-thumb">
-                {item.thumbnail ? (
-                  <img src={item.thumbnail} alt="" width={44} height={44} loading="lazy" className="h-full w-full object-contain p-1" />
-                ) : (
-                  <span className="h-4 w-4 rounded-full bg-jovy-teal/20" />
-                )}
-              </span>
-            ))}
-          </div>
-          <p className="min-w-0 text-sm text-jovy-ink-soft">
-            {order.items.slice(0, 3).map((item) => item.title).join(" · ")}
-            {order.items.length > 3 ? ` +${order.items.length - 3}` : ""}
-          </p>
-        </div>
-      ) : null}
-
-      {payment?.hint ? <p className="text-xs leading-5 text-jovy-ink-soft">{payment.hint}</p> : null}
+      <OrderCardHeader order={order} locale={locale} spanish={spanish} units={units} />
+      <OrderCardStatuses order={order} locale={locale} />
+      <OrderCardItems order={order} />
+      <OrderCardPaymentHint order={order} locale={locale} />
 
       <div className="flex flex-wrap items-center gap-3 border-t border-jovy-ink-line pt-4">
         <Link href={`/${locale}/cuenta/pedidos/${encodeURIComponent(order.id)}`} className="text-sm font-semibold text-jovy-ink underline underline-offset-4">
