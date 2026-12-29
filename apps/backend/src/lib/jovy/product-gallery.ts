@@ -15,7 +15,7 @@ const galleryProductSchema = z.object({
   images: z.array(z.url()).min(1),
 })
 
-export const jovyProductGalleryManifestSchema = z.object({
+const jovyProductGalleryManifestSchema = z.object({
   schema_version: z.literal(1),
   source: z.object({
     site_url: z.url(),
@@ -69,7 +69,7 @@ export function parseJovyProductGalleryManifest(
   return parsed
 }
 
-export function jovyProductGalleryFingerprint(images: string[]): string {
+function jovyProductGalleryFingerprint(images: string[]): string {
   return createHash("sha256").update(JSON.stringify(images)).digest("hex").slice(0, 16)
 }
 

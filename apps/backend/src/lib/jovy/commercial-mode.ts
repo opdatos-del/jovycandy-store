@@ -8,7 +8,7 @@ import type { QueryGraph } from "@jovy/lib/jovy/product-editorial-graph"
  * toma siempre en servidor: el cliente nunca aporta `product_id` ni metadata.
  */
 
-export type CommercialModeEditorialService = {
+type CommercialModeEditorialService = {
   listProductEditorials: (
     filters: Record<string, unknown>,
   ) => Promise<Array<{ product_id: string; commercial_mode?: CommercialMode | null }>>

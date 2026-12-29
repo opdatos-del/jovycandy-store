@@ -48,7 +48,7 @@ export function canManageCardVisual(
   return !metadata?.card_hover_mode
 }
 
-export function cardVisualAssetDirectory(
+function cardVisualAssetDirectory(
   env: NodeJS.ProcessEnv = process.env,
 ): string {
   return (

@@ -5,12 +5,12 @@
  */
 export const PRODUCT_RATING_MIN = 1
 export const PRODUCT_RATING_MAX = 5
-export const PRODUCT_RATING_VALUES = [1, 2, 3, 4, 5] as const
-export const PRODUCT_RATING_DISTRIBUTION_KEYS = ["1", "2", "3", "4", "5"] as const
+const PRODUCT_RATING_VALUES = [1, 2, 3, 4, 5] as const
+const PRODUCT_RATING_DISTRIBUTION_KEYS = ["1", "2", "3", "4", "5"] as const
 export const PRODUCT_RATING_BATCH_LIMIT = 50
 
 export type ProductRatingValue = (typeof PRODUCT_RATING_VALUES)[number]
-export type ProductRatingDistributionKey = (typeof PRODUCT_RATING_DISTRIBUTION_KEYS)[number]
+type ProductRatingDistributionKey = (typeof PRODUCT_RATING_DISTRIBUTION_KEYS)[number]
 export type ProductRatingDistribution = Record<ProductRatingDistributionKey, number>
 
 /** Resumen público y de Admin: promedio redondeado a 1 decimal y conteo entero. */

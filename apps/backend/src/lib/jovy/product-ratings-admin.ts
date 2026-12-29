@@ -2,8 +2,8 @@ import { z } from "@medusajs/framework/zod"
 import { PRODUCT_RATING_MAX, PRODUCT_RATING_MIN } from "./product-ratings"
 
 /** Tamaños de página expuestos por el Admin; cualquier otro se rechaza. */
-export const PRODUCT_RATING_PAGE_SIZES = [10, 20, 50] as const
-export const DEFAULT_PRODUCT_RATING_PAGE_SIZE = 20
+const PRODUCT_RATING_PAGE_SIZES = [10, 20, 50] as const
+const DEFAULT_PRODUCT_RATING_PAGE_SIZE = 20
 /** Cota de IDs resueltos por búsqueda para acotar la consulta al módulo. */
 export const MAX_PRODUCT_RATING_SEARCH_RESULTS = 500
 

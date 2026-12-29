@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/frame
 import { JOVY_AUTHZ_MODULE } from "@jovy/modules/jovy-authz"
 import type JovyAuthzModuleService from "@jovy/modules/jovy-authz/service"
 
-export type AuthContext = { actor_id?: string | null; actor_type?: string | null }
+type AuthContext = { actor_id?: string | null; actor_type?: string | null }
 
 export function currentActorId(req: MedusaRequest) {
   return (req as MedusaRequest & { auth_context?: AuthContext }).auth_context?.actor_id ?? null

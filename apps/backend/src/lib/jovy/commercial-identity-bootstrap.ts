@@ -20,7 +20,7 @@ type StoreRow = {
 
 type ChannelRow = { id?: string; is_disabled?: boolean }
 
-export type JovyIdentityStatus = "created" | "validated"
+type JovyIdentityStatus = "created" | "validated"
 
 export type JovyIdentityResult = {
   storeId: string

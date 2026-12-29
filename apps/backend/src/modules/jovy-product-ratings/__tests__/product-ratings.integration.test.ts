@@ -1,7 +1,7 @@
 import path from "path"
 import { moduleIntegrationTestRunner, TestDatabaseUtils } from "@medusajs/test-utils"
 import { JOVY_PRODUCT_RATINGS_MODULE } from "@jovy/modules/jovy-product-ratings"
-import ProductRating from "@jovy/modules/jovy-product-ratings/models/product-rating"
+import { ProductRating } from "@jovy/modules/jovy-product-ratings/models/product-rating"
 import JovyProductRatingsModuleService from "@jovy/modules/jovy-product-ratings/service"
 
 jest.setTimeout(60_000)

@@ -1,19 +1,19 @@
 import { z } from "@medusajs/framework/zod"
 
-export const contactTypes = ["national-sales", "international-sales", "customer-service", "catalogue"] as const
+const contactTypes = ["national-sales", "international-sales", "customer-service", "catalogue"] as const
 
 /** Persisted statuses of a request. `deleted` is a soft-delete view, not a column value. */
-export const contactStatuses = ["pending", "handled"] as const
+const contactStatuses = ["pending", "handled"] as const
 
 /** Values accepted by the administrative `status` filter, including the trash view. */
-export const contactFilterStatuses = ["pending", "handled", "deleted"] as const
+const contactFilterStatuses = ["pending", "handled", "deleted"] as const
 
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional()
 
 const contactEmail = z.string().trim().email().max(254).transform((value) => value.toLowerCase())
 
 /** Page sizes the historical inbox exposed (10/20/50); anything else is rejected. */
-export const contactPageSizes = [10, 20, 50] as const
+const contactPageSizes = [10, 20, 50] as const
 
 export const DEFAULT_CONTACT_PAGE_SIZE = 20
 export const MAX_CONTACT_PAGE_SIZE = 50
@@ -84,7 +84,7 @@ export function parseContactDate(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export function isIsoCalendarDate(value: string) {
+function isIsoCalendarDate(value: string) {
   return ISO_DATE_PATTERN.test(value)
 }
 
@@ -128,7 +128,7 @@ export const contactListQuerySchema = z
   .refine(validDateRange, dateRangeIssue)
 
 /** Export formats offered by the inbox: CSV for pipelines, XLSX for operators. */
-export const contactExportFormats = ["csv", "xlsx"] as const
+const contactExportFormats = ["csv", "xlsx"] as const
 export type ContactExportFormat = (typeof contactExportFormats)[number]
 
 /** Per-inbox export filters. `contact_type` is mandatory so a bandeja never leaks into another. */
@@ -179,15 +179,8 @@ export function parseContactTypesParam(value: string | null | undefined): Contac
   return selected.length > 0 ? selected : null
 }
 
-export type ContactListQuery = z.infer<typeof contactListQuerySchema>
-export type ContactExportQuery = z.infer<typeof contactExportQuerySchema>
-export type ContactExportAllQuery = z.infer<typeof contactExportAllQuerySchema>
 export type ContactType = (typeof contactTypes)[number]
-export type ContactStatus = (typeof contactStatuses)[number]
-
-/** Shape used by the dashboard, which only needs the operational statuses. */
-export type ContactCount = { pending: number; handled: number; total: number }
-export type ContactCounts = Record<ContactType, ContactCount>
+type ContactStatus = (typeof contactStatuses)[number]
 
 /** Counters for the four inboxes, including their trash. */
 export type ContactInboxCount = { pending: number; handled: number; deleted: number; total: number }

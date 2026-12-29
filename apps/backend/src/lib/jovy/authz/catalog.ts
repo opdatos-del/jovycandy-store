@@ -35,7 +35,7 @@ export const AUTHZ_GROUPS = [
   { key: "settings", label: "Configuración" },
 ] as const
 
-export type AuthzGroup = (typeof AUTHZ_GROUPS)[number]["key"]
+type AuthzGroup = (typeof AUTHZ_GROUPS)[number]["key"]
 
 const CONTENT_OPERATIONS = [
   "read",

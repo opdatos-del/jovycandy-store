@@ -23,7 +23,7 @@ export const EVENT_VIDEO_MULTIPART_OVERHEAD_BYTES = 64 * 1024
  * `compatible_brands` a 64 bytes, así que no hace falta leer el archivo entero
  * para validar la firma.
  */
-export const EVENT_VIDEO_SIGNATURE_BYTES = 64
+const EVENT_VIDEO_SIGNATURE_BYTES = 64
 
 /** Directorio temporal propio del carril de vídeo; nunca `static`. */
 export const EVENT_VIDEO_TEMP_DIR = join(tmpdir(), "jovy-event-video-uploads")
@@ -38,7 +38,7 @@ export function eventVideoTempFilename() {
 }
 
 /** Lee solo la cabecera; el resto del archivo no se copia a memoria. */
-export async function readEventMediaHeader(filePath: string) {
+async function readEventMediaHeader(filePath: string) {
   const handle = await open(filePath, "r")
   try {
     const buffer = Buffer.alloc(EVENT_VIDEO_SIGNATURE_BYTES)

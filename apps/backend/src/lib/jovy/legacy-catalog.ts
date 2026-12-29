@@ -104,7 +104,7 @@ export const legacyCatalogSchema = z.looseObject({
 export type LegacyCatalogManifest = z.infer<typeof legacyCatalogSchema>
 export type LegacyCatalogProduct = z.infer<typeof legacyProductSchema>
 
-export type LegacyVariantPlan = {
+type LegacyVariantPlan = {
   sourceId: number
   sourceSlug: string
   title: string
@@ -133,7 +133,7 @@ export type LegacyProductPlan = {
 }
 
 /** Tarifa sintética por 100 g. No representa precios comerciales autorizados. */
-export const SYNTHETIC_PRICE_MXN_PER_100G: Record<
+const SYNTHETIC_PRICE_MXN_PER_100G: Record<
   LegacyCatalogProduct["category_key"],
   number
 > = {
@@ -146,7 +146,7 @@ export const SYNTHETIC_PRICE_MXN_PER_100G: Record<
 }
 
 /** Ajustes opcionales por familia; tienen prioridad sobre la categoría. */
-export const SYNTHETIC_FAMILY_PRICE_MXN_PER_100G: Record<string, number> = {
+const SYNTHETIC_FAMILY_PRICE_MXN_PER_100G: Record<string, number> = {
   "premium-pi-atero": 14,
   "tropi-mix": 20,
 }

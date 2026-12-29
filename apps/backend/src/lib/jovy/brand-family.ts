@@ -9,7 +9,7 @@ export type BrandFamilyRef = {
   active: boolean
 }
 
-export type BrandFamilyLabel = {
+type BrandFamilyLabel = {
   id: string
   slug: string
   name: string
