@@ -6,8 +6,8 @@ import { getCustomer, type Customer } from "./customer"
 import { StoreApiError } from "./store"
 import { secureCommerceCookie } from "./cookie-security"
 
-export const CUSTOMER_COOKIE = "jovy_customer_token"
-export const VERIFICATION_COOKIE = "jovy_verification"
+const CUSTOMER_COOKIE = "jovy_customer_token"
+const VERIFICATION_COOKIE = "jovy_verification"
 const MAX_AGE = 60 * 60 * 24 * 7
 const VERIFICATION_MAX_AGE = 15 * 60
 const CUSTOMER_CACHE_TTL_MS = 30_000

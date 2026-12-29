@@ -6,7 +6,7 @@ import { cx } from "@/components/ui/primitives"
 import type { Locale } from "@/lib/i18n"
 import type { CustomerList } from "@/lib/medusa/customer"
 
-export function initialsOf(firstName?: string | null, lastName?: string | null, email?: string | null) {
+function initialsOf(firstName?: string | null, lastName?: string | null, email?: string | null) {
   const letters = [firstName, lastName]
     .map((part) => part?.trim().charAt(0))
     .filter((letter) => Boolean(letter))

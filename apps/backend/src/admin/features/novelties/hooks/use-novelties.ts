@@ -7,7 +7,6 @@ import {
   list,
   remove,
   reorder,
-  saveOrder as saveOrderRequest,
   update,
   uploadImage,
   uploadVideo,

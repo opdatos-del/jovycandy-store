@@ -43,7 +43,7 @@ export function weightLabel(value: string | null | undefined): string | null {
   return formatGrams(parseWeightGrams(value)) ?? value
 }
 
-export function gramsFromLabel(label: string | null | undefined): number {
+function gramsFromLabel(label: string | null | undefined): number {
   return parseWeightGrams(label) ?? Number.MAX_SAFE_INTEGER
 }
 

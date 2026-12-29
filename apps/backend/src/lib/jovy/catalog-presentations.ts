@@ -16,7 +16,6 @@ export type JovyPresentation = {
 
 const OUNCE_GRAMS = 28.3495
 const POUND_GRAMS = 453.592
-const STANDARD_SIZES = [100, 250, 500, 1000] as const
 
 /** Convierte "6 oz", "141 g", "5.29 oz" o "1 kg" a gramos enteros. */
 export function parseWeightGrams(value: string | null | undefined): number | null {

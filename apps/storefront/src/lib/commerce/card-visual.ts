@@ -10,31 +10,31 @@
  * Es una función pura: no lee red, DOM ni variables de entorno.
  */
 
-export const CARD_VISUAL_MODES = ["zoom", "swap", "layered", "none"] as const
-export type CardVisualMode = (typeof CARD_VISUAL_MODES)[number]
+const CARD_VISUAL_MODES = ["zoom", "swap", "layered", "none"] as const
+type CardVisualMode = (typeof CARD_VISUAL_MODES)[number]
 
-export const CARD_VISUAL_PRESETS = [
+const CARD_VISUAL_PRESETS = [
   "jovy-default",
   "jovy-gummies",
   "jovy-swap",
   "jovy-none",
 ] as const
-export type CardVisualPresetId = (typeof CARD_VISUAL_PRESETS)[number]
+type CardVisualPresetId = (typeof CARD_VISUAL_PRESETS)[number]
 
-export type CardVisualPreset = {
+type CardVisualPreset = {
   mode: CardVisualMode
   durationMs: number
   intensity: number
 }
 
-export const CARD_VISUAL_PRESET_DEFINITIONS: Record<CardVisualPresetId, CardVisualPreset> = {
+const CARD_VISUAL_PRESET_DEFINITIONS: Record<CardVisualPresetId, CardVisualPreset> = {
   "jovy-default": { mode: "zoom", durationMs: 350, intensity: 1 },
   "jovy-gummies": { mode: "layered", durationMs: 450, intensity: 1 },
   "jovy-swap": { mode: "swap", durationMs: 350, intensity: 1 },
   "jovy-none": { mode: "none", durationMs: 0, intensity: 0 },
 }
 
-export const GLOBAL_CARD_VISUAL_PRESET: CardVisualPresetId = "jovy-default"
+const GLOBAL_CARD_VISUAL_PRESET: CardVisualPresetId = "jovy-default"
 const SAFE_FALLBACK: CardVisualPreset = CARD_VISUAL_PRESET_DEFINITIONS["jovy-default"]
 
 /** Sobrescrituras leídas de `product.metadata`; `null` significa heredar. */
@@ -69,11 +69,11 @@ export type CardVisualContext = {
 const PLACEHOLDER_PATTERN = /URL_REAL|REPLACE_ME|TODO|<|>/i
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 
-export function isCardVisualMode(value: unknown): value is CardVisualMode {
+function isCardVisualMode(value: unknown): value is CardVisualMode {
   return typeof value === "string" && (CARD_VISUAL_MODES as readonly string[]).includes(value)
 }
 
-export function isCardVisualPreset(value: unknown): value is CardVisualPresetId {
+function isCardVisualPreset(value: unknown): value is CardVisualPresetId {
   return typeof value === "string" && (CARD_VISUAL_PRESETS as readonly string[]).includes(value)
 }
 

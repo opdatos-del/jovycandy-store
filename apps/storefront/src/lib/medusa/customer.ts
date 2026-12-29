@@ -95,7 +95,7 @@ export type CustomerAddress = {
   is_default_shipping?: boolean
 }
 
-export type CustomerOrderItem = {
+type CustomerOrderItem = {
   id: string
   title: string
   variantTitle: string | null
@@ -107,7 +107,7 @@ export type CustomerOrderItem = {
   thumbnail: string | null
 }
 
-export type CustomerOrderAddress = {
+type CustomerOrderAddress = {
   first_name: string | null
   last_name: string | null
   address_1: string | null
@@ -460,7 +460,7 @@ export async function deleteCustomerAddress(token: string, id: string) {
   await request(`/store/customers/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE", token })
 }
 
-export type CustomerListVariant = {
+type CustomerListVariant = {
   id: string
   title: string
   product: { id: string; title: string; handle: string }
@@ -594,8 +594,6 @@ export function cancelRestock(token: string, id: string) {
 export type {
   CustomerProductRating,
   ProductRatingMutationResult,
-  ProductRatingPublicSummary,
-  ProductRatingSummary,
 } from "./product-rating-types"
 
 export function getCustomerProductRating(

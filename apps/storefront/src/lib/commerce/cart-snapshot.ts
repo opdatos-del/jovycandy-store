@@ -8,7 +8,7 @@ import type { StoreCart } from "@/lib/medusa/store"
  * actual. Sin datos personales.
  */
 const KEY_PREFIX = "jovy.cart.snapshot.v1:"
-export const CART_SNAPSHOT_RETURN_MS = 30 * 60 * 1000
+const CART_SNAPSHOT_RETURN_MS = 30 * 60 * 1000
 
 type SnapshotItem = {
   unitPrice: number

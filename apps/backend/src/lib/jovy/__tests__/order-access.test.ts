@@ -22,7 +22,7 @@ describe("verifyGuestOrderToken", () => {
     expect(verifyGuestOrderToken(valid, "order_01OTHER", secret)).toBe(false)
     expect(verifyGuestOrderToken(valid, orderId, `${secret}x`)).toBe(false)
     expect(verifyGuestOrderToken(`${valid}x`, orderId, secret)).toBe(false)
-    const [payload, signature] = valid.split(".")
+    const [, signature] = valid.split(".")
     const forged = Buffer.from(JSON.stringify({ o: orderId, e: Date.now() + 3_600_000 })).toString("base64url")
     expect(verifyGuestOrderToken(`${forged}.${signature}`, orderId, secret)).toBe(false)
     expect(verifyGuestOrderToken(valid, orderId, secret, Date.now() + 120_000)).toBe(false)
