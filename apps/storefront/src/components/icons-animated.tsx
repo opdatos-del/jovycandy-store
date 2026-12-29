@@ -41,6 +41,13 @@ export type AnimatedIconProps = Omit<
 
 type LibraryIcon = ComponentType<AnimatedIconProps>
 
+// Medusa (React 18) y el storefront (React 19) conviven en el monorepo y pnpm
+// puede resolver los tipos de React de @animateicons/react contra la copia 18
+// en CI. El contrato de props es el mismo, así que normalizamos el icono.
+function asLibraryIcon(icon: unknown): LibraryIcon {
+  return icon as LibraryIcon
+}
+
 function createAnimatedIcon(Icon: LibraryIcon, displayName: string) {
   function WrappedIcon({ className, ...props }: AnimatedIconProps) {
     return (
@@ -55,19 +62,22 @@ function createAnimatedIcon(Icon: LibraryIcon, displayName: string) {
   return WrappedIcon
 }
 
-export const ArrowLeftIcon = createAnimatedIcon(AnimatedArrowLeftIcon, "ArrowLeftIcon")
-export const ArrowRightIcon = createAnimatedIcon(AnimatedArrowRightIcon, "ArrowRightIcon")
-export const BellIcon = createAnimatedIcon(AnimatedBellIcon, "BellIcon")
-export const CheckIcon = createAnimatedIcon(AnimatedCheckIcon, "CheckIcon")
-export const CloseIcon = createAnimatedIcon(AnimatedXIcon, "CloseIcon")
-export const MenuIcon = createAnimatedIcon(AnimatedMenuIcon, "MenuIcon")
-export const PackageIcon = createAnimatedIcon(AnimatedPackageIcon, "PackageIcon")
-export const PencilIcon = createAnimatedIcon(AnimatedPencilIcon, "PencilIcon")
-export const PlusIcon = createAnimatedIcon(AnimatedPlusIcon, "PlusIcon")
-export const CartIcon = createAnimatedIcon(AnimatedShoppingCartIcon, "CartIcon")
-export const LogOutIcon = createAnimatedIcon(AnimatedLogOutIcon, "LogOutIcon")
-export const TrashIcon = createAnimatedIcon(AnimatedTrashIcon, "TrashIcon")
-export const UserIcon = createAnimatedIcon(AnimatedUserIcon, "UserIcon")
+export const ArrowLeftIcon = createAnimatedIcon(asLibraryIcon(AnimatedArrowLeftIcon), "ArrowLeftIcon")
+export const ArrowRightIcon = createAnimatedIcon(asLibraryIcon(AnimatedArrowRightIcon), "ArrowRightIcon")
+export const BellIcon = createAnimatedIcon(asLibraryIcon(AnimatedBellIcon), "BellIcon")
+export const CheckIcon = createAnimatedIcon(asLibraryIcon(AnimatedCheckIcon), "CheckIcon")
+export const CloseIcon = createAnimatedIcon(asLibraryIcon(AnimatedXIcon), "CloseIcon")
+export const MenuIcon = createAnimatedIcon(asLibraryIcon(AnimatedMenuIcon), "MenuIcon")
+export const PackageIcon = createAnimatedIcon(asLibraryIcon(AnimatedPackageIcon), "PackageIcon")
+export const PencilIcon = createAnimatedIcon(asLibraryIcon(AnimatedPencilIcon), "PencilIcon")
+export const PlusIcon = createAnimatedIcon(asLibraryIcon(AnimatedPlusIcon), "PlusIcon")
+export const CartIcon = createAnimatedIcon(asLibraryIcon(AnimatedShoppingCartIcon), "CartIcon")
+export const LogOutIcon = createAnimatedIcon(asLibraryIcon(AnimatedLogOutIcon), "LogOutIcon")
+export const TrashIcon = createAnimatedIcon(asLibraryIcon(AnimatedTrashIcon), "TrashIcon")
+export const UserIcon = createAnimatedIcon(asLibraryIcon(AnimatedUserIcon), "UserIcon")
+
+const HeartLibraryIcon = asLibraryIcon(AnimatedHeartIcon)
+const BookmarkLibraryIcon = asLibraryIcon(AnimatedBookmarkIcon)
 
 export function HeartIcon({
   filled = false,
@@ -77,7 +87,7 @@ export function HeartIcon({
   const classes = ["jovy-icon", filled && "jovy-icon--filled", className]
     .filter(Boolean)
     .join(" ")
-  return <AnimatedHeartIcon aria-hidden="true" className={classes} {...props} />
+  return <HeartLibraryIcon aria-hidden="true" className={classes} {...props} />
 }
 
 export function BookmarkIcon({
@@ -88,5 +98,5 @@ export function BookmarkIcon({
   const classes = ["jovy-icon", filled && "jovy-icon--filled", className]
     .filter(Boolean)
     .join(" ")
-  return <AnimatedBookmarkIcon aria-hidden="true" className={classes} {...props} />
+  return <BookmarkLibraryIcon aria-hidden="true" className={classes} {...props} />
 }
