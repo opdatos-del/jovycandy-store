@@ -19,8 +19,3 @@ export function isLocale(value: string): value is Locale {
 export function getDictionary(locale: Locale): Dictionary {
   return dictionaries[locale] ?? dictionaries[defaultLocale]
 }
-
-export function localePath(locale: Locale, path = "") {
-  const normalized = path.startsWith("/") ? path : path ? `/${path}` : ""
-  return `/${locale}${normalized}`
-}

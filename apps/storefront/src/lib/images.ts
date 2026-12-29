@@ -6,10 +6,6 @@ export function responsiveSrcSet(path: string, widths: number[]) {
   return widths.map((width) => `${base}-${width}.webp ${width}w`).join(", ")
 }
 
-export function isLocalAsset(path: string | null | undefined, prefix: string) {
-  return Boolean(path && path.startsWith(prefix))
-}
-
 /**
  * Variantes de ancho para medios que redimensionan por URL (`?width=`),
  * como el CDN de imágenes de Medusa. Los recursos locales sin ese parámetro

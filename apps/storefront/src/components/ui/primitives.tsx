@@ -2,7 +2,6 @@ import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
-  SelectHTMLAttributes,
 } from "react"
 
 /**
@@ -145,35 +144,6 @@ export function TextField({
         className={cx(inputClass, error ? "border-jovy-danger" : "border-jovy-ink-line", className)}
         {...props}
       />
-      <FieldMessages name={name} error={error} hint={hint} />
-    </span>
-  )
-}
-
-export function SelectField({
-  label,
-  name,
-  error,
-  hint,
-  optional,
-  optionalLabel,
-  className,
-  children,
-  ...props
-}: FieldChrome & SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <span className="grid gap-1.5">
-      <FieldLabel label={label} name={name} optional={optional} optionalLabel={optionalLabel} />
-      <select
-        id={name}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(name, error, hint)}
-        className={cx(inputClass, error ? "border-jovy-danger" : "border-jovy-ink-line", className)}
-        {...props}
-      >
-        {children}
-      </select>
       <FieldMessages name={name} error={error} hint={hint} />
     </span>
   )
