@@ -37,10 +37,12 @@
         "medusa-config.ts!",
         "instrumentation.ts!"
       ],
+      "ignoreDependencies": ["@swc/jest", "ts-node"],
       "jest": false
     },
     "apps/storefront": {
-      "project": ["src/**/*.{ts,tsx}!"]
+      "project": ["src/**/*.{ts,tsx}!"],
+      "ignoreDependencies": ["tailwindcss"]
     }
   }
 }
