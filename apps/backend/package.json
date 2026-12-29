@@ -26,6 +26,7 @@
     "test:integration:launcher": "node --test integration-tests/isolation-preflight.test.cjs integration-tests/verify-medusa-connection.test.cjs integration-tests/verify-integration-postgres.test.cjs integration-tests/ephemeral-postgres.test.cjs",
     "test:integration:modules": "cross-env TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:unit": "cross-env TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit",
+    "test:unit:coverage": "cross-env TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit --coverage",
     "test:e2e": "playwright test",
     "seed:initial": "medusa exec ./src/scripts/seed-initial-data.ts",
     "media:normalize": "medusa exec ./src/scripts/normalize-media-urls.ts",

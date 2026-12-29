@@ -1,0 +1,46 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "deploy/**/*.cjs!",
+        "scripts/**/*.{js,cjs,mjs}!"
+      ],
+      "ignore": ["docs/**"],
+      "ignoreBinaries": ["stripe", "netstat"]
+    },
+    "apps/backend": {
+      "entry": [
+        "medusa-config.ts!",
+        "instrumentation.ts!",
+        "src/api/**/route.ts!",
+        "src/api/**/middlewares.ts!",
+        "src/jobs/**/*.ts!",
+        "src/subscribers/**/*.ts!",
+        "src/workflows/**/*.ts!",
+        "src/links/**/*.ts!",
+        "src/search/**/*.ts!",
+        "src/modules/*/index.ts!",
+        "src/modules/*/service.ts!",
+        "src/modules/*/models/*.ts!",
+        "src/modules/*/migrations/*.ts!",
+        "src/modules/*/loaders/*.ts!",
+        "src/admin/**/*.{ts,tsx}!",
+        "src/scripts/**/*.ts!",
+        "src/migration-scripts/**/*.ts!",
+        "src/**/__tests__/**/*.test.ts!",
+        "integration-tests/**/*.spec.ts!",
+        "e2e/**/*.spec.ts!"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}!",
+        "medusa-config.ts!",
+        "instrumentation.ts!"
+      ],
+      "jest": false
+    },
+    "apps/storefront": {
+      "project": ["src/**/*.{ts,tsx}!"]
+    }
+  }
+}
