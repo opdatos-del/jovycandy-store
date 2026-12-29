@@ -80,7 +80,7 @@ export type ProductEditorialRecord = {
   deleted_at?: Date | string | null
 }
 
-export type EditorialProductSummary = {
+type EditorialProductSummary = {
   id: string
   title: string
   handle: string | null

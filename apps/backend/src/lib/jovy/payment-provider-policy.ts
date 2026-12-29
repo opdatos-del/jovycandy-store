@@ -18,7 +18,7 @@ import { MedusaError } from "@medusajs/framework/utils"
  */
 
 export const STRIPE_PAYMENT_PROVIDER = "pp_stripe_stripe"
-export const MANUAL_PAYMENT_PROVIDER = "pp_system_default"
+const MANUAL_PAYMENT_PROVIDER = "pp_system_default"
 
 export type PaymentProviderPolicy = {
   demoMode: boolean

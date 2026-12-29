@@ -10,10 +10,6 @@ export type AuthzSnapshot = {
   can: (resource: string, operation: string) => boolean
 }
 
-export type AuthzDenial = {
-  status: 401 | 403 | 404
-  message: string
-}
 
 export function permissionKey(resource: string, operation: string) {
   return `${resource}:${operation}`
@@ -111,31 +107,3 @@ export function getAuthz(request: MedusaRequest): AuthzSnapshot | null {
   return (request as RequestWithAuthz).jovy_authz ?? null
 }
 
-/**
- * El guard de rutas deja pasar las operaciones por ID para que el handler
- * resuelva el tipo real del registro. Esta función aplica la decisión con el
- * tipo ya leído y oculta la existencia de registros de otra bandeja.
- */
-export function canAccessContact(
-  authz: AuthzSnapshot | null,
-  contactType: string | null | undefined,
-  operation: "read" | "update" | "delete" | "restore" | "export",
-) {
-  if (!authz || !isContactType(contactType)) return false
-  return authz.can(contactResource(contactType), operation)
-}
-
-export const CONTACT_ACCESS_DENIED: AuthzDenial = {
-  status: 404,
-  message: "Solicitud no encontrada",
-}
-
-export const FORBIDDEN: AuthzDenial = {
-  status: 403,
-  message: "No autorizado para esta operación.",
-}
-
-export const UNAUTHORIZED: AuthzDenial = {
-  status: 401,
-  message: "Sesión no válida.",
-}

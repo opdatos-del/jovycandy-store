@@ -38,5 +38,3 @@ export const ProductRating = model
       expression: `"rating" between 1 and 5`,
     },
   ])
-
-export default ProductRating

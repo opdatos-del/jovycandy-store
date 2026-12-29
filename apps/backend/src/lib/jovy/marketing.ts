@@ -2,7 +2,7 @@ import { z } from "@medusajs/framework/zod"
 
 import { isSafeCtaUrl } from "@jovy/lib/jovy/url-policy"
 
-export const editorialStatusSchema = z.enum(["draft", "published", "archived"])
+const editorialStatusSchema = z.enum(["draft", "published", "archived"])
 export const bannerSlotSchema = z.enum(["promo", "hint"])
 
 const dateTime = z.string().datetime({ offset: true }).nullable().optional()
@@ -127,10 +127,6 @@ export function isMarketingVisible(item: {
     && (!item.ends_at || new Date(item.ends_at).getTime() >= time)
 }
 
-export function resolvePublishedAt(status: string, value?: string | null, existing?: Date | null) {
-  if (status !== "published") return value === undefined ? existing ?? null : value ? new Date(value) : null
-  return value ? new Date(value) : existing ?? new Date()
-}
 
 function validateDateRange(input: { starts_at?: string | null; ends_at?: string | null }, ctx: z.RefinementCtx) {
   if (input.starts_at && input.ends_at && new Date(input.ends_at) <= new Date(input.starts_at)) {

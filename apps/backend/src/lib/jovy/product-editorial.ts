@@ -11,7 +11,6 @@ import { compareCatalogueOrder } from "@jovy/lib/jovy/catalogue"
 export const GRAMAJE_MAX_LENGTH = 50
 
 export const PRODUCT_EDITORIAL_STATUSES = ["draft", "published", "archived"] as const
-export type ProductEditorialStatus = (typeof PRODUCT_EDITORIAL_STATUSES)[number]
 
 /**
  * Modalidad comercial de la ficha. `catalog_only` muestra el producto en el
@@ -22,11 +21,11 @@ export type ProductEditorialStatus = (typeof PRODUCT_EDITORIAL_STATUSES)[number]
 export const COMMERCIAL_MODES = ["catalog_only", "sellable"] as const
 export type CommercialMode = (typeof COMMERCIAL_MODES)[number]
 
-export const RESOLVED_COMMERCIAL_MODES = ["CATALOG_ONLY", "SELLABLE"] as const
+const RESOLVED_COMMERCIAL_MODES = ["CATALOG_ONLY", "SELLABLE"] as const
 export type ResolvedCommercialMode = (typeof RESOLVED_COMMERCIAL_MODES)[number]
 
 /** Códigos informativos de requisitos pendientes para poder vender. */
-export const SELLABLE_REQUIREMENT_CODES = ["variants", "prices", "sales_channel", "inventory_policy"] as const
+const SELLABLE_REQUIREMENT_CODES = ["variants", "prices", "sales_channel", "inventory_policy"] as const
 export type SellableRequirementCode = (typeof SELLABLE_REQUIREMENT_CODES)[number]
 
 /** Toda modalidad no explícitamente `sellable` se resuelve como catálogo. */
@@ -43,7 +42,7 @@ export const PRODUCT_CERTIFICATIONS = ["SGS", "OU Kosher", "Halal"] as const
 export type ProductCertification = (typeof PRODUCT_CERTIFICATIONS)[number]
 
 export const editorialStatusSchema = z.enum(PRODUCT_EDITORIAL_STATUSES)
-export const certificationSchema = z.enum(PRODUCT_CERTIFICATIONS)
+const certificationSchema = z.enum(PRODUCT_CERTIFICATIONS)
 
 /**
  * Referencia al producto comercial en consultas (`?product_id=`). Se valida

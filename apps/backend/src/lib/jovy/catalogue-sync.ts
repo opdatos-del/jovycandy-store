@@ -30,7 +30,7 @@ export type ProductFamilyLink = {
   family_id: string
 }
 
-export type ProductFamilyConflict = {
+type ProductFamilyConflict = {
   product_id: string
   existing_family_ids: string[]
   family_id: string
@@ -43,7 +43,7 @@ export type ProductFamilyLinkPlan = {
   withoutFamily: number
 }
 
-export const CATALOGUE_SYNC_PAGE_SIZE = 200
+const CATALOGUE_SYNC_PAGE_SIZE = 200
 /**
  * Tope defensivo: si el servidor ignorara `skip` la paginación no terminaría.
  * Es mucho mayor que cualquier catálogo local y falla con un mensaje claro en

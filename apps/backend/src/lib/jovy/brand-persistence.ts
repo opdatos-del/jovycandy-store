@@ -56,7 +56,7 @@ type LockingService = {
 
 type FileLookup = { retrieveFile: (id: string) => Promise<unknown> }
 
-export type BrandCrop = { zoom: number; offset_x: number; offset_y: number }
+type BrandCrop = { zoom: number; offset_x: number; offset_y: number }
 
 export type GalleryItemPersistenceInput = {
   id?: string
@@ -97,7 +97,7 @@ function one<T>(value: T | T[]): T {
  * Validates the referenced media through the File Module instead of the marketing
  * module, so brand stays usable even if marketing media routes change.
  */
-export async function assertMediaFileExists(file: FileLookup, mediaFileId: string): Promise<void> {
+async function assertMediaFileExists(file: FileLookup, mediaFileId: string): Promise<void> {
   try {
     await file.retrieveFile(mediaFileId)
   } catch {
@@ -143,7 +143,7 @@ export async function persistGalleryItem(
  * familia inactiva se rechazan con `INVALID_DATA` (HTTP 400) antes de escribir:
  * la relación nunca apunta a familias inventadas.
  */
-export async function assertBrandFamilies(scope: BrandScope, familyIds: string[]): Promise<void> {
+async function assertBrandFamilies(scope: BrandScope, familyIds: string[]): Promise<void> {
   if (!familyIds.length) return
   const catalogue = scope.resolve(JOVY_CATALOGUE_MODULE) as FamilyLookup
   const { missing, inactive } = validateFamilySelection(await catalogue.listProductFamilies({}), familyIds)

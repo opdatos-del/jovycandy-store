@@ -7,23 +7,6 @@ export function getAdminActorId(request: MedusaRequest) {
   return authContext?.actor_id ?? null
 }
 
-export function auditPageMutation(
-  request: MedusaRequest,
-  action: EditorialAuditAction,
-  page: { id: string; slug: string; status: string },
-) {
-  return {
-    actor_id: getAdminActorId(request),
-    entity_type: "editorial_page",
-    entity_id: page.id,
-    action,
-    metadata: {
-      slug: page.slug,
-      status: page.status,
-    },
-  }
-}
-
 export type ContactAuditAction = "create" | "status" | "note" | "delete" | "restore" | "update"
 
 /**

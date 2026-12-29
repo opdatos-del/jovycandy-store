@@ -1,8 +1,8 @@
 import type { AuthzSnapshot } from "./permissions"
 
-export type NavPermission = { resource: string; operation: string }
+type NavPermission = { resource: string; operation: string }
 
-export type NavItem = {
+type NavItem = {
   id: string
   label: string
   path: string
@@ -22,7 +22,7 @@ export type NavGroup = {
  * Medusa o por las extensiones; este catálogo no crea rutas ejecutables. Las
  * asignaciones y políticas viven en `jovy-authz`.
  */
-export const NAVIGATION_CATALOG: readonly NavGroup[] = [
+const NAVIGATION_CATALOG: readonly NavGroup[] = [
   {
     id: "medusa",
     label: "Medusa",

@@ -1,9 +1,9 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
-export type WorkerMode = "server" | "worker" | "shared"
+type WorkerMode = "server" | "worker" | "shared"
 export type DeploymentEnvironment = "development" | "staging" | "production"
 
-export type RedisConfiguration =
+type RedisConfiguration =
   | { enabled: false }
   | {
       enabled: true
@@ -13,7 +13,7 @@ export type RedisConfiguration =
       lockingUrl: string
     }
 
-export type FileConfiguration =
+type FileConfiguration =
   | { provider: "local" }
   | {
       provider: "s3"

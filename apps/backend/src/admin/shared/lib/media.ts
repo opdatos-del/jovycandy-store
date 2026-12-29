@@ -40,7 +40,3 @@ export async function uploadImageTo(endpoint: string, file: File): Promise<Uploa
 export const uploadMarketingImage = (file: File) =>
   uploadImageTo("/admin/jovy/marketing/media", file)
 
-// Nombres heredados que consumen las pantallas ya existentes.
-export const ACCEPTED_IMAGE_TYPES = MARKETING_IMAGE_ACCEPT
-export type UploadedJovyImage = UploadedImage
-export const uploadJovyImage = uploadMarketingImage

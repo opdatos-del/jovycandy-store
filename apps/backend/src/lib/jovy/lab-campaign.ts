@@ -12,7 +12,7 @@ import { Client } from "@medusajs/framework/pg"
  * local declarada en un archivo de autorización fuera del repositorio.
  */
 
-export type LabCampaignErrorCode =
+type LabCampaignErrorCode =
   | "forbidden_environment"
   | "missing_database_url"
   | "invalid_database_url"
@@ -30,7 +30,7 @@ export type LabCampaignErrorCode =
   | "missing_skus"
   | "no_variants"
 
-export class LabCampaignError extends Error {
+class LabCampaignError extends Error {
   code: LabCampaignErrorCode
 
   constructor(code: LabCampaignErrorCode, message: string) {
@@ -64,7 +64,7 @@ export type PostgresServerQuery = (
   sql: string,
 ) => Promise<{ rows: Array<Record<string, unknown>> }>
 
-export type ManualLabDatabaseEntry = {
+type ManualLabDatabaseEntry = {
   fingerprint: string
   host: string
   port: number
@@ -189,13 +189,13 @@ export function parseLabDatabaseIdentity(databaseUrl: string | undefined): LabDa
   return { host, port, database, user, password, fingerprint }
 }
 
-export function isLoopbackAddress(value: string | null | undefined) {
+function isLoopbackAddress(value: string | null | undefined) {
   if (!value) return false
   const address = value.replace(/^\[|\]$/g, "").toLowerCase()
   return address === "127.0.0.1" || address === "::1" || address.startsWith("127.")
 }
 
-export function manualLabAllowlistPath(environment: NodeJS.ProcessEnv = process.env) {
+function manualLabAllowlistPath(environment: NodeJS.ProcessEnv = process.env) {
   const configured = environment.JOVY_LAB_DATABASE_ALLOWLIST_FILE?.trim()
   if (configured) return path.resolve(configured)
   const localAppData = environment.LOCALAPPDATA?.trim()
@@ -209,7 +209,7 @@ export function manualLabAllowlistPath(environment: NodeJS.ProcessEnv = process.
  * La allowlist manual vive fuera del repositorio. Cada entrada describe una
  * base concreta y se contrasta después contra el servidor real.
  */
-export function loadManualLabAllowlist(
+function loadManualLabAllowlist(
   environment: NodeJS.ProcessEnv = process.env,
 ): ManualLabAllowlist {
   const file = manualLabAllowlistPath(environment)
@@ -256,7 +256,7 @@ export function loadManualLabAllowlist(
   }
 }
 
-export function createPostgresQuery(identity: LabDatabaseIdentity): PostgresServerQuery {
+function createPostgresQuery(identity: LabDatabaseIdentity): PostgresServerQuery {
   return async (sql: string) => {
     const client = new Client({
       host: identity.host,
@@ -275,7 +275,7 @@ export function createPostgresQuery(identity: LabDatabaseIdentity): PostgresServ
   }
 }
 
-export async function fetchPostgresServerIdentity(
+async function fetchPostgresServerIdentity(
   query: PostgresServerQuery,
 ): Promise<PostgresServerIdentity> {
   const { rows } = await query(POSTGRES_IDENTITY_QUERY)

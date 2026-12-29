@@ -8,7 +8,7 @@ const httpsUrl = z
   .trim()
   .max(1_000)
   .refine((value) => value.startsWith("https://"), "La URL de imagen debe usar HTTPS")
-export const hexColorSchema = z
+const hexColorSchema = z
   .string()
   .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "El color debe ser hexadecimal #RGB o #RRGGBB")
 

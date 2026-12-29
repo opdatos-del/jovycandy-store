@@ -15,7 +15,7 @@ export const CATALOGUE_CATEGORY_KEYS = [
   "gomitas_grenetina",
 ] as const
 
-export type CatalogueCategoryKey = (typeof CATALOGUE_CATEGORY_KEYS)[number]
+type CatalogueCategoryKey = (typeof CATALOGUE_CATEGORY_KEYS)[number]
 
 export const catalogueCategoryKeySchema = z.enum(CATALOGUE_CATEGORY_KEYS)
 

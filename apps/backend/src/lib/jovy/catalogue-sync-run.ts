@@ -39,7 +39,7 @@ export type CatalogueSyncLinkedFamily = {
   products?: Array<{ id: string }> | null
 }
 
-export type CatalogueSyncLogger = {
+type CatalogueSyncLogger = {
   info: (message: string) => void
   warn: (message: string) => void
 }

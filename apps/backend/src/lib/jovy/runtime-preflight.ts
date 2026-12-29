@@ -2,7 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 import type { RuntimeConfiguration } from "./runtime-configuration"
 
-export type PreflightLevel = "error" | "warning"
+type PreflightLevel = "error" | "warning"
 
 export type PreflightIssue = {
   level: PreflightLevel

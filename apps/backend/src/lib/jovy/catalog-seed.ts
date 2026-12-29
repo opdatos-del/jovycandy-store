@@ -7,7 +7,7 @@ import { CATALOGUE_CATEGORY_KEYS } from "./catalogue"
  * valores de seed para desarrollo y deben editarse desde el Admin antes de
  * cualquier uso comercial.
  */
-export type JovySeedCategoryKey = (typeof CATALOGUE_CATEGORY_KEYS)[number]
+type JovySeedCategoryKey = (typeof CATALOGUE_CATEGORY_KEYS)[number]
 
 export type JovySeedCategory = {
   key: JovySeedCategoryKey
@@ -318,4 +318,3 @@ export const JOVY_SEED_PRODUCTS: readonly JovySeedProduct[] = [
   },
 ] as const
 
-export const JOVY_SEED_PRODUCT_COUNT = JOVY_SEED_PRODUCTS.length

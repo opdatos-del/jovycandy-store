@@ -9,7 +9,7 @@ const CONTACT_TYPES = ["national-sales", "international-sales", "customer-servic
 const CONTACT_STATUSES = ["pending", "handled"] as const
 
 /** Draft lists are a short operational queue, not a full paginated listing. */
-export const PENDING_LIMIT = 5
+const PENDING_LIMIT = 5
 
 /**
  * Module keys must match `/^[a-zA-Z_][0-9a-zA-Z_]*$/`, so the folders
@@ -17,7 +17,7 @@ export const PENDING_LIMIT = 5
  * installed) register with underscores. Missing registrations are expected and
  * must never break the dashboard.
  */
-export const OPTIONAL_JOVY_MODULES = [
+const OPTIONAL_JOVY_MODULES = [
   {
     key: "jovy_catalogue",
     label: "Catálogo",

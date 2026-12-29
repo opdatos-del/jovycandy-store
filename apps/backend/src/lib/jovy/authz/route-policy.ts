@@ -1,12 +1,12 @@
 import type { MedusaRequest } from "@medusajs/framework/http"
 import {
-  CONTACT_TYPE_RESOURCE,
+
   CONTACT_TYPES,
   type ContactType,
 } from "./catalog"
 import { contactResource, isContactType, type AuthzSnapshot } from "./permissions"
 
-export type PermissionRequirement = {
+type PermissionRequirement = {
   type: "permission"
   resource: string
   operation: string
@@ -14,7 +14,7 @@ export type PermissionRequirement = {
   publicationFromBody?: boolean
 }
 
-export type AuthzAccess =
+type AuthzAccess =
   | PermissionRequirement
   | { type: "authenticated" }
   | { type: "contacts-query"; operation: "read" | "export" }
@@ -439,10 +439,9 @@ export function isAuthenticatedShellRead(method: string, pathname: string) {
   return SHELL_AUTHENTICATED_READS.some((pattern) => pattern.test(path))
 }
 
-export function isShellRead(method: string, pathname: string) {
+function isShellRead(method: string, pathname: string) {
   return isPublicShellRead(method, pathname) || isAuthenticatedShellRead(method, pathname)
 }
 
 export const NATIVE_AREA_INVENTORY = NATIVE_AREAS
 export const SHELL_READ_PATTERNS = [...SHELL_PUBLIC_READS, ...SHELL_AUTHENTICATED_READS]
-export const CONTACT_RESOURCE_MAP = CONTACT_TYPE_RESOURCE
