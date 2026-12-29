@@ -7,7 +7,7 @@ export type ProductPresentation = {
   grams: number
 }
 
-export function variantGrams(variant: CommerceVariant): number | null {
+function variantGrams(variant: CommerceVariant): number | null {
   if (typeof variant.grams === "number" && variant.grams > 0) return variant.grams
   return parseWeightGrams(variant.title)
 }

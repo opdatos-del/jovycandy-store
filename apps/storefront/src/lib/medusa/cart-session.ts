@@ -16,8 +16,8 @@ import { getCustomerToken } from "./customer-session"
 import { getCustomer, transferCartToCustomer } from "./customer"
 import { commerceSigningSecret, secureCommerceCookie } from "./cookie-security"
 
-export const CART_COOKIE = "jovy_cart_id"
-export const ORDER_COOKIE = "jovy_last_order"
+const CART_COOKIE = "jovy_cart_id"
+const ORDER_COOKIE = "jovy_last_order"
 
 const CART_MAX_AGE = 60 * 60 * 24 * 30
 const ORDER_MAX_AGE = 60 * 10
@@ -36,7 +36,7 @@ export async function getCartId() {
   return (await cookies()).get(CART_COOKIE)?.value ?? null
 }
 
-export async function setCartId(cartId: string) {
+async function setCartId(cartId: string) {
   ;(await cookies()).set(CART_COOKIE, cartId, {
     httpOnly: true,
     sameSite: "lax",

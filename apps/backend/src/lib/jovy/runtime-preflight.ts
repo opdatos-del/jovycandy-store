@@ -60,7 +60,7 @@ function issue(
   return { level, variable, message }
 }
 
-function parseUrl(variable: string, raw: string): URL | null {
+function parseUrl(_variable: string, raw: string): URL | null {
   try {
     return new URL(raw)
   } catch {
@@ -416,7 +416,7 @@ function validateRedis(
 
 function validateFileStorage(
   configuration: RuntimeConfiguration,
-  environment: NodeJS.ProcessEnv,
+  _environment: NodeJS.ProcessEnv,
   deployed: boolean,
 ): PreflightIssue[] {
   if (!deployed) return []

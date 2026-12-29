@@ -497,7 +497,7 @@ export type StoreCartItem = {
   provisional?: boolean
 }
 
-export type StorePromotion = {
+type StorePromotion = {
   id: string
   code: string
   isAutomatic: boolean
@@ -591,7 +591,7 @@ export type CheckoutPayment =
   | { kind: "free" | "manual" }
   | { kind: "stripe"; publishableKey: string; clientSecret: string; sessionId: string; amount: number; cartVersion: string }
 
-export function normalizeCart(raw: RawCart): StoreCart | null {
+function normalizeCart(raw: RawCart): StoreCart | null {
   if (!raw.id) return null
   const items = (raw.items ?? [])
     .filter((item): item is RawLineItem & { id: string } => Boolean(item.id))
@@ -761,7 +761,7 @@ export async function enrichStoreCartAvailability(cart: StoreCart): Promise<Stor
 }
 
 /** Comprueba disponibilidad antes de crear o confirmar un pago. */
-export async function assertStoreCartAvailability(cartId: string) {
+async function assertStoreCartAvailability(cartId: string) {
   const cart = await getStoreCart(cartId)
   if (!cart) throw new StoreApiError("No hay un carrito activo.", 404)
   const enriched = await enrichStoreCartAvailability(cart)
@@ -1165,7 +1165,7 @@ type RawOrder = {
   }> | null
 }
 
-export function normalizeOrder(raw: RawOrder): CompletedOrder | null {
+function normalizeOrder(raw: RawOrder): CompletedOrder | null {
   if (!raw.id) return null
   return {
     id: raw.id,

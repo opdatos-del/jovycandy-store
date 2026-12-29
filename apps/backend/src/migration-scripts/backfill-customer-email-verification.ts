@@ -2,7 +2,6 @@ import { MedusaContainer } from "@medusajs/framework"
 import {
   ContainerRegistrationKeys,
   generateEntityId,
-  Modules,
 } from "@medusajs/framework/utils"
 
 type ProviderIdentityRow = {

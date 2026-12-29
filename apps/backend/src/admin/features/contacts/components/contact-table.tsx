@@ -14,7 +14,6 @@ import {
   contactStatusLabel,
   formatDateParts,
   isContactDeleted,
-  locationText,
   previewMessage,
   type Contact,
 } from "./inbox"

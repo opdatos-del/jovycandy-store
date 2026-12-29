@@ -1,9 +1,6 @@
 import { createFulfillmentSets } from "@medusajs/medusa/core-flows"
 import type { CreateFulfillmentSetDTO } from "@medusajs/framework/types"
-import {
-  ContainerRegistrationKeys,
-  Modules,
-} from "@medusajs/framework/utils"
+import { Modules } from "@medusajs/framework/utils"
 import {
   createStep,
   createWorkflow,

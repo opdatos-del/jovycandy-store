@@ -3,7 +3,7 @@ export type ProductRatingDistributionKey = "1" | "2" | "3" | "4" | "5"
 export type ProductRatingDistribution = Record<ProductRatingDistributionKey, number>
 
 /** Resumen de calificación usado en mutaciones y en el BFF de cuenta. */
-export type ProductRatingSummary = {
+type ProductRatingSummary = {
   product_id: string
   average: number | null
   count: number

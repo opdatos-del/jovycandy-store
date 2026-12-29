@@ -6,7 +6,7 @@
  * calcula precios.
  */
 
-export type CartAvailabilityStatus =
+type CartAvailabilityStatus =
   | "available"
   | "limited"
   | "out_of_stock"

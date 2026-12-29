@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/i18n"
  * autorización pendiente de captura, jamás como pago cobrado.
  */
 
-export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info"
+type StatusTone = "neutral" | "success" | "warning" | "danger" | "info"
 
 type Entry = { es: string; en: string; tone: StatusTone; hintEs?: string; hintEn?: string }
 

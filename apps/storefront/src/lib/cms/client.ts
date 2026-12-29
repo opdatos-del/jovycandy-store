@@ -55,7 +55,7 @@ export type CmsGalleryItem = {
   image: string
 }
 
-export type CmsLaunch = {
+type CmsLaunch = {
   id: string
   productId: string | null
   handle: string | null
@@ -77,12 +77,12 @@ export type CmsBanner = {
   rotationSeconds: number
 }
 
-export type CmsAnnouncement = {
+type CmsAnnouncement = {
   es: string
   en: string
 }
 
-export type CmsEditorialPage = {
+type CmsEditorialPage = {
   slug: string
   title: string
   excerpt: string | null
@@ -325,7 +325,7 @@ export async function getEditorialPage(
 }
 
 /** Fallback visual recuperado del sitio oficial mientras el CMS no tenga contenido real. */
-export const FALLBACK_CATEGORIES: CmsCategory[] = [
+const FALLBACK_CATEGORIES: CmsCategory[] = [
   {
     key: "sazonador",
     name: "Sazonadores",

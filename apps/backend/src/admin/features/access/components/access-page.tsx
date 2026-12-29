@@ -1,4 +1,4 @@
-import { Badge, Button, Container, Heading, Text } from "@medusajs/ui"
+import { Badge, Container, Heading, Text } from "@medusajs/ui"
 import { useEffect, useState } from "react"
 import { useJovyPermissions } from "@admin/shared/hooks/use-jovy-permissions"
 import { useAccess } from "../hooks/use-access"
