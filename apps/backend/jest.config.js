@@ -48,6 +48,15 @@ module.exports = {
     "^@jovy/(.*)$": "<rootDir>/src/$1",
     "^@admin/(.*)$": "<rootDir>/src/admin/$1",
   },
+  collectCoverageFrom: [
+    "src/**/*.{js,ts}",
+    "!src/**/__tests__/**",
+    "!src/**/*.integration.test.ts",
+    "!src/admin/**/*.tsx",
+    "!src/scripts/**",
+    "!src/migration-scripts/**",
+    "!src/modules/**/migrations/**",
+  ],
   setupFiles: ["./integration-tests/setup.js"],
 };
 
