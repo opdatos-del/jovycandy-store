@@ -54,13 +54,18 @@ selector `.catalog`, por lo que no altera catálogo, ficha, carrito ni checkout.
   cuadrícula y sombra de foto pegada, fondo de cuaderno con renglones y tinte alternado, familia
   en serif cursiva, título serif, gramaje/presentaciones, precio destacado, certificaciones y
   botón de añadir al carrito. El sello oficial `nuevo.webp` se integra en el encabezado del
-  cuerpo, arriba a la derecha junto a la familia, a tamaño legible y sin cubrir el producto; en la
-  card de una columna queda en la esquina superior derecha del cuerpo. El mismo sticker se conserva
-  en la ficha de producto.
-- **Ficha**: foto polaroid ampliable con etiqueta de categoría, estampa de presentación elegida y
-  miniaturas debajo; tarjeta “En esta receta”; bloque de compra sin caja (precio total,
-  presentaciones en tarjetas de 2 columnas, cantidad y CTA berry); recomendados en
-  tarjetas horizontales; historia y ficha técnica al final.
+  body, arriba a la derecha junto a la familia, a tamaño legible y sin cubrir el producto; en la
+  card de una columna queda en la esquina superior derecha del cuerpo. El sello respira con una
+  animación ligera de escala, giro y sombra, desfasada por tarjeta y desactivada con
+  `prefers-reduced-motion`. Los títulos y familias largos se parten con `overflow-wrap: anywhere`
+  para no invadir el sello, y el título usa `text-wrap: pretty` para equilibrar la última línea. El
+  mismo sticker se conserva en la ficha de producto.
+- **Ficha**: foto polaroid ampliable con etiqueta de categoría y estampa de presentación elegida;
+  }hasta cuatro miniaturas en columna lateral (fila en móvil) y, si hay más, la última muestra un
+  «+N» que abre el modal con navegación completa entre todas las imágenes y scroll del fondo
+  bloqueado; tarjeta “En esta receta”; bloque de compra sin caja (precio total,
+  presentaciones en tarjetas de 2 columnas, cantidad y CTA berry); recomendados con las mismas
+  tarjetas verticales del catálogo en un carrusel horizontal; historia y ficha técnica al final.
 - **Filtros**: panel de papel con grupos separados por líneas discontinuas; en ≤900 px se abre
   como drawer lateral en `<dialog>`.
 

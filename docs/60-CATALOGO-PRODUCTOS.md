@@ -82,11 +82,19 @@ El storefront combina editorial + Medusa en servidor y nunca confía en precios 
 
 ```powershell
 pnpm --dir apps/backend seed:commerce   # región MX, MXN, envío y pago de laboratorio
+pnpm --dir apps/backend seed:product-images  # galería de imágenes de los productos actuales
 $env:LEGACY_IMPORT_MODE="preview"
 pnpm --dir apps/backend run import:legacy   # 35 productos / 61 variantes verificadas
 $env:LEGACY_IMPORT_MODE="apply"
 pnpm --dir apps/backend run import:legacy
 ```
+
+`seed:product-images` toma el manifiesto versionado
+`apps/backend/src/data/jovy-product-gallery/manifest.json` (snapshot de las
+imágenes públicas de los 25 productos actuales) y actualiza `thumbnail` e
+`images` de cada handle. Es idempotente: omite productos cuya galería o portada
+fue editada manualmente en Medusa, salvo que se ejecute con
+`JOVY_GALLERY_FORCE=1`.
 
 `seed:catalog` queda como semilla histórica de laboratorio. El catálogo público
 muestra todos los productos publicados del canal de Medusa, sin distinguir si

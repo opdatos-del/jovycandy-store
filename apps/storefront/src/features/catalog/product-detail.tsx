@@ -93,6 +93,9 @@ export function ProductDetail({
                 viewImage: dictionary.commerce.viewImage,
                 closeImage: dictionary.commerce.closeImage,
                 noImage: dictionary.catalog.noImage,
+                previousImage: dictionary.commerce.previousImage,
+                nextImage: dictionary.commerce.nextImage,
+                viewAllImages: dictionary.commerce.viewAllImages,
               }}
               badges={
                 <div

@@ -1,19 +1,33 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from "@/components/icons-animated"
 import { widthParamSrcSet, withImageWidth } from "@/lib/images"
+
+type ProductGalleryLabels = {
+  gallery: string
+  viewImage: string
+  closeImage: string
+  noImage: string
+  previousImage: string
+  nextImage: string
+  viewAllImages: string
+}
 
 type ProductGalleryProps = {
   images: string[]
   alt: string
-  labels: { gallery: string; viewImage: string; closeImage: string; noImage: string }
+  labels: ProductGalleryLabels
   badges?: ReactNode
   captionLead?: string
   captionTail?: string
   watermark?: string | null
   detail?: string | null
 }
+
+const MAX_VISIBLE_THUMBS = 4
+const MORE_START_INDEX = MAX_VISIBLE_THUMBS - 1
 
 export function ProductGallery({
   images,
@@ -33,6 +47,31 @@ export function ProductGallery({
   const single = images.length <= 1
   const shownDetail = liveDetail ?? detail
   const mainSrcSet = current ? widthParamSrcSet(current, [480, 640, 800, 1080]) : undefined
+  const moreCount = images.length > MAX_VISIBLE_THUMBS ? images.length - MORE_START_INDEX : 0
+  const visibleThumbs = moreCount ? images.slice(0, MORE_START_INDEX) : images
+
+  const goTo = (index: number) => {
+    if (!images.length) return
+    setActive((index + images.length) % images.length)
+  }
+
+  const step = (direction: -1 | 1) => {
+    setActive((index) =>
+      images.length ? (index + direction + images.length) % images.length : index,
+    )
+  }
+
+  const openAllImages = () => {
+    if (active < MORE_START_INDEX) setActive(MORE_START_INDEX)
+    setZoomed(true)
+  }
+
+  const onGalleryKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (single) return
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+    event.preventDefault()
+    step(event.key === "ArrowLeft" ? -1 : 1)
+  }
 
   useEffect(() => {
     const onWeight = (event: Event) => {
@@ -50,6 +89,29 @@ export function ProductGallery({
     else if (!zoomed && dialog.open) dialog.close()
   }, [zoomed])
 
+  useEffect(() => {
+    if (!zoomed) return
+    const root = document.documentElement
+    const body = document.body
+    const previous = {
+      rootOverflow: root.style.overflow,
+      bodyOverflow: body.style.overflow,
+      bodyPaddingRight: body.style.paddingRight,
+    }
+    const scrollbarWidth = window.innerWidth - root.clientWidth
+    root.style.overflow = "hidden"
+    body.style.overflow = "hidden"
+    if (scrollbarWidth > 0) {
+      const currentPadding = parseFloat(window.getComputedStyle(body).paddingRight) || 0
+      body.style.paddingRight = `${currentPadding + scrollbarWidth}px`
+    }
+    return () => {
+      root.style.overflow = previous.rootOverflow
+      body.style.overflow = previous.bodyOverflow
+      body.style.paddingRight = previous.bodyPaddingRight
+    }
+  }, [zoomed])
+
   if (!current) {
     return (
       <div className="product-gallery product-gallery--single">
@@ -61,7 +123,10 @@ export function ProductGallery({
   }
 
   return (
-    <figure className={`product-gallery${single ? " product-gallery--single" : ""}`}>
+    <figure
+      className={`product-gallery${single ? " product-gallery--single" : ""}`}
+      onKeyDown={onGalleryKeyDown}
+    >
       <div className="product-gallery__frame">
         {watermark ? (
           <span className="product-gallery__watermark" aria-hidden="true">
@@ -106,28 +171,55 @@ export function ProductGallery({
       ) : null}
 
       {!single ? (
-        <div className="product-gallery__thumbs" role="group" aria-label={labels.gallery}>
-          {images.map((image, index) => (
-            <button
-              key={image}
-              type="button"
-              onClick={() => setActive(index)}
-              className={index === active ? "is-active" : undefined}
-              aria-label={`${labels.gallery} ${index + 1}`}
-              aria-pressed={index === active}
-            >
-              <img
-                src={withImageWidth(image, 160)}
-                srcSet={widthParamSrcSet(image, [160, 320])}
-                sizes="96px"
-                alt=""
-                width={96}
-                height={96}
-                loading="lazy"
-                decoding="async"
-              />
-            </button>
-          ))}
+        <div className="product-gallery__thumbs-shell">
+          <div className="product-gallery__thumbs" role="group" aria-label={labels.gallery}>
+            {visibleThumbs.map((image, index) => (
+              <button
+                key={image}
+                type="button"
+                onClick={() => goTo(index)}
+                className={index === active ? "is-active" : undefined}
+                aria-label={`${labels.gallery} ${index + 1}`}
+                aria-pressed={index === active}
+              >
+                <img
+                  src={withImageWidth(image, 160)}
+                  srcSet={widthParamSrcSet(image, [160, 320])}
+                  sizes="96px"
+                  alt=""
+                  width={96}
+                  height={96}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
+            ))}
+            {moreCount ? (
+              <button
+                type="button"
+                onClick={openAllImages}
+                className={`product-gallery__thumb-more${
+                  active >= MORE_START_INDEX ? " is-active" : ""
+                }`}
+                aria-label={`${labels.viewAllImages} (+${moreCount})`}
+                aria-haspopup="dialog"
+              >
+                <img
+                  src={withImageWidth(images[MORE_START_INDEX], 160)}
+                  srcSet={widthParamSrcSet(images[MORE_START_INDEX], [160, 320])}
+                  sizes="96px"
+                  alt=""
+                  width={96}
+                  height={96}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="product-gallery__thumb-more-count" aria-hidden="true">
+                  +{moreCount}
+                </span>
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -147,8 +239,31 @@ export function ProductGallery({
             aria-label={labels.closeImage}
             className="product-lightbox__close"
           >
-            ×
+            <CloseIcon className="product-lightbox__close-icon" />
           </button>
+          {!single ? (
+            <>
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                aria-label={labels.previousImage}
+                className="product-lightbox__nav product-lightbox__nav--prev"
+              >
+                <ArrowLeftIcon className="product-lightbox__nav-icon" />
+              </button>
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label={labels.nextImage}
+                className="product-lightbox__nav product-lightbox__nav--next"
+              >
+                <ArrowRightIcon className="product-lightbox__nav-icon" />
+              </button>
+              <span className="product-lightbox__counter" aria-live="polite" aria-atomic="true">
+                {active + 1} / {images.length}
+              </span>
+            </>
+          ) : null}
           <img
             src={withImageWidth(current, 1080)}
             alt={alt}

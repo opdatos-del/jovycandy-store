@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "source": {
+    "site_url": "https://www.jovycandyusa.com/",
+    "products_api_url": "https://www.jovycandyusa.com/products.json",
+    "captured_at": "2026-12-29T13:16:40.256Z",
+    "note": "Snapshot de imágenes públicas de producto para los 25 productos del seed Jovy; se guardan URLs con width=1200 para permitir srcset."
+  },
+  "products": [
+    {
+      "handle": "jovy-ositos-surtidos",
+      "title": "Ositos Surtidos 12 Sabores",
+      "source_handle": "12-flavor-gummy-bears",
+      "source_title": "Jovy Assorted Gummy Bears",
+      "primary_file": "Bears_Gummies.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Bears_Gummies.webp?v=1773851315&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-aros-neon",
+      "title": "Aros Neón",
+      "source_handle": "neon-sour-rings",
+      "source_title": "Neon Rings",
+      "primary_file": "Neon_Rings.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Neon_Rings.webp?v=1773851315&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-gusanos-neon",
+      "title": "Gusanos Neón",
+      "source_handle": "sour-gummy-worms",
+      "source_title": "Neon Worms 🐛",
+      "primary_file": "Neon_Worms.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Neon_Worms.webp?v=1773851314&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-aros-manzana-verde",
+      "title": "Aros Sabor Manzana Verde",
+      "source_handle": "green-apple-gummy-rings",
+      "source_title": "Green Apple Rings 🍏",
+      "primary_file": "Green_Apple_Rings.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Green_Apple_Rings.webp?v=1773851314&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-rebanadas-sandia",
+      "title": "Rebanadas de Sandía",
+      "source_handle": "watermelon-slices-gummies",
+      "source_title": "Watermelon Slices 🍉",
+      "primary_file": "Watermelon_Slices.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Watermelon_Slices.webp?v=1773851314&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-gusanos-gomita",
+      "title": "Gusanos de Gomita",
+      "source_handle": "gummyworms",
+      "source_title": "Worm Gummies",
+      "primary_file": "Worms_Gummies.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Worms_Gummies.webp?v=1773851314&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-aros-sandia",
+      "title": "Aros Sabor Sandía",
+      "source_handle": "watermelon-gummy-rings",
+      "source_title": "Watermelon Rings 🍉",
+      "primary_file": "Watermelon_Rings.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Watermelon_Rings.webp?v=1773851314&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-aros-durazno",
+      "title": "Aros Sabor Durazno",
+      "source_handle": "peach-gummy-rings",
+      "source_title": "Peach Rings 🍑",
+      "primary_file": "Peach_Shopify.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Peach_Shopify.webp?v=1773850848&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-fruta",
+      "title": "Jovy Fruit",
+      "source_handle": "jovy-fruit",
+      "source_title": "Jovy Fruit",
+      "primary_file": "Jovy_Fruit.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Jovy_Fruit.webp?v=1773856018&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-aros-chamoy-durazno",
+      "title": "Aros Chamoy Durazno",
+      "source_handle": "chamoy-gummies",
+      "source_title": "Chamoy Gummies",
+      "primary_file": "Chamoy_Peach_5oz.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Peach_5oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Watermelon_5oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Bears_5oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Worms_5oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Manguitos_5oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Peach_12oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Watermelon_12oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Bears_12oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Worms_12oz.webp?v=1773861449&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chamoy_Manguitos_12oz.webp?v=1773861449&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-enchilokas-mango",
+      "title": "Enchilokas Mango",
+      "source_handle": "enchilokas",
+      "source_title": "Enchilokas",
+      "primary_file": "Enchilokas_Mango.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Enchilokas_Mango.webp?v=1773855901&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Enchilokas_Pineaaple.webp?v=1773855901&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Enchilokas_Watermelon.webp?v=1773855901&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Enchilokas_Pineapple_32ct.webp?v=1773855901&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Enchilokas_Mango_32ct.webp?v=1773855901&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Enchilokas_Watermelon_32ct.webp?v=1773855901&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-mini-gummy-mix",
+      "title": "Mini Gummy Mix",
+      "source_handle": "mini-gummy-mix",
+      "source_title": "Mini Gummy Mix",
+      "primary_file": "1_fe53df9f-aa63-4952-adbc-14de72764e66.png",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/1_fe53df9f-aa63-4952-adbc-14de72764e66.png?v=1786735203&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/2_4711ca3c-8933-4759-823c-0e058ba7ef34.png?v=1786735203&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-caja-surtida",
+      "title": "Caja Surtida Jovy",
+      "source_handle": "jovy-candy-sampler-box",
+      "source_title": "Jovy Candy Sampler Box",
+      "primary_file": "2_6330acb6-2e3c-42fd-a23f-ecb62df64f6b.jpg",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/2_6330acb6-2e3c-42fd-a23f-ecb62df64f6b.jpg?v=1782503119&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/3_f9fad660-79a0-4fc6-bad2-af232c66f4d0.jpg?v=1782503119&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/4_859c1bfe-7862-4d8b-8493-3b29b15aa433.jpg?v=1782503119&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/6_1520abe1-fba6-4747-932d-e8411ad38ffe.jpg?v=1782503119&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/5_c66d8867-322b-42b5-9e1d-8fb4d51671d7.jpg?v=1782503119&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/1_8b46f3c1-b14d-4885-9885-e99f3a6c290b.jpg?v=1782503119&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-fruit-roll-variedad",
+      "title": "Variedad de Fruit Roll",
+      "source_handle": "jovy-fruit-roll-variety-pack",
+      "source_title": "Jovy Fruit Roll Variety Pack",
+      "primary_file": "1_85cf45a3-a4e6-43e4-ad8f-6d3dd754114f.png",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/1_85cf45a3-a4e6-43e4-ad8f-6d3dd754114f.png?v=1744816969&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/5.png?v=1744816969&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLL_VARIETYPACKcopy.webp?v=1744816969&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/2_bb69d808-d5e4-4f58-92c1-4e286ab83587.png?v=1744816969&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-fruit-roll",
+      "title": "Fruit Roll Jovy",
+      "source_handle": "jovy-fruitroll",
+      "source_title": "Jovy Fruit Roll 🍇🥭🥝🍏",
+      "primary_file": "0005-9165287929592441906.png",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/0005-9165287929592441906.png?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_STRAWBERRY.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_WATERMELON.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_STRAWBERRY-KIWI.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_RASPBERRY.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_PINEAPPLE.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_MANGO.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_GREENAPPLE.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_GRAPE.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_CHERRY.webp?v=1744816623&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/FRUITROLLSW_FRUIT_SHADOWS_APRICOT.webp?v=1708626394&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-vallenito",
+      "title": "Vallenito",
+      "source_handle": "vallenito-hard-candy",
+      "source_title": "Vallenito 🍓🥭🍉",
+      "primary_file": "Vallenito_Assorted.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Vallenito_Assorted.webp?v=1773855551&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Vallenito_Mango.webp?v=1773855551&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Vallenito_Watermelon.webp?v=1773855551&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-paleta-mango-revolcado",
+      "title": "Paleta Mango Revolcado",
+      "source_handle": "mango-revolcado-lollipop",
+      "source_title": "Mango Revolcado Chili Hard Candy Lollipop🥭",
+      "primary_file": "Mango_Revolcado.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Mango_Revolcado.webp?v=1773853328&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-pika-slice-sandia",
+      "title": "Paleta Pika Slice Sandía",
+      "source_handle": "pika-slice-watermelon-lollipop",
+      "source_title": "Pika Slice Chili Watermelon Lollipops",
+      "primary_file": "Pika_Slice.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Pika_Slice.webp?v=1773853328&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Pika_Slice_40ct.webp?v=1773853328&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-paleta-elote-revolcado",
+      "title": "Paleta Elote Revolcado",
+      "source_handle": "elote-revolcado-lollipop",
+      "source_title": "Elote-Shaped Lollipops – Spicy, Sweet, and Uniquely Delicious! 🌽🍭",
+      "primary_file": "Elote_Revolcado.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Elote_Revolcado.webp?v=1773853347&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Elote_Revolcado_40ct.webp?v=1773853347&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-tamaros",
+      "title": "Támaros",
+      "source_handle": "tamarind-hard-candy",
+      "source_title": "Támaros",
+      "primary_file": "Tamaros.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Tamaros.webp?v=1773855495&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-revolcaditas",
+      "title": "Revolcaditas",
+      "source_handle": "revolcaditas-hard-candy",
+      "source_title": "Revolcaditas 🍉🥭",
+      "primary_file": "Revolcaditas_Assorted.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Revolcaditas_Assorted.webp?v=1773855163&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Revolcaditas_Mango.webp?v=1773855169&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Revolcaditas_Watermelon.webp?v=1773855175&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-chilirokas",
+      "title": "Chilirokas",
+      "source_handle": "chilirokas-hard-candy",
+      "source_title": "Chilirokas",
+      "primary_file": "Chili_Rokas_Assorted.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chili_Rokas_Assorted.webp?v=1773854247&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chili_Rokas_Mango.webp?v=1773854247&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chili_Rokas_Watermelon.webp?v=1773854269&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Chili_Rokas_Tamaring.webp?v=1773854269&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-acirrico",
+      "title": "Acirrico",
+      "source_handle": "acirrico-chili-powder",
+      "source_title": "Acirrico 🔥",
+      "primary_file": "Acirrico_Stacked.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Acirrico_Stacked.webp?v=1773862508&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Acirrico_5454689d-ced6-4b9c-8611-7fb4db8b1f39.webp?v=1773862508&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Acirrico_SIngle.webp?v=1773862508&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-limonazo",
+      "title": "Limonazo",
+      "source_handle": "limonazo-sour-powder",
+      "source_title": "Limonazo 🍋",
+      "primary_file": "Limonazo_Stacked.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Limonazo_Stacked.webp?v=1773862618&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Limonazo_Single.webp?v=1773862618&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Limonazo.webp?v=1773862618&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/0029-7832243391643740262.png?v=1773862618&width=1200"
+      ]
+    },
+    {
+      "handle": "jovy-acirrico-fire",
+      "title": "Acirrico Fire",
+      "source_handle": "acirrico-fire-chili-powder",
+      "source_title": "Acirrico Fire 🔥🔥🔥",
+      "primary_file": "Acirrico_Fire_Stacked.webp",
+      "images": [
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Acirrico_Fire_Stacked.webp?v=1773862568&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Acirrico_Fire.webp?v=1773862568&width=1200",
+        "https://cdn.shopify.com/s/files/1/0549/3122/6778/files/Acirrico_Fire_Single.webp?v=1773862466&width=1200"
+      ]
+    }
+  ]
+}
