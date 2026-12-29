@@ -49,9 +49,14 @@ selector `.catalog`, por lo que no altera catálogo, ficha, carrito ni checkout.
 - **Tienda**: hero editorial con kicker, titular serif con énfasis en berry, buscador dentro de
   caja de papel y foto polaroid con cintas washi; quick-picks de antojo; índice de recetas con
   filtros en sidebar sticky a la izquierda y rejilla de 3 columnas; notas del recetario al pie.
-- **Tarjetas de producto**: borde de papel, cinta washi superior, fondo de cuaderno con renglones
-  y tinte alternado, familia en serif cursiva, título serif, gramaje/presentaciones, precio
-  destacado, certificaciones y botón de añadir al carrito.
+- **Tarjetas de producto**: borde de papel, cinta washi translúcida que sujeta la tarjeta por
+  fuera del borde superior (sin ocupar espacio interno), ligera inclinación alternada en la
+  cuadrícula y sombra de foto pegada, fondo de cuaderno con renglones y tinte alternado, familia
+  en serif cursiva, título serif, gramaje/presentaciones, precio destacado, certificaciones y
+  botón de añadir al carrito. El sello oficial `nuevo.webp` se integra en el encabezado del
+  cuerpo, arriba a la derecha junto a la familia, a tamaño legible y sin cubrir el producto; en la
+  card de una columna queda en la esquina superior derecha del cuerpo. El mismo sticker se conserva
+  en la ficha de producto.
 - **Ficha**: foto polaroid ampliable con etiqueta de categoría, estampa de presentación elegida y
   miniaturas debajo; tarjeta “En esta receta”; bloque de compra sin caja (precio total,
   presentaciones en tarjetas de 2 columnas, cantidad y CTA berry); recomendados en

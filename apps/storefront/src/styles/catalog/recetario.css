@@ -121,50 +121,96 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid var(--rec-edge, #e6d8bd);
   border-radius: 16px;
   padding: 0;
   background: #fff;
-  box-shadow: 0 14px 26px -22px rgb(13 59 110 / 0.5);
+  box-shadow:
+    0 1px 0 rgb(13 59 110 / 0.04),
+    0 12px 22px -20px rgb(13 59 110 / 0.5);
+  transform: rotate(var(--card-tilt, 0deg));
   transition:
     transform 180ms ease,
     box-shadow 180ms ease,
     border-color 180ms ease;
 }
 
+/* Cinta washi que sujeta la foto por fuera del borde superior del papel */
 .catalog .catalog-card::before {
   content: "";
   position: absolute;
-  top: 0.6rem;
+  top: -0.62rem;
   left: 50%;
-  z-index: 4;
-  width: 3.5rem;
-  height: 0.9rem;
+  z-index: 5;
+  width: 4.4rem;
+  height: 1.15rem;
   border-radius: 2px;
   background: repeating-linear-gradient(
     135deg,
-    rgb(0 175 170 / 0.3) 0 5px,
-    rgb(255 255 255 / 0.55) 5px 10px
+    rgb(0 175 170 / 0.38) 0 5px,
+    rgb(255 255 255 / 0.62) 5px 10px
   );
-  transform: translateX(-50%) rotate(-2deg);
+  box-shadow: 0 2px 4px rgb(13 59 110 / 0.12);
+  transform: translateX(-50%) rotate(-2.5deg);
   pointer-events: none;
+}
+
+.catalog .catalog-card:nth-child(4n + 2)::before {
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(255 215 130 / 0.55) 0 5px,
+    rgb(255 255 255 / 0.66) 5px 10px
+  );
+  transform: translateX(-50%) rotate(2deg);
+}
+
+.catalog .catalog-card:nth-child(4n + 3)::before {
+  left: 53%;
+  transform: translateX(-50%) rotate(1.6deg);
+}
+
+.catalog .catalog-card:nth-child(4n + 4)::before {
+  left: 47%;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(255 215 130 / 0.55) 0 5px,
+    rgb(255 255 255 / 0.66) 5px 10px
+  );
+  transform: translateX(-50%) rotate(-1.8deg);
+}
+
+@media (min-width: 981px) {
+  .catalog.recetario .catalog-grid.rec-grid > .catalog-card:nth-child(4n + 1) {
+    --card-tilt: -0.35deg;
+  }
+
+  .catalog.recetario .catalog-grid.rec-grid > .catalog-card:nth-child(4n + 2) {
+    --card-tilt: 0.3deg;
+  }
+
+  .catalog.recetario .catalog-grid.rec-grid > .catalog-card:nth-child(4n + 3) {
+    --card-tilt: 0.25deg;
+  }
+
+  .catalog.recetario .catalog-grid.rec-grid > .catalog-card:nth-child(4n + 4) {
+    --card-tilt: -0.3deg;
+  }
 }
 
 .catalog .catalog-card:hover,
 .catalog .catalog-card:focus-within {
-  transform: translateY(-3px);
+  transform: translateY(-3px) rotate(0deg);
   border-color: var(--rec-teal, #00afaa);
-  box-shadow:
-    5px 5px 0 var(--rec-teal-soft, #eafaf6),
-    0 18px 28px -24px rgb(13 59 110 / 0.45);
+  box-shadow: 0 20px 30px -24px rgb(13 59 110 / 0.55);
 }
 
 .catalog .catalog-card__link {
   display: flex;
   flex: 1;
   flex-direction: column;
-  border-radius: inherit;
+  overflow: hidden;
+  border-radius: 15px;
   color: inherit;
   text-decoration: none;
 }
@@ -227,15 +273,29 @@
   box-shadow: 0 1px 0 rgb(13 59 110 / 0.12);
 }
 
-.catalog .catalog-card__image .catalog-badge--new {
-  width: 4.9rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  line-height: 0;
-  transform: rotate(-4deg);
+/* Sello de novedad oficial, integrado arriba a la derecha del cuerpo */
+.catalog .catalog-card__heading {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.catalog .catalog-card__heading .catalog-card__family {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.catalog .catalog-card__new {
+  display: block;
+  flex: 0 0 auto;
+  width: 3.6rem;
+  margin-top: -0.15rem;
+  margin-right: -0.1rem;
+  transform: rotate(-2deg);
+  filter: drop-shadow(0 2px 3px rgb(13 59 110 / 0.16));
+  pointer-events: none;
 }
 
 .catalog .catalog-card__image .catalog-badge--catalog {
@@ -1296,6 +1356,22 @@
     position: relative;
   }
 
+  .catalog.recetario .catalog-card::before {
+    top: -0.5rem;
+    left: 1.1rem;
+    width: 3.4rem;
+    height: 0.95rem;
+    transform: rotate(-2.5deg);
+  }
+
+  .catalog.recetario .catalog-card:nth-child(even)::before {
+    transform: rotate(2deg);
+  }
+
+  .catalog.recetario .catalog-card__heading {
+    grid-column: 1;
+  }
+
   .catalog.recetario .catalog-card__link {
     display: grid;
     grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
@@ -1455,6 +1531,11 @@
     padding: 0.3rem;
   }
 
+  .catalog.recetario .catalog-card__new {
+    width: 3.2rem;
+    margin-top: -0.1rem;
+  }
+
   .catalog.recetario .catalog-card__image .catalog-badges {
     inset: 0.55rem auto auto 0.55rem;
   }
@@ -1506,6 +1587,10 @@
 
   .catalog.recetario .catalog-card__image img {
     padding: 0.25rem;
+  }
+
+  .catalog.recetario .catalog-card__new {
+    width: 3rem;
   }
 
   .catalog.recetario .catalog-card__price-row {

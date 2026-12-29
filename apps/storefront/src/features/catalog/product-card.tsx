@@ -138,17 +138,11 @@ export function CatalogCard({
     >
       <Link className="catalog-card__link" href={endpoint}>
         <span className="catalog-card__image">
-          <span className="catalog-badges" role="group" aria-label={dictionary.catalog.productBadges}>
-            {product.isNew ? (
-              <NewSticker
-                label={dictionary.catalog.newBadge}
-                className="catalog-badge catalog-badge--new"
-              />
-            ) : null}
-            {product.commercialMode === "CATALOG_ONLY" ? (
+          {product.commercialMode === "CATALOG_ONLY" ? (
+            <span className="catalog-badges" role="group" aria-label={dictionary.catalog.productBadges}>
               <span className="catalog-badge catalog-badge--catalog">{dictionary.catalog.modeCatalogOnly}</span>
-            ) : null}
-          </span>
+            </span>
+          ) : null}
           <ProductCardVisual
             title={product.title}
             image={image}
@@ -159,7 +153,12 @@ export function CatalogCard({
           />
         </span>
         <div className="catalog-card__body">
-          <p className="catalog-card__family">{product.family?.name ?? fallbackFamily ?? ""}</p>
+          <div className="catalog-card__heading">
+            <p className="catalog-card__family">{product.family?.name ?? fallbackFamily ?? ""}</p>
+            {product.isNew ? (
+              <NewSticker label={dictionary.catalog.newBadge} className="catalog-card__new" />
+            ) : null}
+          </div>
           <h2 className="catalog-card__title">{product.title}</h2>
           {rating ? (
             <span className="catalog-card__rating">
