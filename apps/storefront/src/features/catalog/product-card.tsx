@@ -3,14 +3,9 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 
-import { ArrowRightIcon, CartIcon, CheckIcon } from "@/components/icons-animated"
-import { NewSticker } from "@/components/new-sticker"
-import { StarRating } from "@/components/star-rating"
 import { useCommerce } from "@/features/commerce/cart-provider"
 import { useToast } from "@/features/commerce/toast-provider"
 import { resolveCardVisual } from "@/lib/commerce/card-visual"
-import { formatMoney } from "@/lib/commerce/format"
-import { formatRatingAverage } from "@/lib/commerce/product-rating"
 import {
   getProductPresentations,
   lowestVariantPrice,
@@ -22,13 +17,18 @@ import {
 } from "@/lib/commerce/purchase-availability"
 import { visibleVariantTitle } from "@/lib/commerce/variant-label"
 import { sortByWeight } from "@/lib/commerce/weight"
+import type { CmsProduct } from "@/lib/cms/client"
 import type { ProductRatingPublicSummary } from "@/lib/medusa/product-rating-types"
 import type { CommerceProduct } from "@/lib/medusa/store"
-import type { CmsProduct } from "@/lib/cms/client"
-import { responsiveSrcSet } from "@/lib/images"
 import type { Dictionary, Locale } from "@/lib/i18n"
 
-import { ProductCardVisual } from "./product-card-visual"
+import {
+  resolveCardImage,
+  resolveCardSrcSet,
+  resolveQuickAddLabel,
+  resolveRatingDisplay,
+} from "./product-card-model"
+import { CatalogCardAddButton, CatalogCardContent } from "./product-card-parts"
 
 export type ViewableProduct = CmsProduct & { handle: string }
 export type CatalogProduct = ViewableProduct & {
@@ -52,21 +52,15 @@ export function CatalogCard({
   const { addItem } = useCommerce()
   const { notify } = useToast()
   const endpoint = `/${locale}/productos/${product.handle}`
-  const image =
-    product.commerce?.thumbnail &&
-    product.commerce.thumbnail.startsWith("/assets/catalog/products/")
-      ? product.commerce.thumbnail.replace(/\.webp$/, "-640.webp")
-      : product.commerce?.thumbnail ?? product.thumbnail
-  const srcSet =
-    product.commerce?.thumbnail?.startsWith("/assets/catalog/products/")
-      ? responsiveSrcSet(product.commerce.thumbnail, [400, 640])
-      : undefined
+  const image = resolveCardImage(product)
+  const srcSet = resolveCardSrcSet(product)
   const visual = resolveCardVisual(product.commerce?.cardVisual ?? null, {
     familyPreset: product.family?.cardPreset ?? null,
   })
   const presentations = getProductPresentations(product.commerce)
   const size = summarizePresentations(product.commerce, product.gramaje)
   const price = lowestVariantPrice(product.commerce)
+  const ratingDisplay = resolveRatingDisplay(product, dictionary)
 
   const catalogOnly = product.commercialMode !== "SELLABLE"
   const variants = sortByWeight(product.commerce?.variants ?? [])
@@ -118,18 +112,7 @@ export function CatalogCard({
     }
   }
 
-  const quickAddLabel = added
-    ? dictionary.catalog.quickAddedLabel.replace("{{title}}", product.title)
-    : dictionary.catalog.quickAddLabel.replace("{{title}}", product.title)
-  const rating = product.rating && product.rating.count > 0 ? product.rating : null
-  const ratingAverage = rating ? formatRatingAverage(rating.average) : ""
-  const ratingLabel = rating
-    ? rating.count === 1
-      ? dictionary.catalog.ratingSummaryAriaOne.replace("{{average}}", ratingAverage)
-      : dictionary.catalog.ratingSummaryAria
-          .replace("{{average}}", ratingAverage)
-          .replace("{{count}}", String(rating.count))
-    : ""
+  const quickAddLabel = resolveQuickAddLabel(added, product.title, dictionary)
 
   return (
     <article
@@ -137,104 +120,32 @@ export function CatalogCard({
       data-card-visual={visual.mode}
     >
       <Link className="catalog-card__link" href={endpoint}>
-        <span className="catalog-card__image">
-          {product.commercialMode === "CATALOG_ONLY" ? (
-            <span className="catalog-badges" role="group" aria-label={dictionary.catalog.productBadges}>
-              <span className="catalog-badge catalog-badge--catalog">{dictionary.catalog.modeCatalogOnly}</span>
-            </span>
-          ) : null}
-          <ProductCardVisual
-            title={product.title}
-            image={image}
-            imageSrcSet={srcSet}
-            visual={visual}
-            priority={priority}
-            noImageLabel={dictionary.catalog.noImage}
-          />
-        </span>
-        <div className="catalog-card__body">
-          <div className="catalog-card__heading">
-            <p className="catalog-card__family">{product.family?.name ?? fallbackFamily ?? ""}</p>
-            {product.isNew ? (
-              <NewSticker label={dictionary.catalog.newBadge} className="catalog-card__new" />
-            ) : null}
-          </div>
-          <h2 className="catalog-card__title">{product.title}</h2>
-          {rating ? (
-            <span className="catalog-card__rating">
-              <StarRating average={rating.average} label={ratingLabel} size="sm" />
-              <span className="catalog-card__rating-value" aria-hidden="true">
-                {ratingAverage} ({rating.count})
-              </span>
-            </span>
-          ) : null}
-          {size || presentations.length > 1 ? (
-            <p className="catalog-card__note">
-              {size ? <span>{size}</span> : null}
-              {size && presentations.length > 1 ? <span aria-hidden="true"> · </span> : null}
-              {presentations.length > 1 ? (
-                <span>
-                  {dictionary.catalog.presentationCount.replace(
-                    "{{count}}",
-                    String(presentations.length),
-                  )}
-                </span>
-              ) : null}
-            </p>
-          ) : null}
-          <div className="catalog-card__price-row">
-            {price ? (
-              <span className={`catalog-card__price${price.onSale ? " is-sale" : ""}`}>
-                {price.onSale && price.originalAmount !== null ? (
-                  <s className="catalog-card__price-original">
-                    {formatMoney(price.originalAmount, price.currencyCode, locale)}
-                  </s>
-                ) : null}
-                <span>
-                  {price.count > 1 ? `${dictionary.catalog.fromPrice} ` : ""}
-                  {formatMoney(price.amount, price.currencyCode, locale)}
-                </span>
-                {price.onSale ? (
-                  <span className="catalog-card__sale">{dictionary.catalog.onSale}</span>
-                ) : null}
-              </span>
-            ) : (
-              <span className="catalog-card__price catalog-card__price--unavailable">
-                {dictionary.commerce.priceUnavailable}
-              </span>
-            )}
-          </div>
-          {product.certifications.length ? (
-            <span className="catalog-card__meta">
-              {product.certifications.map((certification) => (
-                <span key={certification}>{certification}</span>
-              ))}
-            </span>
-          ) : null}
-          {!canQuickAdd ? (
-            <span className="catalog-card__action" aria-hidden="true">
-              <ArrowRightIcon />
-            </span>
-          ) : null}
-        </div>
+        <CatalogCardContent
+          product={product}
+          dictionary={dictionary}
+          locale={locale}
+          fallbackFamily={fallbackFamily}
+          image={image}
+          imageSrcSet={srcSet}
+          visual={visual}
+          priority={priority}
+          size={size}
+          presentationCount={presentations.length}
+          price={price}
+          rating={ratingDisplay.rating}
+          ratingAverage={ratingDisplay.average}
+          ratingLabel={ratingDisplay.label}
+          canQuickAdd={canQuickAdd}
+        />
       </Link>
       {canQuickAdd ? (
-        <button
-          type="button"
+        <CatalogCardAddButton
+          added={added}
+          adding={adding}
+          ariaLabel={quickAddLabel}
+          buttonLabel={dictionary.catalog.addToCart}
           onClick={() => void handleQuickAdd()}
-          disabled={adding}
-          aria-busy={adding}
-          aria-label={quickAddLabel}
-          title={quickAddLabel}
-          className={`catalog-card__add${added ? " is-added" : ""}`}
-        >
-          {added ? (
-            <CheckIcon className="catalog-card__add-icon catalog-card__add-icon--check" />
-          ) : (
-            <CartIcon className="catalog-card__add-icon catalog-card__add-icon--cart" />
-          )}
-          <span className="catalog-card__add-label">{dictionary.catalog.addToCart}</span>
-        </button>
+        />
       ) : null}
     </article>
   )

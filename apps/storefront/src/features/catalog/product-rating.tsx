@@ -1,21 +1,20 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
 
-import { StarGlyph, StarRating } from "@/components/star-rating"
 import {
   formatRatingAverage,
   updateRatingDistribution,
 } from "@/lib/commerce/product-rating"
 import type { Dictionary, Locale } from "@/lib/i18n"
-import type {
-  ProductRatingMutationResult,
-  ProductRatingPublicSummary,
-} from "@/lib/medusa/product-rating-types"
+import type { ProductRatingPublicSummary } from "@/lib/medusa/product-rating-types"
 
-const DISTRIBUTION_STARS = ["5", "4", "3", "2", "1"] as const
-const RATING_VALUES = [1, 2, 3, 4, 5] as const
+import {
+  ratingCountLabel,
+  ratingSummaryAriaLabel,
+  requestRatingMutation,
+} from "./product-rating-model"
+import { RatingActions, RatingSummaryBlock } from "./product-rating-parts"
 
 type ProductRatingProps = {
   dictionary: Dictionary
@@ -61,18 +60,10 @@ export function ProductRating({
   const [status, setStatus] = useState("")
   const [error, setError] = useState("")
 
-  const count = currentSummary && currentSummary.count > 0 ? currentSummary.count : 0
+  const count = Math.max(0, currentSummary?.count ?? 0)
   const averageLabel = formatRatingAverage(currentSummary?.average ?? null)
-  const countLabel =
-    count === 1
-      ? dictionary.catalog.ratingCountOne
-      : dictionary.catalog.ratingCount.replace("{{count}}", String(count))
-  const ariaLabel =
-    count === 1
-      ? dictionary.catalog.ratingSummaryAriaOne.replace("{{average}}", averageLabel)
-      : dictionary.catalog.ratingSummaryAria
-          .replace("{{average}}", averageLabel)
-          .replace("{{count}}", String(count))
+  const countLabel = ratingCountLabel(dictionary, count)
+  const ariaLabel = ratingSummaryAriaLabel(dictionary, count, averageLabel)
   const distribution = currentSummary?.distribution ?? null
 
   async function mutate(action: "rate" | "clear", rating?: number) {
@@ -81,28 +72,18 @@ export function ProductRating({
     setStatus("")
     setError("")
     try {
-      const response = await fetch("/api/account/ratings", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify(
-          action === "rate"
-            ? { action, product_id: productId, rating }
-            : { action, product_id: productId },
-        ),
-      })
-      const payload = (await response.json().catch(() => null)) as
-        | (ProductRatingMutationResult & { message?: string })
-        | null
-      if (response.status === 401) {
+      const outcome = await requestRatingMutation(
+        productId,
+        action,
+        rating,
+        dictionary.catalog.ratingError,
+      )
+      if (outcome.unauthorized) {
         // La sesión expiró: se vuelve al estado de invitado sin perder el resumen.
         setViewerSignedIn(false)
         return
       }
-      if (!response.ok || !payload?.summary) {
-        throw new Error(payload?.message ?? dictionary.catalog.ratingError)
-      }
-
+      const { payload } = outcome
       const nextRating = action === "rate" ? payload.rating?.value ?? null : null
       const nextDistribution = updateRatingDistribution(
         currentSummary?.distribution,
@@ -135,125 +116,28 @@ export function ProductRating({
       <h2 id="product-rating-title" className="product-rating__title">
         {dictionary.catalog.ratingTitle}
       </h2>
-      {count > 0 ? (
-        <>
-          <div className="product-rating__summary">
-            <StarRating average={currentSummary?.average ?? null} label={ariaLabel} size="md" />
-            <strong className="product-rating__value" aria-hidden="true">
-              {dictionary.catalog.ratingValueOfFive.replace("{{average}}", averageLabel)}
-            </strong>
-            <span className="product-rating__count" aria-hidden="true">
-              {countLabel}
-            </span>
-          </div>
-          {distribution ? (
-            <ul
-              className="product-rating__distribution"
-              aria-label={dictionary.catalog.ratingDistribution}
-            >
-              {DISTRIBUTION_STARS.map((star) => {
-                const votes = distribution[star]
-                const percent = count > 0 ? Math.round((votes / count) * 100) : 0
-                const width = Math.min(100, Math.max(0, percent))
-                const rowLabel =
-                  votes === 1
-                    ? dictionary.catalog.ratingDistributionRowOne.replace("{{stars}}", star)
-                    : dictionary.catalog.ratingDistributionRow
-                        .replace("{{stars}}", star)
-                        .replace("{{count}}", String(votes))
-                return (
-                  <li key={star}>
-                    <span className="product-rating__distribution-label" aria-hidden="true">
-                      {star} <span className="product-rating__distribution-star">★</span>
-                    </span>
-                    <span className="product-rating__distribution-track" aria-hidden="true">
-                      <span
-                        className="product-rating__distribution-bar"
-                        style={{ width: `${width}%` }}
-                      />
-                    </span>
-                    <span className="product-rating__distribution-count" aria-hidden="true">
-                      {votes}
-                    </span>
-                    <span className="product-rating__sr-only">{rowLabel}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : null}
-        </>
-      ) : (
-        <p className="product-rating__empty">{dictionary.catalog.ratingEmpty}</p>
-      )}
-
-      {productId ? (
-        viewerSignedIn ? (
-          <div className="product-rating__actions">
-            <fieldset
-              className="product-rating__picker"
-              aria-busy={pending}
-            >
-              <legend className="product-rating__picker-label">
-                {dictionary.catalog.ratingPrompt}
-              </legend>
-              <div className="product-rating__options">
-                {RATING_VALUES.map((value) => {
-                  const selected = myRating === value
-                  const filled = value <= (myRating ?? 0)
-                  return (
-                    <label key={value} className="product-rating__option">
-                      <input
-                        type="radio"
-                        name={`product-rating-${productId}`}
-                        value={value}
-                        checked={selected}
-                        onChange={() => void mutate("rate", value)}
-                        className="product-rating__input"
-                      />
-                      <span
-                        className={`product-rating__option-star${filled ? " is-filled" : ""}`}
-                        aria-hidden="true"
-                      >
-                        <StarGlyph filled={filled} />
-                      </span>
-                      <span className="product-rating__sr-only">
-                        {dictionary.catalog.ratingStarsOption.replace("{{stars}}", String(value))}
-                      </span>
-                    </label>
-                  )
-                })}
-              </div>
-            </fieldset>
-            {myRating !== null ? (
-              <button
-                type="button"
-                className="product-rating__remove"
-                disabled={pending}
-                onClick={() => void mutate("clear")}
-              >
-                {dictionary.catalog.ratingRemove}
-              </button>
-            ) : null}
-            <p className="product-rating__status" role="status" aria-live="polite">
-              {pending ? dictionary.catalog.ratingSaving : status}
-            </p>
-            {error ? (
-              <p className="product-rating__error" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <div className="product-rating__guest">
-            <Link
-              className="product-rating__login"
-              href={`/${locale}/cuenta?next=${encodeURIComponent(nextPath)}`}
-            >
-              {dictionary.catalog.ratingSignIn}
-            </Link>
-          </div>
-        )
-      ) : null}
+      <RatingSummaryBlock
+        dictionary={dictionary}
+        count={count}
+        currentSummary={currentSummary}
+        averageLabel={averageLabel}
+        countLabel={countLabel}
+        ariaLabel={ariaLabel}
+        distribution={distribution}
+      />
+      <RatingActions
+        dictionary={dictionary}
+        locale={locale}
+        productId={productId}
+        viewerSignedIn={viewerSignedIn}
+        myRating={myRating}
+        pending={pending}
+        status={status}
+        error={error}
+        nextPath={nextPath}
+        onRate={(value) => void mutate("rate", value)}
+        onClear={() => void mutate("clear")}
+      />
     </section>
   )
 }
