@@ -1,17 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 import type { DeploymentEnvironment } from "./runtime-configuration"
 
-/** Registra únicamente el provider oficial, sin fallback ni credenciales live. */
-export function stripeSandboxModule(
-  env: NodeJS.ProcessEnv,
-  profile: DeploymentEnvironment,
-) {
-  if (env.JOVY_STRIPE_SANDBOX_ENABLED !== "true") return null
-
-  if (profile !== "development") {
-    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Stripe sandbox solo se permite en entorno local.")
-  }
-
+function assertStripeSandboxDatabase(env: NodeJS.ProcessEnv): void {
   let database: URL | undefined
   try { database = new URL(env.DATABASE_URL ?? "") } catch { /* Rechazar sin incluir la URL. */ }
   // La excepción DEV requiere opt-in separado; nunca habilita bases remotas.
@@ -26,7 +16,9 @@ export function stripeSandboxModule(
     throw new MedusaError(MedusaError.Types.INVALID_DATA,
       "Stripe sandbox exige PostgreSQL local aislado en un puerto explícito no protegido, sin parámetros en DATABASE_URL.")
   }
+}
 
+function resolveStripeCredentials(env: NodeJS.ProcessEnv) {
   const apiKey = env.STRIPE_API_KEY?.trim()
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim()
   const paymentMethodConfiguration = env.STRIPE_PAYMENT_METHOD_CONFIGURATION?.trim()
@@ -39,6 +31,22 @@ export function stripeSandboxModule(
   if (paymentMethodConfiguration && !/^pmc_[A-Za-z0-9]+$/.test(paymentMethodConfiguration)) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "STRIPE_PAYMENT_METHOD_CONFIGURATION debe ser un identificador pmc_.")
   }
+  return { apiKey, webhookSecret, paymentMethodConfiguration }
+}
+
+/** Registra únicamente el provider oficial, sin fallback ni credenciales live. */
+export function stripeSandboxModule(
+  env: NodeJS.ProcessEnv,
+  profile: DeploymentEnvironment,
+) {
+  if (env.JOVY_STRIPE_SANDBOX_ENABLED !== "true") return null
+
+  if (profile !== "development") {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Stripe sandbox solo se permite en entorno local.")
+  }
+
+  assertStripeSandboxDatabase(env)
+  const { apiKey, webhookSecret, paymentMethodConfiguration } = resolveStripeCredentials(env)
 
   return {
     resolve: "@medusajs/medusa/payment",

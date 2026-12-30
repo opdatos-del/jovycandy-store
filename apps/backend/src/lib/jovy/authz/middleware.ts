@@ -79,6 +79,32 @@ async function resolveSnapshot(req: MedusaRequest, userId: string): Promise<Auth
   return snapshot
 }
 
+async function loadSnapshotOrDeny(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  userId: string,
+): Promise<AuthzSnapshot | null> {
+  try {
+    return await resolveSnapshot(req, userId)
+  } catch (error) {
+    if (error instanceof MedusaError && error.type === MedusaError.Types.UNAUTHORIZED) {
+      deny(res, 401, "Sesión no válida.")
+    } else {
+      deny(res, 403, "No autorizado para esta operación.")
+    }
+    return null
+  }
+}
+
+function decisionResponse(
+  decision: { allowed: boolean },
+  res: MedusaResponse,
+  next: MedusaNextFunction,
+) {
+  if (!decision.allowed) return deny(res, 403, "No autorizado para esta operación.")
+  return next()
+}
+
 /**
  * Autorización administrativa global. Se ejecuta después de `authenticate`, así
  * que una petición sin sesión nunca llega aquí. Deniega por defecto:
@@ -116,15 +142,8 @@ export async function authorizeJovyAdmin(
     return deny(res, 401, "Sesión no válida.")
   }
 
-  let snapshot: AuthzSnapshot
-  try {
-    snapshot = await resolveSnapshot(req, userId)
-  } catch (error) {
-    if (error instanceof MedusaError && error.type === MedusaError.Types.UNAUTHORIZED) {
-      return deny(res, 401, "Sesión no válida.")
-    }
-    return deny(res, 403, "No autorizado para esta operación.")
-  }
+  const snapshot = await loadSnapshotOrDeny(req, res, userId)
+  if (!snapshot) return
   ;(req as RequestWithAuth).jovy_authz = snapshot
 
   if (!canModifyStoreMetadata(req.method, pathname, req.body, snapshot.wildcard)) {
@@ -145,12 +164,8 @@ export async function authorizeJovyAdmin(
   if (pathname.startsWith("/admin/jovy/")) {
     const rule = matchJovyRule(req.method, pathname)
     if (!rule) return deny(res, 403, "No autorizado para esta operación.")
-    const decision = evaluateJovyAccess(req, snapshot, rule)
-    if (!decision.allowed) return deny(res, 403, "No autorizado para esta operación.")
-    return next()
+    return decisionResponse(evaluateJovyAccess(req, snapshot, rule), res, next)
   }
 
-  const decision = evaluateNativeAccess(req.method, pathname, snapshot)
-  if (!decision.allowed) return deny(res, 403, "No autorizado para esta operación.")
-  return next()
+  return decisionResponse(evaluateNativeAccess(req.method, pathname, snapshot), res, next)
 }
