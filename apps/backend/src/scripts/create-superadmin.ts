@@ -63,19 +63,15 @@ function assertConfirmed(args: string[]) {
   }
 }
 
-export default async function createSuperadmin({ container, args }: ExecArgs) {
-  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  assertLocalOnly()
-  assertConfirmed(args)
-  const rotatePassword =
-    hasFlag(args, "rotate-password") ||
-    process.env.JOVY_SUPERADMIN_ROTATE_PASSWORD?.trim().toLowerCase() === "true"
-
+function resolveAdminInput(args: string[]) {
   const email = (readFlag(args, "email") || process.env.JOVY_SUPERADMIN_EMAIL?.trim() || "").toLowerCase()
   const password = readFlag(args, "password") || process.env.JOVY_SUPERADMIN_PASSWORD?.trim() || ""
   const firstName = readFlag(args, "first-name") || process.env.JOVY_SUPERADMIN_FIRST_NAME?.trim() || "Admin"
   const lastName = readFlag(args, "last-name") || process.env.JOVY_SUPERADMIN_LAST_NAME?.trim() || "Jovy"
+  return { email, password, firstName, lastName }
+}
 
+function assertValidCredentials(email: string, password: string) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Indica un correo válido con --email=...")
   }
@@ -85,44 +81,58 @@ export default async function createSuperadmin({ container, args }: ExecArgs) {
       "La contraseña demo pública no es válida; usa una contraseña única.",
     )
   }
-
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
       `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
     )
   }
+}
+
+export default async function createSuperadmin({ container, args }: ExecArgs) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  assertLocalOnly()
+  assertConfirmed(args)
+  const rotatePassword =
+    hasFlag(args, "rotate-password") ||
+    process.env.JOVY_SUPERADMIN_ROTATE_PASSWORD?.trim().toLowerCase() === "true"
+
+  const { email, password, firstName, lastName } = resolveAdminInput(args)
+  assertValidCredentials(email, password)
 
   const auth = container.resolve(Modules.AUTH)
   const users = container.resolve(Modules.USER)
 
-  let identity = await auth.register("emailpass", { body: { email, password }, protocol: "https" })
-  let identityId = identity.authIdentity?.id
+  const resolveIdentityId = async () => {
+    const identity = await auth.register("emailpass", { body: { email, password }, protocol: "https" })
+    let identityId = identity.authIdentity?.id
+    if (identityId) return identityId
 
-  if (!identityId) {
     // La identidad ya existe. Solo se repara su contraseña cuando el operador
     // pide la rotación; de lo contrario el script no puede apropiarse de una
     // cuenta ajena por conocer su correo.
     const login = await auth.authenticate("emailpass", { body: { email, password } })
     identityId = login.authIdentity?.id
-    if (!identityId) {
-      if (!rotatePassword) {
-        throw new MedusaError(
-          MedusaError.Types.NOT_ALLOWED,
-          "La identidad ya existe y la contraseña no coincide. Añade --rotate-password para cambiarla de forma explícita.",
-        )
-      }
-      const updated = await auth.updateProvider("emailpass", { entity_id: email, password })
-      const retried = await auth.authenticate("emailpass", { body: { email, password } })
-      identityId = retried.authIdentity?.id
-      if (!identityId || !updated?.success) {
-        throw new MedusaError(
-          MedusaError.Types.NOT_ALLOWED,
-          "No se pudo registrar ni actualizar la identidad. Revisa los datos o el proveedor de autenticación.",
-        )
-      }
+    if (identityId) return identityId
+
+    if (!rotatePassword) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "La identidad ya existe y la contraseña no coincide. Añade --rotate-password para cambiarla de forma explícita.",
+      )
     }
+    const updated = await auth.updateProvider("emailpass", { entity_id: email, password })
+    const retried = await auth.authenticate("emailpass", { body: { email, password } })
+    identityId = retried.authIdentity?.id
+    if (!identityId || !updated?.success) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        "No se pudo registrar ni actualizar la identidad. Revisa los datos o el proveedor de autenticación.",
+      )
+    }
+    return identityId
   }
+  const identityId = await resolveIdentityId()
 
   const existingUsers = await users.listUsers({ email })
   const user =
