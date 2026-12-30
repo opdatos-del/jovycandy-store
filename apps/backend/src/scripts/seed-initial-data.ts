@@ -5,6 +5,7 @@ import {
   classifyInitialSeedState,
   describeInitialSeedCounts,
   type InitialSeedCounts,
+  type InitialSeedState,
 } from "../lib/jovy/initial-seed-state";
 import {
   ContainerRegistrationKeys,
@@ -27,6 +28,32 @@ import {
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows";
+
+function shouldRunInitialSeed(
+  logger: { info: (message: string) => void; error: (message: string) => void },
+  seedState: InitialSeedState,
+  details: string
+): boolean {
+  if (seedState === "defaults") {
+    logger.info(
+      `Initial seed omitted: Medusa default store/channel/key already exist (${details}).`
+    );
+    return false;
+  }
+  if (seedState === "initialized") {
+    logger.info(`Initial seed omitted: base commercial data already exists (${details}).`);
+    return false;
+  }
+  if (seedState === "partial" || seedState === "inconsistent") {
+    const message =
+      seedState === "partial"
+        ? `Initial seed aborted: partially initialized base (${details}). Revisa las entidades faltantes antes de continuar.`
+        : `Initial seed aborted: inconsistent commercial base (${details}). Hay entidades base duplicadas o inesperadas.`;
+    logger.error(message);
+    throw new Error(message);
+  }
+  return true;
+}
 
 export default async function initial_data_seed({
   container,
@@ -74,24 +101,7 @@ export default async function initial_data_seed({
   };
   const seedState = classifyInitialSeedState(counts);
   const details = describeInitialSeedCounts(counts);
-  if (seedState === "defaults") {
-    logger.info(
-      `Initial seed omitted: Medusa default store/channel/key already exist (${details}).`,
-    );
-    return;
-  }
-  if (seedState === "initialized") {
-    logger.info(`Initial seed omitted: base commercial data already exists (${details}).`);
-    return;
-  }
-  if (seedState === "partial" || seedState === "inconsistent") {
-    const message =
-      seedState === "partial"
-        ? `Initial seed aborted: partially initialized base (${details}). Revisa las entidades faltantes antes de continuar.`
-        : `Initial seed aborted: inconsistent commercial base (${details}). Hay entidades base duplicadas o inesperadas.`;
-    logger.error(message);
-    throw new Error(message);
-  }
+  if (!shouldRunInitialSeed(logger, seedState, details)) return;
 
   const countries = ["gb", "de", "dk", "se", "fr", "es", "it"];
 

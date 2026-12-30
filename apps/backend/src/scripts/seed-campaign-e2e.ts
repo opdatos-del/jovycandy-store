@@ -30,27 +30,23 @@ type QueryGraph = {
   }) => Promise<{ data: unknown[] }>
 }
 
-export default async function seedCampaignE2E({ container }: ExecArgs) {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
+type CampaignE2EKeyRow = {
+  id: string
+  title: string
+  revoked_at?: string | Date | null
+  token?: string | null
+  sales_channels?: Array<{ id?: string | null } | null> | null
+}
 
-  await seedCommerceLab({ container, args: [] } as ExecArgs)
-  await seedJovyCatalog({ container, args: [] } as ExecArgs)
+type ApiKeyModule = {
+  createApiKeys: (input: {
+    title: string
+    type: ApiKeyType
+    created_by: string
+  }) => Promise<{ id: string; token?: string | null }>
+}
 
-  // La identidad Jovy ya quedó persistida por `seedCommerceLab`; el E2E debe
-  // usar ese canal aunque la base tenga otros canales (por ejemplo, el demo
-  // inicial de Medusa). `channels[0]` dependía del orden de la consulta.
-  const salesChannelId = await resolveJovyChannel(query)
-  const { data: channels } = await query.graph({
-    entity: "sales_channel",
-    fields: ["id", "name"],
-    filters: { id: salesChannelId },
-  })
-  const channel = channels[0] as { id: string; name?: string } | undefined
-  if (!channel) throw new Error("No hay sales channel Jovy para el E2E.")
-
-  const handle = JOVY_SEED_PRODUCTS[0]?.handle
-  if (!handle) throw new Error("El catálogo de laboratorio no tiene producto inicial.")
-
+async function resolveCampaignProduct(query: QueryGraph, handle: string) {
   const { data: products } = await query.graph({
     entity: "product",
     fields: [
@@ -86,9 +82,14 @@ export default async function seedCampaignE2E({ container }: ExecArgs) {
   if (!product || !variant || typeof baseAmount !== "number") {
     throw new Error("No se pudo resolver el producto de laboratorio del E2E.")
   }
+  return { product, variant, baseAmount }
+}
 
-  const apiKeyModule = container.resolve(Modules.API_KEY)
-  const keyTitle = "Jovy E2E campaign"
+async function ensureCampaignKey(
+  query: QueryGraph,
+  apiKeyModule: ApiKeyModule,
+  keyTitle: string,
+) {
   // Recuperación determinista: título explícito + vínculo al canal Jovy, sin
   // depender del orden de la lista. Reejecutar el seed no crea otra key.
   const { data: keyRows } = await query.graph({
@@ -97,13 +98,9 @@ export default async function seedCampaignE2E({ container }: ExecArgs) {
     filters: { type: "publishable", title: keyTitle },
     pagination: { take: 10, skip: 0 },
   })
-  const activeKeys = (keyRows as Array<{
-    id: string
-    title: string
-    revoked_at?: string | Date | null
-    token?: string | null
-    sales_channels?: Array<{ id?: string | null } | null> | null
-  }>).filter((item) => !item.revoked_at || new Date(item.revoked_at).getTime() > Date.now())
+  const activeKeys = (keyRows as CampaignE2EKeyRow[]).filter(
+    (item) => !item.revoked_at || new Date(item.revoked_at).getTime() > Date.now(),
+  )
   if (activeKeys.length > 1) {
     throw new Error(`Hay ${activeKeys.length} publishable keys activas con el título ${keyTitle}.`)
   }
@@ -116,19 +113,10 @@ export default async function seedCampaignE2E({ container }: ExecArgs) {
   if (!key.token) {
     throw new Error("La publishable key del E2E no tiene token utilizable.")
   }
-  const link = container.resolve(ContainerRegistrationKeys.LINK) as {
-    create: (payload: Record<string, unknown>) => Promise<unknown>
-  }
-  const linkedToChannel = (existingKey?.sales_channels ?? []).some(
-    (candidate) => candidate?.id === channel.id,
-  )
-  if (!linkedToChannel) {
-    await link.create({
-      [Modules.API_KEY]: { publishable_key_id: key.id },
-      [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id },
-    })
-  }
+  return { key, existingKey, token: key.token }
+}
 
+async function ensureCampaignAdmin(container: ExecArgs["container"]) {
   const email = process.env.JOVY_E2E_ADMIN_EMAIL ?? "e2e.campaign@jovy.test"
   const password = process.env.JOVY_E2E_ADMIN_PASSWORD ?? "E2E-Campaign-1234"
   const auth = container.resolve(Modules.AUTH)
@@ -160,11 +148,54 @@ export default async function seedCampaignE2E({ container }: ExecArgs) {
   }
   await authz.ensureSystemRoles()
   await authz.assignBootstrapSuperadmin({ userId: user.id, mode: "bootstrap" })
+  return { email, password }
+}
+
+export default async function seedCampaignE2E({ container }: ExecArgs) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
+
+  await seedCommerceLab({ container, args: [] } as ExecArgs)
+  await seedJovyCatalog({ container, args: [] } as ExecArgs)
+
+  // La identidad Jovy ya quedó persistida por `seedCommerceLab`; el E2E debe
+  // usar ese canal aunque la base tenga otros canales (por ejemplo, el demo
+  // inicial de Medusa). `channels[0]` dependía del orden de la consulta.
+  const salesChannelId = await resolveJovyChannel(query)
+  const { data: channels } = await query.graph({
+    entity: "sales_channel",
+    fields: ["id", "name"],
+    filters: { id: salesChannelId },
+  })
+  const channel = channels[0] as { id: string; name?: string } | undefined
+  if (!channel) throw new Error("No hay sales channel Jovy para el E2E.")
+
+  const handle = JOVY_SEED_PRODUCTS[0]?.handle
+  if (!handle) throw new Error("El catálogo de laboratorio no tiene producto inicial.")
+
+  const { product, variant, baseAmount } = await resolveCampaignProduct(query, handle)
+
+  const apiKeyModule = container.resolve(Modules.API_KEY) as ApiKeyModule
+  const keyTitle = "Jovy E2E campaign"
+  const { key, existingKey, token } = await ensureCampaignKey(query, apiKeyModule, keyTitle)
+  const link = container.resolve(ContainerRegistrationKeys.LINK) as {
+    create: (payload: Record<string, unknown>) => Promise<unknown>
+  }
+  const linkedToChannel = (existingKey?.sales_channels ?? []).some(
+    (candidate) => candidate?.id === channel.id,
+  )
+  if (!linkedToChannel) {
+    await link.create({
+      [Modules.API_KEY]: { publishable_key_id: key.id },
+      [Modules.SALES_CHANNEL]: { sales_channel_id: channel.id },
+    })
+  }
+
+  const { email, password } = await ensureCampaignAdmin(container)
 
   const marker = {
     email,
     password,
-    publishableKey: key.token,
+    publishableKey: token,
     salesChannelId: channel.id,
     product: {
       id: product.id,
