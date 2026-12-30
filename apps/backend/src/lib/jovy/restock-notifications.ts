@@ -20,6 +20,47 @@ type VariantRow = {
 
 type ChannelRow = { id: string; stock_locations?: Array<{ id: string }> }
 
+type RestockProduct = NonNullable<VariantRow["product"]>
+
+type RestockCandidate = {
+  sku: string
+  product: RestockProduct
+  variant: VariantRow
+}
+
+function isSellableVariant(variant: VariantRow, product: RestockProduct): boolean {
+  return (
+    product.status === "published" &&
+    Boolean(variant.manage_inventory) &&
+    !variant.allow_backorder &&
+    Boolean(variant.sku)
+  )
+}
+
+function isChannelAllowed(product: RestockProduct, channelId: string | null | undefined): boolean {
+  if (!channelId) return true
+  return Boolean(product.sales_channels?.some(({ id }) => id === channelId))
+}
+
+function resolveRestockCandidate(
+  variant: VariantRow | undefined,
+  channelId: string | null | undefined,
+): RestockCandidate | null {
+  const product = variant?.product
+  if (!variant || !product) return null
+  if (!isSellableVariant(variant, product)) return null
+  if (!isChannelAllowed(product, channelId)) return null
+  return { sku: variant.sku as string, product, variant }
+}
+
+function resolveLocationIds(
+  channelId: string | null | undefined,
+  channelLocations: Map<string, string[]>,
+): string[] {
+  if (!channelId) return []
+  return channelLocations.get(channelId) ?? []
+}
+
 /**
  * Revisa suscripciones pendientes y crea un aviso interno solo cuando la
  * disponibilidad autoritativa de Medusa pasa de cero a positiva.
@@ -68,20 +109,21 @@ export async function reconcileRestockSubscriptions(container: MedusaContainer, 
 
   let notified = 0
   for (const subscription of subscriptions) {
-    const variant = variants.get(subscription.variant_id)
-    const product = variant?.product
-    if (!variant || !product || product.status !== "published" || !variant.manage_inventory ||
-        variant.allow_backorder || !variant.sku) continue
-    if (subscription.sales_channel_id &&
-        !product.sales_channels?.some(({ id }) => id === subscription.sales_channel_id)) continue
+    const candidate = resolveRestockCandidate(
+      variants.get(subscription.variant_id),
+      subscription.sales_channel_id,
+    )
+    if (!candidate) continue
+    const { product, variant, sku } = candidate
 
-    const locationIds = subscription.sales_channel_id
-      ? channelLocations.get(subscription.sales_channel_id) ?? []
-      : []
+    const locationIds = resolveLocationIds(
+      subscription.sales_channel_id,
+      channelLocations,
+    )
     if (!locationIds.length) continue
 
     try {
-      const [inventoryItem] = await inventory.listInventoryItems({ sku: variant.sku }, { take: 1 })
+      const [inventoryItem] = await inventory.listInventoryItems({ sku }, { take: 1 })
       if (!inventoryItem?.id) continue
       const available = await inventory.retrieveAvailableQuantity(inventoryItem.id, locationIds)
       if (!MathBN.gt(available, 0)) continue
