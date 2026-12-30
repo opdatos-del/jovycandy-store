@@ -145,22 +145,11 @@ function validateDatabase(
   return []
 }
 
-function validateSecrets(
-  environment: NodeJS.ProcessEnv,
-  deployed: boolean,
-  demoMode: boolean,
+function validateRequiredSecrets(
+  values: Record<string, string | undefined>,
 ): PreflightIssue[] {
   const issues: PreflightIssue[] = []
-  const required = ["JWT_SECRET", "COOKIE_SECRET"] as const
-  const values: Record<string, string | undefined> = {
-    JWT_SECRET: environment.JWT_SECRET?.trim(),
-    COOKIE_SECRET: environment.COOKIE_SECRET?.trim(),
-    JOVY_COMMERCE_SECRET: environment.JOVY_COMMERCE_SECRET?.trim(),
-    JOVY_REVALIDATION_SECRET: environment.JOVY_REVALIDATION_SECRET?.trim(),
-    AUTH_MFA_ENCRYPTION_KEY: environment.AUTH_MFA_ENCRYPTION_KEY?.trim(),
-  }
-
-  for (const variable of required) {
+  for (const variable of ["JWT_SECRET", "COOKIE_SECRET"] as const) {
     const value = values[variable]
     if (!value) {
       issues.push(issue("error", variable, `${variable} es obligatorio.`))
@@ -186,7 +175,15 @@ function validateSecrets(
       )
     }
   }
+  return issues
+}
 
+function validateFeatureSecrets(
+  values: Record<string, string | undefined>,
+  deployed: boolean,
+  demoMode: boolean,
+): PreflightIssue[] {
+  const issues: PreflightIssue[] = []
   for (const variable of ["JOVY_COMMERCE_SECRET", "JOVY_REVALIDATION_SECRET"] as const) {
     const value = values[variable]
     if (!value) {
@@ -205,18 +202,26 @@ function validateSecrets(
       )
     }
   }
+  return issues
+}
 
-  const mfaKey = values.AUTH_MFA_ENCRYPTION_KEY
+function validateMfaKey(mfaKey: string | undefined): PreflightIssue[] {
   if (mfaKey && (!/^[a-f0-9]{64}$/i.test(mfaKey) || isPublicSecret(mfaKey))) {
-    issues.push(
+    return [
       issue(
         "error",
         "AUTH_MFA_ENCRYPTION_KEY",
         `AUTH_MFA_ENCRYPTION_KEY debe tener ${MFA_KEY_LENGTH} caracteres hexadecimales y no ser un valor público.`,
       ),
-    )
+    ]
   }
+  return []
+}
 
+function validateDistinctSecrets(
+  values: Record<string, string | undefined>,
+): PreflightIssue[] {
+  const issues: PreflightIssue[] = []
   const provided = Object.entries(values)
     .filter(([, value]) => Boolean(value))
     .map(([variable, value]) => ({ variable, value: value as string }))
@@ -233,8 +238,28 @@ function validateSecrets(
       }
     }
   }
-
   return issues
+}
+
+function validateSecrets(
+  environment: NodeJS.ProcessEnv,
+  deployed: boolean,
+  demoMode: boolean,
+): PreflightIssue[] {
+  const values: Record<string, string | undefined> = {
+    JWT_SECRET: environment.JWT_SECRET?.trim(),
+    COOKIE_SECRET: environment.COOKIE_SECRET?.trim(),
+    JOVY_COMMERCE_SECRET: environment.JOVY_COMMERCE_SECRET?.trim(),
+    JOVY_REVALIDATION_SECRET: environment.JOVY_REVALIDATION_SECRET?.trim(),
+    AUTH_MFA_ENCRYPTION_KEY: environment.AUTH_MFA_ENCRYPTION_KEY?.trim(),
+  }
+
+  return [
+    ...validateRequiredSecrets(values),
+    ...validateFeatureSecrets(values, deployed, demoMode),
+    ...validateMfaKey(values.AUTH_MFA_ENCRYPTION_KEY),
+    ...validateDistinctSecrets(values),
+  ]
 }
 
 function validateCorsOrigin(
@@ -338,6 +363,36 @@ function validateCors(
   return issues
 }
 
+type EnabledRedis = Extract<RuntimeConfiguration["redis"], { enabled: true }>
+
+function validateRedisPassword(
+  environment: NodeJS.ProcessEnv,
+  deployed: boolean,
+): PreflightIssue[] {
+  if (!deployed) return []
+  const redisPassword = environment.REDIS_PASSWORD?.trim()
+  if (redisPassword && redisPassword.length >= 24 && !isPlaceholder(redisPassword)) return []
+  return [
+    issue(
+      "error",
+      "REDIS_PASSWORD",
+      "REDIS_PASSWORD debe ser real y tener al menos 24 caracteres.",
+    ),
+  ]
+}
+
+function validateRedisUrls(redis: EnabledRedis): PreflightIssue[] {
+  const urls = [redis.eventsUrl, redis.workflowUrl, redis.cacheUrl, redis.lockingUrl]
+  if (new Set(urls).size === urls.length) return []
+  return [
+    issue(
+      "warning",
+      "MEDUSA_REDIS_ENABLED",
+      "Las URLs Redis no están segregadas; usa bases o instancias distintas por responsabilidad.",
+    ),
+  ]
+}
+
 function validateRedis(
   configuration: RuntimeConfiguration,
   environment: NodeJS.ProcessEnv,
@@ -357,38 +412,8 @@ function validateRedis(
   }
 
   if (configuration.redis.enabled) {
-    const redisPassword = environment.REDIS_PASSWORD?.trim()
-    if (
-      deployed &&
-      (!redisPassword ||
-        redisPassword.length < 24 ||
-        isPlaceholder(redisPassword))
-    ) {
-      issues.push(
-        issue(
-          "error",
-          "REDIS_PASSWORD",
-          "REDIS_PASSWORD debe ser real y tener al menos 24 caracteres.",
-        ),
-      )
-    }
-
-    const urls = [
-      configuration.redis.eventsUrl,
-      configuration.redis.workflowUrl,
-      configuration.redis.cacheUrl,
-      configuration.redis.lockingUrl,
-    ]
-
-    if (new Set(urls).size !== urls.length) {
-      issues.push(
-        issue(
-          "warning",
-          "MEDUSA_REDIS_ENABLED",
-          "Las URLs Redis no están segregadas; usa bases o instancias distintas por responsabilidad.",
-        ),
-      )
-    }
+    issues.push(...validateRedisPassword(environment, deployed))
+    issues.push(...validateRedisUrls(configuration.redis))
   }
 
   if (deployed && !configuration.sessionRedisUrl && !separateProcesses) {
@@ -500,12 +525,12 @@ function validateFileStorage(
  * perfil de despliegue es explícito (`DEPLOYMENT_ENV`); así el build local y la
  * generación de tipos no exigen infraestructura de staging.
  */
-export function collectRuntimePreflightIssues(
+function collectEnvironmentFlagIssues(
   configuration: RuntimeConfiguration,
-  environment: NodeJS.ProcessEnv = process.env,
+  environment: NodeJS.ProcessEnv,
+  deployed: boolean,
+  demoMode: boolean,
 ): PreflightIssue[] {
-  const deployed = configuration.deploymentEnvironment !== "development"
-  const demoMode = environment.JOVY_DEMO_MODE?.trim() === "true"
   const issues: PreflightIssue[] = []
 
   if (demoMode && configuration.deploymentEnvironment !== "development") {
@@ -542,9 +567,18 @@ export function collectRuntimePreflightIssues(
     )
   }
 
+  return issues
+}
+
+function collectDemoLabFlagIssues(
+  environment: NodeJS.ProcessEnv,
+  demoLab: boolean,
+): PreflightIssue[] {
+  const issues: PreflightIssue[] = []
+
   if (
     environment.JOVY_MANUAL_CHECKOUT_FOR_E2E?.trim() === "true" &&
-    (!demoMode || configuration.deploymentEnvironment !== "development")
+    !demoLab
   ) {
     issues.push(
       issue(
@@ -557,7 +591,7 @@ export function collectRuntimePreflightIssues(
 
   if (
     environment.JOVY_ORDER_RECOVERY_PREVIEW?.trim() === "true" &&
-    (!demoMode || configuration.deploymentEnvironment !== "development")
+    !demoLab
   ) {
     issues.push(
       issue(
@@ -568,6 +602,20 @@ export function collectRuntimePreflightIssues(
     )
   }
 
+  return issues
+}
+
+export function collectRuntimePreflightIssues(
+  configuration: RuntimeConfiguration,
+  environment: NodeJS.ProcessEnv = process.env,
+): PreflightIssue[] {
+  const deployed = configuration.deploymentEnvironment !== "development"
+  const demoMode = environment.JOVY_DEMO_MODE?.trim() === "true"
+  const demoLab = demoMode && configuration.deploymentEnvironment === "development"
+  const issues: PreflightIssue[] = []
+
+  issues.push(...collectEnvironmentFlagIssues(configuration, environment, deployed, demoMode))
+  issues.push(...collectDemoLabFlagIssues(environment, demoLab))
   issues.push(...validateDatabase(environment, deployed, demoMode))
   issues.push(...validateSecrets(environment, deployed, demoMode))
   issues.push(...validateCors(environment, deployed))

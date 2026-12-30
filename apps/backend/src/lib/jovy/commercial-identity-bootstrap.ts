@@ -117,6 +117,62 @@ export async function assertJovyKeyLink(
   return links.includes(channelId) ? "linked" : "unlinked"
 }
 
+function isNormalizedChannelId(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "" && value === value.trim()
+}
+
+async function validatePersistedIdentity(
+  query: QueryGraph,
+  options: InitializeOptions,
+  persisted: string,
+): Promise<void> {
+  await readEnabledChannel(query, persisted)
+  if (options.configuredChannelId !== undefined && options.configuredChannelId !== persisted) {
+    throw new MedusaError(
+      MedusaError.Types.CONFLICT,
+      "La configuración de aprovisionamiento contradice la identidad Jovy persistida. " +
+        "No se reemplaza automáticamente.",
+    )
+  }
+  if (options.jovyPublishableKeyId) {
+    await assertJovyKeyLink(query, options.jovyPublishableKeyId, persisted)
+  }
+}
+
+async function assertResolvedChannel(
+  query: QueryGraph,
+  expected: string,
+  message: string,
+): Promise<void> {
+  const resolved = await resolveJovyChannel(query)
+  if (resolved !== expected) {
+    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, message)
+  }
+}
+
+async function resolveCandidateChannel(
+  query: QueryGraph,
+  options: InitializeOptions,
+): Promise<string> {
+  const candidate = options.configuredChannelId !== undefined
+    ? options.configuredChannelId
+    : await resolveUniqueEnabledChannel(query)
+  if (!isNormalizedChannelId(candidate)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "El canal de aprovisionamiento no es válido.")
+  }
+  await readEnabledChannel(query, candidate)
+  return candidate
+}
+
+function isMetadataPreserved(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): boolean {
+  return Object.keys(before).every(
+    (key) => key === "jovy_sales_channel_id" || JSON.stringify(before[key]) === JSON.stringify(after[key]),
+  )
+}
+
 /**
  * Inicializa o valida la identidad Jovy. En modo `authorizeInit: false` nunca
  * escribe: solo admite una identidad ya persistida y válida.
@@ -130,25 +186,9 @@ export async function initializeJovyCommercialIdentity(
   const storeId = store.id as string
   const persisted = store.metadata?.jovy_sales_channel_id
 
-  if (typeof persisted === "string" && persisted.trim() && persisted === persisted.trim()) {
-    await readEnabledChannel(query, persisted)
-    if (options.configuredChannelId !== undefined && options.configuredChannelId !== persisted) {
-      throw new MedusaError(
-        MedusaError.Types.CONFLICT,
-        "La configuración de aprovisionamiento contradice la identidad Jovy persistida. " +
-          "No se reemplaza automáticamente.",
-      )
-    }
-    if (options.jovyPublishableKeyId) {
-      await assertJovyKeyLink(query, options.jovyPublishableKeyId, persisted)
-    }
-    const resolved = await resolveJovyChannel(query)
-    if (resolved !== persisted) {
-      throw new MedusaError(
-        MedusaError.Types.UNEXPECTED_STATE,
-        "El resolver no devolvió la identidad persistida.",
-      )
-    }
+  if (isNormalizedChannelId(persisted)) {
+    await validatePersistedIdentity(query, options, persisted)
+    await assertResolvedChannel(query, persisted, "El resolver no devolvió la identidad persistida.")
     return { storeId, channelId: persisted, status: "validated", metadataPreserved: true }
   }
 
@@ -165,13 +205,7 @@ export async function initializeJovyCommercialIdentity(
     )
   }
 
-  const candidate = options.configuredChannelId !== undefined
-    ? options.configuredChannelId
-    : await resolveUniqueEnabledChannel(query)
-  if (typeof candidate !== "string" || !candidate.trim() || candidate !== candidate.trim()) {
-    throw new MedusaError(MedusaError.Types.INVALID_DATA, "El canal de aprovisionamiento no es válido.")
-  }
-  await readEnabledChannel(query, candidate)
+  const candidate = await resolveCandidateChannel(query, options)
 
   const metadata = { ...(store.metadata ?? {}) }
   metadata.jovy_sales_channel_id = candidate
@@ -195,16 +229,8 @@ export async function initializeJovyCommercialIdentity(
   }
   const before = store.metadata ?? {}
   const after = reread.metadata ?? {}
-  const metadataPreserved = Object.keys(before).every(
-    (key) => key === "jovy_sales_channel_id" || JSON.stringify(before[key]) === JSON.stringify(after[key]),
-  )
-  const resolved = await resolveJovyChannel(query)
-  if (resolved !== candidate) {
-    throw new MedusaError(
-      MedusaError.Types.UNEXPECTED_STATE,
-      "El resolver no devolvió el canal recién persistido.",
-    )
-  }
+  const metadataPreserved = isMetadataPreserved(before, after)
+  await assertResolvedChannel(query, candidate, "El resolver no devolvió el canal recién persistido.")
   if (options.jovyPublishableKeyId) {
     await assertJovyKeyLink(query, options.jovyPublishableKeyId, candidate)
   }
