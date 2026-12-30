@@ -11,18 +11,18 @@ import {
   updateCustomerPassword,
 } from "@/lib/medusa/customer"
 import { StoreApiError } from "@/lib/medusa/store"
-import { assertSameOrigin, errorResponse, requiredString, ValidationError } from "@/lib/medusa/http"
+import {
+  AUTH_RATE_LIMIT_WINDOW_MS,
+  assertSameOrigin,
+  errorResponse,
+  readJsonBody,
+  requiredString,
+  tooManyAttempts,
+  ValidationError,
+} from "@/lib/medusa/http"
 import { clientAddress, consume } from "@/lib/security/rate-limit"
 
-const ATTEMPT_WINDOW_MS = 10 * 60_000
 const RESET_TOKEN_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
-
-function tooManyAttempts(retryAfter: number) {
-  return NextResponse.json(
-    { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
-    { status: 429, headers: { "Retry-After": String(retryAfter) } },
-  )
-}
 
 /**
  * El token de restablecimiento lo firma Medusa y solo sirve una vez. Se lee el
@@ -45,7 +45,7 @@ function emailFromResetToken(token: string) {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request)
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    const body = await readJsonBody(request)
     const token = requiredString(body?.token, "enlace", 4000).trim()
     if (!RESET_TOKEN_PATTERN.test(token)) {
       throw new ValidationError("El enlace no es válido o ya venció. Solicita uno nuevo.")
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     }
 
     const ip = clientAddress(request)
-    const limit = consume(`account:password-reset:${ip}`, 10, ATTEMPT_WINDOW_MS)
+    const limit = consume(`account:password-reset:${ip}`, 10, AUTH_RATE_LIMIT_WINDOW_MS)
     if (!limit.allowed) return tooManyAttempts(limit.retryAfter)
 
     try {
