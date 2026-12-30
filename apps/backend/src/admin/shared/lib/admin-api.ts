@@ -28,7 +28,7 @@ function bodyMessage(body: ApiErrorBody | null): string | undefined {
   return fieldMessage ?? body?.errors?.formErrors?.[0] ?? body?.message
 }
 
-export async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
+function prepareRequestHeaders(init?: RequestInit): Headers {
   const headers = new Headers(init?.headers)
   const body = init?.body
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData
@@ -40,11 +40,14 @@ export async function adminRequest<T>(path: string, init?: RequestInit): Promise
   if (body != null && !isFormData && !isBlob && !isUrlEncoded && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json")
   }
+  return headers
+}
 
+export async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
     credentials: init?.credentials ?? "include",
-    headers,
+    headers: prepareRequestHeaders(init),
   })
 
   if (!response.ok) {

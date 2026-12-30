@@ -27,6 +27,43 @@ let initialNavigationHandled = false
  * reemplazar los nodos del menú en cada navegación. Es una mejora de UX: el
  * backend sigue autorizando cada petición.
  */
+function isPathPermitted(allowed: Set<string>, path: string): boolean {
+  return allowed.has(path) || [...allowed].some((entry) => entry.startsWith(`${path}/`))
+}
+
+function firstNavigationTarget(allowed: Set<string>, current: string): string | null {
+  const last = localStorage.getItem(LAST_PATH_KEY)
+  const lastAllowed = last && last !== WELCOME_PATH && isPathPermitted(allowed, last) ? last : null
+  const isDefault = current === "/app" || current === "/app/orders"
+  return lastAllowed && (isDefault || !isPathPermitted(allowed, current))
+    ? lastAllowed
+    : !isPathPermitted(allowed, current)
+      ? WELCOME_PATH
+      : null
+}
+
+function buildHideRules(aside: Element, permitted: (path: string) => boolean): string[] {
+  const rules: string[] = []
+  for (const link of aside.querySelectorAll<HTMLAnchorElement>('a[href^="/app"]')) {
+    const href = (link.getAttribute("href") ?? "").split("?")[0].replace(/\/$/, "") || "/app"
+    if (permitted(href)) continue
+    const selector = href.replace(/"/g, '\\"')
+    rules.push(`aside a[href="${selector}"]{display:none!important}`)
+    rules.push(`aside div.w-full:has(> a[href="${selector}"]){display:none!important}`)
+  }
+  return rules
+}
+
+function writeSidebarStyle(rules: string[]): void {
+  let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null
+  if (!style) {
+    style = document.createElement("style")
+    style.id = STYLE_ID
+    document.head.appendChild(style)
+  }
+  style.textContent = rules.join("\n")
+}
+
 const SidebarPermissions = () => {
   const permissions = useJovyPermissions()
 
@@ -41,25 +78,17 @@ const SidebarPermissions = () => {
 
     const apply = () => {
       if (!allowed) return
-      allowed.add(WELCOME_PATH)
+      const paths = allowed
+      paths.add(WELCOME_PATH)
       const aside = document.querySelector("aside")
       if (!aside) return
 
-      const permitted = (path: string) =>
-        allowed!.has(path) || [...allowed!].some((entry) => entry.startsWith(`${path}/`))
+      const permitted = (path: string) => isPathPermitted(paths, path)
       const current = location.pathname.replace(/\/$/, "") || "/app"
 
       if (!initialNavigationHandled) {
         initialNavigationHandled = true
-        const last = localStorage.getItem(LAST_PATH_KEY)
-        const lastAllowed = last && last !== WELCOME_PATH && permitted(last) ? last : null
-        const isDefault = current === "/app" || current === "/app/orders"
-        const target =
-          lastAllowed && (isDefault || !permitted(current))
-            ? lastAllowed
-            : !permitted(current)
-              ? WELCOME_PATH
-              : null
+        const target = firstNavigationTarget(paths, current)
         if (target && target !== current) {
           window.location.replace(target)
           return
@@ -69,22 +98,7 @@ const SidebarPermissions = () => {
         localStorage.setItem(LAST_PATH_KEY, current)
       }
 
-      const rules: string[] = []
-      for (const link of aside.querySelectorAll<HTMLAnchorElement>('a[href^="/app"]')) {
-        const href = (link.getAttribute("href") ?? "").split("?")[0].replace(/\/$/, "") || "/app"
-        if (permitted(href)) continue
-        const selector = href.replace(/"/g, '\\"')
-        rules.push(`aside a[href="${selector}"]{display:none!important}`)
-        rules.push(`aside div.w-full:has(> a[href="${selector}"]){display:none!important}`)
-      }
-
-      let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null
-      if (!style) {
-        style = document.createElement("style")
-        style.id = STYLE_ID
-        document.head.appendChild(style)
-      }
-      style.textContent = rules.join("\n")
+      writeSidebarStyle(buildHideRules(aside, permitted))
     }
 
     const schedule = () => {
