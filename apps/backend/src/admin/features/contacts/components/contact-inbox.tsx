@@ -1,5 +1,4 @@
-import { ArrowDownTray, ArrowPath } from "@medusajs/icons"
-import { Button, Container, Heading, Text, toast, usePrompt } from "@medusajs/ui"
+import { Container, toast, usePrompt } from "@medusajs/ui"
 import { useEffect, useRef, useState } from "react"
 import { useContactAudit } from "../hooks/use-contact-audit"
 import { useContactDetail } from "../hooks/use-contact-detail"
@@ -11,16 +10,20 @@ import { useJovyPermissions } from "@admin/shared/hooks/use-jovy-permissions"
 import { ContactDetailDialog } from "./contact-detail-dialog"
 import { ContactEditDialog } from "./contact-edit-dialog"
 import { ContactInboxFilters } from "./contact-inbox-filters"
+import {
+  ContactInboxHeader,
+  ContactInboxNewNotice,
+  ContactInboxPagination,
+} from "./contact-inbox-parts"
 import { ContactTable } from "./contact-table"
 import {
   CONTACT_PAGE_SIZE,
   CONTACT_POLL_INTERVAL_MS,
-  CONTACT_TYPE_LABELS,
+  contactEmptyState,
   contactName,
   inboxCounts,
   inboxTabCounts,
   normalizeContactLimit,
-  paginationItems,
   type Contact,
   type ContactDraft,
   type ContactPageSize,
@@ -28,6 +31,30 @@ import {
   type ContactStatusFilter,
   type ContactType,
 } from "./inbox"
+
+function canExportAllResources(permissions: ReturnType<typeof useJovyPermissions>) {
+  const resources = Object.values(permissions.contact_resources)
+  return resources.length > 0 && resources.every((resource) => permissions.can(resource, "export"))
+}
+
+function hasActiveFilters(search: string, dateFrom: string, dateTo: string) {
+  return Boolean(search || dateFrom || dateTo)
+}
+
+type InboxBusy = { id: string; action: "status" | "delete" | "restore" } | null
+
+function resolveTableBusy(busy: InboxBusy) {
+  return { id: busy?.id ?? null, action: busy?.action ?? null }
+}
+
+function resolveDetailBusy(busy: InboxBusy, detail: Contact | null) {
+  const active = Boolean(detail && busy && busy.id === detail.id)
+  return {
+    status: active && busy?.action === "status",
+    delete: active && busy?.action === "delete",
+    restore: active && busy?.action === "restore",
+  }
+}
 
 type ContactInboxProps = {
   title: string
@@ -122,9 +149,7 @@ export function ContactInbox({ title, description, contactType }: ContactInboxPr
   const audit = useContactAudit()
   const permissions = useJovyPermissions()
   const canExportCurrent = listType ? permissions.canContact(listType, "export") : false
-  const contactResources = Object.values(permissions.contact_resources)
-  const canExportAll =
-    contactResources.length > 0 && contactResources.every((resource) => permissions.can(resource, "export"))
+  const canExportAll = canExportAllResources(permissions)
 
   const { exportingFormat, exportingAll, runExport, runExportAll } = useContactExport({
     exportType,
@@ -287,124 +312,33 @@ export function ContactInbox({ title, description, contactType }: ContactInboxPr
     if (restored && detail?.id === contact.id) closeDetail()
   }
 
-  const filtersActive = Boolean(search || dateFrom || dateTo)
-  const emptyState = filtersActive
-    ? {
-        title: "Sin resultados",
-        description: "No hay solicitudes para los filtros seleccionados.",
-      }
-    : statusFilter === "deleted"
-      ? {
-          title: "Papelera vacía",
-          description: "Las solicitudes eliminadas aparecerán aquí y podrás restaurarlas.",
-        }
-      : statusFilter === "pending"
-        ? {
-            title: "Sin solicitudes nuevas",
-            description: "No hay pendientes que coincidan con esta bandeja.",
-          }
-        : statusFilter === "handled"
-          ? {
-              title: "Sin solicitudes atendidas",
-              description: "Aún no hay seguimientos cerrados en esta bandeja.",
-            }
-          : {
-              title: "Sin solicitudes",
-              description: "Todavía no se ha recibido ninguna solicitud en esta bandeja.",
-            }
+  const filtersActive = hasActiveFilters(search, dateFrom, dateTo)
+  const emptyState = contactEmptyState(statusFilter, filtersActive)
+  const tableBusy = resolveTableBusy(busy)
+  const detailBusy = resolveDetailBusy(busy, detail)
 
   return (
     <div className="flex flex-col gap-y-4" data-jovy-quality data-testid="jovy-contact-inbox">
-      <Container className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Heading level="h1" className="jovy-title">{title}</Heading>
-            {description && (
-              <Text size="small" className="text-ui-fg-subtle mt-1">
-                {description}
-              </Text>
-            )}
-            <Text size="xsmall" className="text-ui-fg-subtle mt-2">
-              {contactType
-                ? `Bandeja fija: ${CONTACT_TYPE_LABELS[contactType]}. Las solicitudes de otras bandejas no se consultan.`
-                : "Vista consolidada de las cuatro bandejas. Exporta un libro Excel con una hoja por bandeja o filtra por tipo."}
-            </Text>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="small"
-              variant="secondary"
-              onClick={refresh}
-              isLoading={refreshing}
-              disabled={loading}
-            >
-              <ArrowPath /> Actualizar
-            </Button>
-            {exportType
-              ? canExportCurrent && (
-                  <>
-                    <Button
-                      type="button"
-                      size="small"
-                      variant="secondary"
-                      onClick={() => void runExport("csv")}
-                      isLoading={exportingFormat === "csv"}
-                      disabled={exportingFormat !== null || exportingAll}
-                    >
-                      <ArrowDownTray /> Exportar CSV
-                    </Button>
-                    <Button
-                      type="button"
-                      size="small"
-                      variant="secondary"
-                      onClick={() => void runExport("xlsx")}
-                      isLoading={exportingFormat === "xlsx"}
-                      disabled={exportingFormat !== null || exportingAll}
-                    >
-                      <ArrowDownTray /> Exportar Excel
-                    </Button>
-                  </>
-                )
-              : canExportAll && (
-                  <Button
-                    type="button"
-                    size="small"
-                    variant="secondary"
-                    onClick={() => void runExportAll()}
-                    isLoading={exportingAll}
-                    disabled={exportingAll || exportingFormat !== null}
-                  >
-                    <ArrowDownTray /> Exportar todo (Excel)
-                  </Button>
-                )}
-          </div>
-        </div>
-
-        {actionError && (
-          <p role="alert" className="text-ui-fg-error mt-3 text-sm">
-            {actionError}
-          </p>
-        )}
-        {listError && (
-          <p role="alert" className="text-ui-fg-error mt-3 text-sm">
-            {listError}
-          </p>
-        )}
-        {countsError && (
-          <p role="status" className="text-ui-fg-subtle mt-3 text-sm">
-            {countsError}{" "}
-            <Button type="button" size="small" variant="transparent" onClick={() => void loadCounts()}>
-              Reintentar contadores
-            </Button>
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="text-ui-fg-subtle mt-3 text-sm">
-            {notice}
-          </p>
-        )}
-      </Container>
+      <ContactInboxHeader
+        title={title}
+        description={description}
+        contactType={contactType}
+        canExportCurrent={canExportCurrent}
+        canExportAll={canExportAll}
+        exportType={exportType}
+        exportingFormat={exportingFormat}
+        exportingAll={exportingAll}
+        refreshing={refreshing}
+        loading={loading}
+        actionError={actionError}
+        listError={listError}
+        countsError={countsError}
+        notice={notice}
+        onRefresh={refresh}
+        onExport={(format) => void runExport(format)}
+        onExportAll={() => void runExportAll()}
+        onRetryCounts={() => void loadCounts()}
+      />
 
       <Container className="p-4 sm:p-6">
         <ContactInboxFilters
@@ -430,22 +364,10 @@ export function ContactInbox({ title, description, contactType }: ContactInboxPr
 
       <Container className="p-4 sm:p-6">
         {newIds.size > 0 && (
-          <div
-            role="status"
-            className="border-ui-border-base bg-ui-bg-subtle mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
-          >
-            <span className="text-ui-fg-base">
-              {newIds.size} {newIds.size === 1 ? "solicitud nueva detectada" : "solicitudes nuevas detectadas"}
-            </span>
-            <Button
-              type="button"
-              size="small"
-              variant="secondary"
-              onClick={() => setNewIds(new Set())}
-            >
-              Descartar aviso
-            </Button>
-          </div>
+          <ContactInboxNewNotice
+            count={newIds.size}
+            onDismiss={() => setNewIds(new Set())}
+          />
         )}
 
         <p className="text-ui-fg-subtle mb-2 text-xs sm:hidden">
@@ -460,8 +382,8 @@ export function ContactInbox({ title, description, contactType }: ContactInboxPr
           emptyDescription={emptyState.description}
           tableLabel={`Solicitudes de ${title}`}
           newIds={newIds}
-          busyId={busy?.id ?? null}
-          busyAction={busy?.action ?? null}
+          busyId={tableBusy.id}
+          busyAction={tableBusy.action}
           can={(contact, operation) => permissions.canContact(contact.contact_type, operation)}
           onRetry={() => void reload()}
           onShowDetail={(contact, trigger) => void showDetail(contact, trigger)}
@@ -473,57 +395,12 @@ export function ContactInbox({ title, description, contactType }: ContactInboxPr
           onRestore={(contact) => void restoreContact(contact)}
         />
 
-        {total > 0 && (
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Text size="small" className="text-ui-fg-subtle">
-              {total} {total === 1 ? "solicitud" : "solicitudes"} · Página {page} de {totalPages}
-            </Text>
-            <nav
-              aria-label="Paginación de solicitudes"
-              className="flex flex-wrap items-center gap-1"
-            >
-              <Button
-                type="button"
-                size="small"
-                variant="secondary"
-                aria-label="Página anterior"
-                disabled={page <= 1}
-                onClick={() => changePage(page - 1)}
-              >
-                Anterior
-              </Button>
-              {paginationItems(page, totalPages).map((item, index) =>
-                item === "ellipsis" ? (
-                  <span key={`ellipsis-${index}`} aria-hidden className="text-ui-fg-subtle px-1">
-                    …
-                  </span>
-                ) : (
-                  <Button
-                    key={item}
-                    type="button"
-                    size="small"
-                    variant={item === page ? "primary" : "secondary"}
-                    aria-label={`Página ${item}`}
-                    aria-current={item === page ? "page" : undefined}
-                    onClick={() => changePage(item)}
-                  >
-                    {item}
-                  </Button>
-                ),
-              )}
-              <Button
-                type="button"
-                size="small"
-                variant="secondary"
-                aria-label="Página siguiente"
-                disabled={page >= totalPages}
-                onClick={() => changePage(page + 1)}
-              >
-                Siguiente
-              </Button>
-            </nav>
-          </div>
-        )}
+        <ContactInboxPagination
+          total={total}
+          page={page}
+          totalPages={totalPages}
+          onChange={changePage}
+        />
       </Container>
 
       {detail && (
@@ -535,9 +412,9 @@ export function ContactInbox({ title, description, contactType }: ContactInboxPr
           auditLoading={detailLoading}
           error={detailError}
           savingNotes={savingNotes}
-          statusBusy={busy?.id === detail.id && busy.action === "status"}
-          deleteBusy={busy?.id === detail.id && busy.action === "delete"}
-          restoreBusy={busy?.id === detail.id && busy.action === "restore"}
+          statusBusy={detailBusy.status}
+          deleteBusy={detailBusy.delete}
+          restoreBusy={detailBusy.restore}
           canUpdate={permissions.canContact(detail.contact_type, "update")}
           canDelete={permissions.canContact(detail.contact_type, "delete")}
           canRestore={permissions.canContact(detail.contact_type, "restore")}

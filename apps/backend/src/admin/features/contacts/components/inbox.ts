@@ -245,6 +245,46 @@ export function inboxTabCounts(count: ContactCount): Record<ContactStatusFilter,
   }
 }
 
+export type ContactEmptyState = { title: string; description: string }
+
+/**
+ * Mensaje de tabla vacía según los filtros activos y la pestaña seleccionada.
+ * Se conserva como función pura para que la bandeja solo la consuma.
+ */
+export function contactEmptyState(
+  statusFilter: ContactStatusFilter,
+  filtersActive: boolean,
+): ContactEmptyState {
+  if (filtersActive) {
+    return {
+      title: "Sin resultados",
+      description: "No hay solicitudes para los filtros seleccionados.",
+    }
+  }
+  if (statusFilter === "deleted") {
+    return {
+      title: "Papelera vacía",
+      description: "Las solicitudes eliminadas aparecerán aquí y podrás restaurarlas.",
+    }
+  }
+  if (statusFilter === "pending") {
+    return {
+      title: "Sin solicitudes nuevas",
+      description: "No hay pendientes que coincidan con esta bandeja.",
+    }
+  }
+  if (statusFilter === "handled") {
+    return {
+      title: "Sin solicitudes atendidas",
+      description: "Aún no hay seguimientos cerrados en esta bandeja.",
+    }
+  }
+  return {
+    title: "Sin solicitudes",
+    description: "Todavía no se ha recibido ninguna solicitud en esta bandeja.",
+  }
+}
+
 export function formatDateParts(value: string | null | undefined) {
   if (!value) return null
   const date = new Date(value)
