@@ -23,6 +23,20 @@ type QueryOptions = {
 
 type ReloadOptions = { silent?: boolean; manual?: boolean; force?: boolean }
 
+type ReloadFlags = { silent: boolean; manual: boolean; force: boolean }
+
+function resolveReloadFlags(options?: ReloadOptions): ReloadFlags {
+  return {
+    silent: Boolean(options?.silent),
+    manual: Boolean(options?.manual),
+    force: Boolean(options?.force),
+  }
+}
+
+function shouldSkipReload(flags: ReloadFlags, inFlight: boolean) {
+  return flags.silent && !flags.force && inFlight
+}
+
 /**
  * Estado del servidor de la bandeja: lista paginada, contadores y polling.
  * La UI mantiene los filtros; este hook solo traduce filtros a peticiones y
@@ -66,11 +80,12 @@ export function useContactQuery({
 
   const reload = useCallback(
     async (options?: ReloadOptions) => {
-      if (options?.silent && !options?.force && inFlightRef.current) return
+      const flags = resolveReloadFlags(options)
+      if (shouldSkipReload(flags, inFlightRef.current)) return
       const requestId = ++requestIdRef.current
       inFlightRef.current = true
-      if (options?.manual) setRefreshing(true)
-      if (!options?.silent) setLoading(true)
+      if (flags.manual) setRefreshing(true)
+      if (!flags.silent) setLoading(true)
 
       try {
         const result = await contactsApi.list({
