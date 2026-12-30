@@ -70,16 +70,14 @@ function normalizeBasePath(value: string): string {
   }
 }
 
-function isPrivateOrLoopbackHost(rawHost: string): boolean {
-  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, "")
-  if (!host) return false
-  if (host === "localhost" || host === "backend" || host === "::1") return true
-  if (host.endsWith(".local") || host.endsWith(".localhost")) return true
-
+function parseIpv4Octets(host: string): number[] | null {
   const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
-  if (!ipv4) return false
+  if (!ipv4) return null
   const octets = ipv4.slice(1).map(Number)
-  if (octets.some((octet) => octet > 255)) return false
+  return octets.some((octet) => octet > 255) ? null : octets
+}
+
+function isPrivateIpv4(octets: number[]): boolean {
   const [a, b] = octets
   return (
     a === 10 ||
@@ -88,6 +86,16 @@ function isPrivateOrLoopbackHost(rawHost: string): boolean {
     (a === 192 && b === 168) ||
     (a === 169 && b === 254)
   )
+}
+
+function isPrivateOrLoopbackHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, "")
+  if (!host) return false
+  if (host === "localhost" || host === "backend" || host === "::1") return true
+  if (host.endsWith(".local") || host.endsWith(".localhost")) return true
+
+  const octets = parseIpv4Octets(host)
+  return octets !== null && isPrivateIpv4(octets)
 }
 
 export function createMediaUrlPolicy(env: MediaUrlEnv = process.env): MediaUrlPolicy {

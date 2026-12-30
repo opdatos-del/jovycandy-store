@@ -51,6 +51,17 @@ export function isEventVisible(event: { status: string; enabled: boolean; starts
 
 export { eventPublishIssues } from "./event-rules"
 
+function compareOptionalDates(
+  a?: Date | string | null,
+  b?: Date | string | null,
+): number | null {
+  if (!a || !b) return null
+  const timeA = new Date(a).getTime()
+  const timeB = new Date(b).getTime()
+  if (!Number.isFinite(timeA) || !Number.isFinite(timeB) || timeA === timeB) return null
+  return timeA - timeB
+}
+
 export function compareEventOrder(
   a: { priority?: number; sort_order: number; starts_at?: Date | string | null; created_at?: Date | string | null; id?: string },
   b: { priority?: number; sort_order: number; starts_at?: Date | string | null; created_at?: Date | string | null; id?: string },
@@ -59,15 +70,9 @@ export function compareEventOrder(
   if (priority !== 0) return priority
   const sortOrder = a.sort_order - b.sort_order
   if (sortOrder !== 0) return sortOrder
-  if (a.starts_at && b.starts_at) {
-    const startA = new Date(a.starts_at).getTime()
-    const startB = new Date(b.starts_at).getTime()
-    if (Number.isFinite(startA) && Number.isFinite(startB) && startA !== startB) return startA - startB
-  }
-  if (a.created_at && b.created_at) {
-    const createdA = new Date(a.created_at).getTime()
-    const createdB = new Date(b.created_at).getTime()
-    if (Number.isFinite(createdA) && Number.isFinite(createdB) && createdA !== createdB) return createdA - createdB
-  }
+  const starts = compareOptionalDates(a.starts_at, b.starts_at)
+  if (starts !== null) return starts
+  const created = compareOptionalDates(a.created_at, b.created_at)
+  if (created !== null) return created
   return (a.id ?? "").localeCompare(b.id ?? "")
 }

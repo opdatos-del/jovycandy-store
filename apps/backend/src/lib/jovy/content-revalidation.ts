@@ -98,16 +98,7 @@ function isLoopback(hostname: string): boolean {
  * storefront simplemente conserva su TTL; una configuración parcial es un
  * error de operación.
  */
-export function readContentRevalidationConfig(
-  environment: NodeJS.ProcessEnv = process.env,
-): { config: ContentRevalidationConfig | null; errors: string[] } {
-  const rawUrl = environment.STOREFRONT_REVALIDATION_URL?.trim()
-  const rawSecret = environment.STOREFRONT_REVALIDATION_SECRET?.trim()
-
-  if (!rawUrl && !rawSecret) {
-    return { config: null, errors: [] }
-  }
-
+function revalidationBaseErrors(rawUrl?: string, rawSecret?: string): string[] {
   const errors: string[] = []
   if (!rawUrl) {
     errors.push(
@@ -119,6 +110,69 @@ export function readContentRevalidationConfig(
       "STOREFRONT_REVALIDATION_SECRET es obligatorio cuando se define la URL.",
     )
   }
+  return errors
+}
+
+function isDeployedEnvironment(environment: NodeJS.ProcessEnv): boolean {
+  return ["staging", "production"].includes(
+    (environment.DEPLOYMENT_ENV ?? "").trim().toLowerCase(),
+  )
+}
+
+function isInternalStagingHttp(url: URL, environment: NodeJS.ProcessEnv): boolean {
+  return (
+    environment.DEPLOYMENT_ENV?.trim().toLowerCase() === "staging" &&
+    url.protocol === "http:" &&
+    url.hostname === "storefront" &&
+    (url.port === "" || url.port === "3000") &&
+    url.pathname === "/api/revalidate"
+  )
+}
+
+function revalidationUrlSchemeError(
+  url: URL,
+  environment: NodeJS.ProcessEnv,
+): string | null {
+  if (!["http:", "https:"].includes(url.protocol)) {
+    return "STOREFRONT_REVALIDATION_URL debe usar http o https."
+  }
+  if (url.protocol !== "http:") return null
+
+  const deployed = isDeployedEnvironment(environment)
+  if (!deployed && isLoopback(url.hostname)) return null
+  if (isInternalStagingHttp(url, environment)) return null
+  return "STOREFRONT_REVALIDATION_URL debe usar HTTPS fuera de desarrollo local."
+}
+
+function revalidationSecretError(rawSecret: string): string | null {
+  return rawSecret.length < 32 || isWeakSecret(rawSecret)
+    ? "STOREFRONT_REVALIDATION_SECRET debe ser real y tener al menos 32 caracteres."
+    : null
+}
+
+function revalidationTimeout(environment: NodeJS.ProcessEnv): {
+  timeout: number
+  error: string | null
+} {
+  const timeout = Number(environment.STOREFRONT_REVALIDATION_TIMEOUT_MS ?? 3000)
+  const valid = Number.isFinite(timeout) && timeout >= 250 && timeout <= 30_000
+  return {
+    timeout,
+    error: valid ? null : "STOREFRONT_REVALIDATION_TIMEOUT_MS debe estar entre 250 y 30000.",
+  }
+}
+
+export function readContentRevalidationConfig(
+  environment: NodeJS.ProcessEnv = process.env,
+): { config: ContentRevalidationConfig | null; errors: string[] } {
+  const rawUrl = environment.STOREFRONT_REVALIDATION_URL?.trim()
+  const rawSecret = environment.STOREFRONT_REVALIDATION_SECRET?.trim()
+
+  if (!rawUrl && !rawSecret) {
+    return { config: null, errors: [] }
+  }
+
+  const errors = revalidationBaseErrors(rawUrl, rawSecret)
   if (errors.length) return { config: null, errors }
 
   let url: URL
@@ -131,43 +185,12 @@ export function readContentRevalidationConfig(
     }
   }
 
-  const deployed = ["staging", "production"].includes(
-    (environment.DEPLOYMENT_ENV ?? "").trim().toLowerCase(),
-  )
-  const internalStagingHttp =
-    deployed &&
-    environment.DEPLOYMENT_ENV?.trim().toLowerCase() === "staging" &&
-    url.protocol === "http:" &&
-    url.hostname === "storefront" &&
-    (url.port === "" || url.port === "3000") &&
-    url.pathname === "/api/revalidate"
-
-  if (!["http:", "https:"].includes(url.protocol)) {
-    errors.push(
-      "STOREFRONT_REVALIDATION_URL debe usar http o https.",
-    )
-  } else if (
-    url.protocol === "http:" &&
-    !internalStagingHttp &&
-    (deployed || !isLoopback(url.hostname))
-  ) {
-    errors.push(
-      "STOREFRONT_REVALIDATION_URL debe usar HTTPS fuera de desarrollo local.",
-    )
-  }
-
-  if ((rawSecret as string).length < 32 || isWeakSecret(rawSecret as string)) {
-    errors.push(
-      "STOREFRONT_REVALIDATION_SECRET debe ser real y tener al menos 32 caracteres.",
-    )
-  }
-
-  const timeout = Number(environment.STOREFRONT_REVALIDATION_TIMEOUT_MS ?? 3000)
-  if (!Number.isFinite(timeout) || timeout < 250 || timeout > 30_000) {
-    errors.push(
-      "STOREFRONT_REVALIDATION_TIMEOUT_MS debe estar entre 250 y 30000.",
-    )
-  }
+  const schemeError = revalidationUrlSchemeError(url, environment)
+  if (schemeError) errors.push(schemeError)
+  const secretError = revalidationSecretError(rawSecret as string)
+  if (secretError) errors.push(secretError)
+  const { timeout, error: timeoutError } = revalidationTimeout(environment)
+  if (timeoutError) errors.push(timeoutError)
 
   if (errors.length) return { config: null, errors }
 

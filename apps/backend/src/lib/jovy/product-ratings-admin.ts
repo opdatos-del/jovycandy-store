@@ -101,14 +101,9 @@ export type ProductRatingSearchMatches = {
  * resuelta contra Product y Customer. Devuelve `null` cuando la búsqueda no
  * puede coincidir con ninguna calificación y evita consultar el módulo.
  */
-export function productRatingListFilters(
-  query: Pick<ProductRatingListQuery, "product_id" | "rating" | "date_from" | "date_to">,
-  matches?: ProductRatingSearchMatches,
-): Record<string, unknown> | null {
-  const filters: Record<string, unknown> = {}
-  if (query.product_id) filters.product_id = query.product_id
-  if (query.rating !== undefined) filters.rating = query.rating
-
+function productRatingDateFilters(
+  query: Pick<ProductRatingListQuery, "date_from" | "date_to">,
+): Record<string, Date> | null {
   const createdAt: Record<string, Date> = {}
   if (query.date_from) {
     const from = parseProductRatingDate(query.date_from)
@@ -118,15 +113,19 @@ export function productRatingListFilters(
     const to = parseProductRatingDate(query.date_to)
     if (to) createdAt.$lte = isIsoCalendarDate(query.date_to) ? endOfUtcDay(to) : to
   }
-  if (Object.keys(createdAt).length > 0) filters.created_at = createdAt
+  return Object.keys(createdAt).length > 0 ? createdAt : null
+}
 
-  if (!matches) return filters
-
+function applyProductRatingSearchFilters(
+  filters: Record<string, unknown>,
+  productId: string | undefined,
+  matches: ProductRatingSearchMatches,
+): Record<string, unknown> | null {
   const productIds = [...new Set(matches.productIds)]
   const customerIds = [...new Set(matches.customerIds)]
 
-  if (query.product_id) {
-    if (productIds.includes(query.product_id)) return filters
+  if (productId) {
+    if (productIds.includes(productId)) return filters
     if (!customerIds.length) return null
     filters.customer_id = customerIds
     return filters
@@ -141,4 +140,19 @@ export function productRatingListFilters(
     filters.customer_id = customerIds
   }
   return filters
+}
+
+export function productRatingListFilters(
+  query: Pick<ProductRatingListQuery, "product_id" | "rating" | "date_from" | "date_to">,
+  matches?: ProductRatingSearchMatches,
+): Record<string, unknown> | null {
+  const filters: Record<string, unknown> = {}
+  if (query.product_id) filters.product_id = query.product_id
+  if (query.rating !== undefined) filters.rating = query.rating
+
+  const createdAt = productRatingDateFilters(query)
+  if (createdAt) filters.created_at = createdAt
+
+  if (!matches) return filters
+  return applyProductRatingSearchFilters(filters, query.product_id, matches)
 }
