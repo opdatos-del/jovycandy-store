@@ -9,7 +9,9 @@
  * altera el DOM ni la lógica de Medusa: solo colores, tipografía y superficies.
  */
 
-body:has(.jovy-login-brand) {
+body:has(.jovy-login-brand),
+body:not(:has(.jovy-login-brand)):has(a[href$="/login"]),
+body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) {
   --jovy-login-bg: #071f3a;
   --jovy-login-bg-glow: rgb(0 175 170 / 0.16);
   --jovy-login-bg-warm: rgb(180 35 74 / 0.14);
@@ -22,7 +24,9 @@ body:has(.jovy-login-brand) {
   --jovy-login-field: rgb(255 255 255 / 0.06);
 }
 
-html:not(.dark) body:has(.jovy-login-brand) {
+html:not(.dark) body:has(.jovy-login-brand),
+html:not(.dark) body:not(:has(.jovy-login-brand)):has(a[href$="/login"]),
+html:not(.dark) body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) {
   --jovy-login-bg: #fff5d4;
   --jovy-login-bg-glow: rgb(0 175 170 / 0.12);
   --jovy-login-bg-warm: rgb(180 35 74 / 0.08);
@@ -177,33 +181,6 @@ body:has(.jovy-login-brand) a {
    Medusa no expone widgets en /reset-password. El CSS global del Admin ya se
    carga en todas las rutas, así que se reutiliza el lenguaje del login solo en
    las pantallas de restablecimiento (detectadas por su enlace a /login). */
-body:not(:has(.jovy-login-brand)):has(a[href$="/login"]),
-body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) {
-  --jovy-login-bg: #071f3a;
-  --jovy-login-bg-glow: rgb(0 175 170 / 0.16);
-  --jovy-login-bg-warm: rgb(180 35 74 / 0.14);
-  --jovy-login-card: #0d2f55;
-  --jovy-login-border: rgb(255 255 255 / 0.14);
-  --jovy-login-text: #fff5d4;
-  --jovy-login-muted: #c6d5e4;
-  --jovy-login-accent: #00afaa;
-  --jovy-login-accent-strong: #007f7b;
-  --jovy-login-field: rgb(255 255 255 / 0.06);
-}
-
-html:not(.dark) body:not(:has(.jovy-login-brand)):has(a[href$="/login"]),
-html:not(.dark) body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) {
-  --jovy-login-bg: #fff5d4;
-  --jovy-login-bg-glow: rgb(0 175 170 / 0.12);
-  --jovy-login-bg-warm: rgb(180 35 74 / 0.08);
-  --jovy-login-card: #fffdf7;
-  --jovy-login-border: #dbe3ec;
-  --jovy-login-text: #0d3b6e;
-  --jovy-login-muted: #5b6f82;
-  --jovy-login-accent: #007f7b;
-  --jovy-login-accent-strong: #0d3b6e;
-  --jovy-login-field: #ffffff;
-}
 
 body:not(:has(.jovy-login-brand)):has(a[href$="/login"]) div.min-h-dvh.w-dvw,
 body:has(div.min-h-dvh.w-dvw > div.max-w-\[360px\]) div.min-h-dvh.w-dvw {

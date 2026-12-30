@@ -2,6 +2,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { updateStoresWorkflow } from "@medusajs/medusa/core-flows"
 import type { QueryGraph } from "./product-editorial-graph"
 import { resolveJovyChannel } from "./commercial-channel"
+import { readJovyPublishableKey } from "./jovy-api-key"
 
 /**
  * Inicialización de la identidad comercial Jovy en `Store.metadata`.
@@ -99,28 +100,14 @@ export async function assertJovyKeyLink(
   keyId: string,
   channelId: string,
 ): Promise<"linked" | "unlinked"> {
-  const { data } = await query.graph({
-    entity: "api_key",
-    fields: ["id", "type", "revoked_at", "sales_channels.id"],
-    filters: { id: keyId },
-    pagination: { take: 2, skip: 0 },
-  })
-  const keys = data as Array<{
-    id?: string
-    type?: string
-    revoked_at?: string | Date | null
-    sales_channels?: Array<{ id?: string } | null> | null
-  }>
-  const key = keys[0]
-  const revokedAt = key?.revoked_at == null ? null : new Date(key.revoked_at).getTime()
-  if (keys.length !== 1 || key.id !== keyId || key.type !== "publishable" ||
-    (revokedAt !== null && (!Number.isFinite(revokedAt) || revokedAt <= Date.now()))) {
+  const { key, valid } = await readJovyPublishableKey(query, keyId)
+  if (!valid) {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
       "La publishable key Jovy no existe, no es pública o está revocada.",
     )
   }
-  const links = (key.sales_channels ?? []).map((channel) => channel?.id)
+  const links = (key?.sales_channels ?? []).map((channel) => channel?.id)
   if (links.some((id) => id !== channelId)) {
     throw new MedusaError(
       MedusaError.Types.CONFLICT,

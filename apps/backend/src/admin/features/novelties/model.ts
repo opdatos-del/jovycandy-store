@@ -139,25 +139,8 @@ export function draftPayload(draft: NoveltyDraft) {
   }
 }
 
-/** Mismos requisitos que `eventPublishIssues` del backend. */
-export function publishIssues(event: {
-  title?: string | null
-  title_en?: string | null
-  event_type_id?: string | null
-  starts_at?: string | null
-  ends_at?: string | null
-}) {
-  const issues: string[] = []
-  if (!event.title || event.title.trim().length < 2) issues.push("título en español")
-  if (!event.title_en || event.title_en.trim().length < 2) issues.push("título en inglés")
-  if (!event.event_type_id) issues.push("tipo de evento")
-  if (!event.starts_at) {
-    issues.push("fecha de inicio")
-  } else if (event.ends_at && new Date(event.ends_at).getTime() <= new Date(event.starts_at).getTime()) {
-    issues.push("rango de fechas coherente")
-  }
-  return issues
-}
+/** Mismos requisitos que `eventPublishIssues` del backend, sin duplicar la regla. */
+export { eventPublishIssues as publishIssues } from "@jovy/lib/jovy/event-rules"
 
 const startOfWindow = (value: string | null) => {
   if (!value) return null
