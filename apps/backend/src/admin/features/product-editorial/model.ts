@@ -54,3 +54,28 @@ export const parseSortOrder = (value: string): number | null => {
   const sortOrder = Number(value)
   return Number.isInteger(sortOrder) && sortOrder >= 0 ? sortOrder : null
 }
+
+export function editorialFamilyWarningVisible(
+  loading: boolean,
+  loadError: string | null,
+  deleted: boolean,
+  editorial: ProductEditorial | null,
+): boolean {
+  return !loading && !loadError && !deleted && (!editorial?.family || !editorial?.family_linked)
+}
+
+export function editorialDeletedVisible(
+  loading: boolean,
+  loadError: string | null,
+  deleted: boolean,
+): boolean {
+  return !loading && !loadError && deleted
+}
+
+export function editorialFormVisible(
+  loading: boolean,
+  loadError: string | null,
+  deleted: boolean,
+): boolean {
+  return !loading && !loadError && !deleted
+}

@@ -8,10 +8,17 @@ import {
   unregisterWorkspaceBlock,
 } from "@admin/shared/state/product-workspace"
 import { useProductEditorial } from "../hooks/use-product-editorial"
-import { STATUS_BADGE, STATUS_LABELS } from "../model"
+import {
+  STATUS_BADGE,
+  STATUS_LABELS,
+  editorialDeletedVisible,
+  editorialFamilyWarningVisible,
+  editorialFormVisible,
+} from "../model"
 import type { ProductEditorialWidgetProps } from "../types"
 import { EditorialForm } from "./editorial-form"
 import { EditorialDeletedState, EditorialLoadError, EditorialLoading } from "./editorial-status"
+import { EditorialFamilyWarning } from "./editorial-widget-parts"
 
 /**
  * Panel editorial dentro del detalle nativo del producto. Solo presenta la
@@ -80,25 +87,14 @@ const ProductEditorialWidget = ({ data }: ProductEditorialWidgetProps) => {
         {editorial && <Badge color={STATUS_BADGE[editorial.editorial_status]} data-testid="editorial-status-badge">{STATUS_LABELS[editorial.editorial_status]}</Badge>}
       </div>
 
-      {!loading && !loadError && !deleted && (!editorial?.family || !editorial.family_linked) && (
-        <div
-          role="alert"
-          className="border-ui-border-base bg-ui-bg-subtle mt-3 flex flex-wrap items-center gap-2 rounded-md border p-3"
-          data-testid="editorial-family-missing"
-        >
-          <Badge color="orange">{editorial?.family ? "Familia derivada" : "Sin familia"}</Badge>
-          <Text size="small">
-            {editorial?.family
-              ? "La familia viene de la categoría. Fíjala en Catálogo para publicar y aparecer en el carrusel."
-              : "Asígnala en Catálogo. Sin familia el producto no se publica ni aparece en el carrusel."}
-          </Text>
-        </div>
+      {editorialFamilyWarningVisible(loading, loadError, deleted, editorial) && (
+        <EditorialFamilyWarning editorial={editorial} />
       )}
 
       <EditorialLoading loading={loading} />
       <EditorialLoadError error={loadError} />
 
-      {!loading && !loadError && deleted && (
+      {editorialDeletedVisible(loading, loadError, deleted) && (
         <EditorialDeletedState
           saving={saving}
           onRestore={() => void restoreDeleted()}
@@ -107,7 +103,7 @@ const ProductEditorialWidget = ({ data }: ProductEditorialWidgetProps) => {
         />
       )}
 
-      {!loading && !loadError && !deleted && (
+      {editorialFormVisible(loading, loadError, deleted) && (
         <EditorialForm
           editorial={editorial}
           productId={data.id}

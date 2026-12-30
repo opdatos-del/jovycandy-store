@@ -1,11 +1,16 @@
 "use client"
 
-import { Badge, Button, Container, Text } from "@medusajs/ui"
+import { Button, Container } from "@medusajs/ui"
 import { useCallback, useEffect, useState } from "react"
 
 import { fetchEditorialStatus } from "../api"
 import { useNativeProductDetailDisclosure } from "../hooks/use-native-product-detail-disclosure"
 import { useWorkspace, useWorkspaceMeta } from "@admin/shared/state/product-workspace"
+import {
+  WorkspaceProductSummary,
+  WorkspaceSaveButton,
+  WorkspaceSaveSummary,
+} from "./product-workspace-bar-parts"
 
 type Props = {
   product: {
@@ -15,13 +20,6 @@ type Props = {
     thumbnail?: string | null
     metadata?: Record<string, unknown> | null
   }
-}
-
-const MODE_LABELS: Record<string, string> = {
-  zoom: "Zoom",
-  swap: "Cambio de imagen",
-  layered: "Explosión",
-  none: "Sin animación",
 }
 
 function scrollToId(id: string) {
@@ -84,12 +82,6 @@ export const ProductWorkspaceBar = ({ product }: Props) => {
     )
   }
 
-  const visualMode =
-    meta.visualMode ??
-    (typeof product.metadata?.card_hover_mode === "string" ? product.metadata.card_hover_mode : "zoom")
-  const visualLabel = MODE_LABELS[visualMode] ?? "Zoom"
-  const effectiveEditorialStatus = meta.editorialStatus ?? editorialStatus
-
   return (
     <Container
       id="jovy-product-workspace"
@@ -97,26 +89,12 @@ export const ProductWorkspaceBar = ({ product }: Props) => {
       data-testid="product-workspace-bar"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Text size="small" weight="plus" className="truncate">
-            {product.title ?? "Producto"}
-          </Text>
-          <Badge size="2xsmall" color={product.status === "published" ? "green" : "grey"}>
-            {product.status === "published" ? "Publicado" : product.status ?? "Borrador"}
-          </Badge>
-          <Badge size="2xsmall" color={effectiveEditorialStatus === "published" ? "green" : "grey"}>
-            {editorialLoading
-              ? "Ficha…"
-              : effectiveEditorialStatus === "published"
-                ? "Ficha publicada"
-                : effectiveEditorialStatus
-                  ? `Ficha ${effectiveEditorialStatus}`
-                  : "Sin ficha"}
-          </Badge>
-          <Badge size="2xsmall" color="blue">
-            Visual: {visualLabel}
-          </Badge>
-        </div>
+        <WorkspaceProductSummary
+          product={product}
+          meta={meta}
+          editorialStatus={editorialStatus}
+          editorialLoading={editorialLoading}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1" role="navigation" aria-label="Secciones Jovy">
@@ -137,35 +115,14 @@ export const ProductWorkspaceBar = ({ product }: Props) => {
             {compactNativeDetail ? "Mostrar técnicos" : "Ocultar técnicos"}
           </Button>
 
-          {saveSummary ? (
-            <Text
-              size="xsmall"
-              className={saveSummary.failed ? "text-ui-fg-error" : "text-ui-fg-subtle"}
-              aria-live="polite"
-              data-testid="workspace-save-summary"
-            >
-              {saveSummary.message}
-            </Text>
-          ) : dirty.length ? (
-            <Text size="xsmall" className="text-ui-fg-subtle" data-testid="workspace-dirty">
-              {dirty.length === 1 ? "1 bloque sin guardar" : `${dirty.length} bloques sin guardar`}
-            </Text>
-          ) : (
-            <Text size="xsmall" className="text-ui-fg-subtle">
-              Sin cambios pendientes
-            </Text>
-          )}
+          <WorkspaceSaveSummary saveSummary={saveSummary} dirtyCount={dirty.length} />
 
-          <Button
-            size="small"
-            variant="primary"
-            isLoading={saving}
-            disabled={!dirty.length || saving}
-            onClick={() => void savePendingBlocks()}
-            data-testid="workspace-save-all"
-          >
-            Guardar cambios{blocks.length && dirty.length ? ` (${dirty.length})` : ""}
-          </Button>
+          <WorkspaceSaveButton
+            blocksCount={blocks.length}
+            dirtyCount={dirty.length}
+            saving={saving}
+            onSave={() => void savePendingBlocks()}
+          />
         </div>
       </div>
     </Container>
