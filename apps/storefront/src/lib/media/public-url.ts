@@ -114,6 +114,43 @@ function stripBasePath(pathname: string): string {
   return pathname
 }
 
+function resolveRootRelative(candidate: string): string {
+  if (!isBackendAssetPath(candidate)) return candidate
+  const localPath = stripBasePath(candidate)
+  if (SAME_ORIGIN) return `${MEDUSA_BASE_PATH}${localPath}`
+  return RAW_PUBLIC_MEDUSA_URL ? `${RAW_PUBLIC_MEDUSA_URL}${localPath}` : candidate
+}
+
+function resolveBackendAsset(url: URL, localPath: string): string {
+  // Mismo gateway que el storefront: ruta relativa, válida desde cualquier host.
+  if (SAME_ORIGIN) return `${MEDUSA_BASE_PATH}${localPath}${url.search}`
+  // Orígenes distintos (desarrollo nativo): apuntar al backend público.
+  if (RAW_PUBLIC_MEDUSA_URL) return `${RAW_PUBLIC_MEDUSA_URL}${localPath}${url.search}`
+  // Sin origen público configurado nunca se filtra un host interno.
+  return `${MEDUSA_BASE_PATH}${localPath}${url.search}`
+}
+
+function resolveInternalNonAsset(url: URL, localPath: string): string {
+  // URLs internas que no son medios: conservar el comportamiento previo.
+  if (SAME_ORIGIN) return `${url.pathname}${url.search}`
+  if (!RAW_PUBLIC_MEDUSA_URL) return `${MEDUSA_BASE_PATH}${localPath}${url.search}`
+  return `${RAW_PUBLIC_MEDUSA_URL}${localPath}${url.search}`
+}
+
+function resolveAbsoluteMedia(candidate: string): string {
+  if (!RAW_PUBLIC_MEDUSA_URL && !RAW_SITE_URL) return candidate
+  try {
+    const url = new URL(candidate)
+    const host = url.hostname.toLowerCase()
+    if (!INTERNAL_HOSTS.has(host)) return candidate
+    const localPath = stripBasePath(url.pathname)
+    if (isBackendAssetPath(url.pathname)) return resolveBackendAsset(url, localPath)
+    return resolveInternalNonAsset(url, localPath)
+  } catch {
+    return candidate
+  }
+}
+
 export function publicMediaUrl(value: string | null | undefined): string {
   if (!value) return ""
   const candidate = value.trim()
@@ -123,37 +160,10 @@ export function publicMediaUrl(value: string | null | undefined): string {
   if (candidate.startsWith("//")) return candidate
 
   // Rutas root-relative ya almacenadas.
-  if (candidate.startsWith("/")) {
-    if (!isBackendAssetPath(candidate)) return candidate
-    const localPath = stripBasePath(candidate)
-    if (SAME_ORIGIN) return `${MEDUSA_BASE_PATH}${localPath}`
-    return RAW_PUBLIC_MEDUSA_URL ? `${RAW_PUBLIC_MEDUSA_URL}${localPath}` : candidate
-  }
+  if (candidate.startsWith("/")) return resolveRootRelative(candidate)
 
   // Esquemas no HTTP (data:, blob:, etc.) se conservan.
   if (!/^https?:\/\//i.test(candidate)) return candidate
 
-  if (!RAW_PUBLIC_MEDUSA_URL && !RAW_SITE_URL) return candidate
-  try {
-    const url = new URL(candidate)
-    const host = url.hostname.toLowerCase()
-    if (!INTERNAL_HOSTS.has(host)) return candidate
-
-    const localPath = stripBasePath(url.pathname)
-    if (isBackendAssetPath(url.pathname)) {
-      // Mismo gateway que el storefront: ruta relativa, válida desde cualquier host.
-      if (SAME_ORIGIN) return `${MEDUSA_BASE_PATH}${localPath}${url.search}`
-      // Orígenes distintos (desarrollo nativo): apuntar al backend público.
-      if (RAW_PUBLIC_MEDUSA_URL) return `${RAW_PUBLIC_MEDUSA_URL}${localPath}${url.search}`
-      // Sin origen público configurado nunca se filtra un host interno.
-      return `${MEDUSA_BASE_PATH}${localPath}${url.search}`
-    }
-
-    // URLs internas que no son medios: conservar el comportamiento previo.
-    if (SAME_ORIGIN) return `${url.pathname}${url.search}`
-    if (!RAW_PUBLIC_MEDUSA_URL) return `${MEDUSA_BASE_PATH}${localPath}${url.search}`
-    return `${RAW_PUBLIC_MEDUSA_URL}${localPath}${url.search}`
-  } catch {
-    return candidate
-  }
+  return resolveAbsoluteMedia(candidate)
 }

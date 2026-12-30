@@ -9,6 +9,23 @@ function decodePathname(pathname: string) {
   }
 }
 
+function parseInternalUrl(value: string): URL | null {
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null
+  if (CONTROL_CHARS.test(value)) return null
+  try {
+    const url = new URL(value, BASE_ORIGIN)
+    if (url.origin !== BASE_ORIGIN) return null
+    if (url.pathname.startsWith("//")) return null
+    return url
+  } catch {
+    return null
+  }
+}
+
+function matchesLocale(pathname: string, localePrefix: string): boolean {
+  return pathname === localePrefix || pathname.startsWith(`${localePrefix}/`)
+}
+
 /**
  * Valida una ruta interna de retorno (`next`) para el login.
  * Solo admite rutas del mismo origen dentro del locale actual, sin esquema,
@@ -19,25 +36,15 @@ export function safeNextPath(raw: string | null | undefined, locale: string): st
   if (typeof raw !== "string") return null
   const value = raw.trim()
   if (!value || value.length > 512) return null
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null
-  if (CONTROL_CHARS.test(value)) return null
 
-  let url: URL
-  try {
-    url = new URL(value, BASE_ORIGIN)
-  } catch {
-    return null
-  }
-  if (url.origin !== BASE_ORIGIN) return null
-  if (url.pathname.startsWith("//")) return null
+  const url = parseInternalUrl(value)
+  if (!url) return null
 
   const decoded = decodePathname(url.pathname)
   if (!decoded || CONTROL_CHARS.test(decoded) || decoded.includes("\\")) return null
 
   const localePrefix = `/${locale}`
-  if (url.pathname !== localePrefix && !url.pathname.startsWith(`${localePrefix}/`)) {
-    return null
-  }
+  if (!matchesLocale(url.pathname, localePrefix)) return null
   if (url.pathname.startsWith(`${localePrefix}/api/`)) return null
 
   url.searchParams.delete("next")
