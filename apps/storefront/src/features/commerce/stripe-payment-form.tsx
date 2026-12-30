@@ -7,6 +7,14 @@ import { useRef, useState, type FormEvent } from "react"
 import type { Locale } from "@/lib/i18n"
 import type { CheckoutPayment } from "@/lib/medusa/store"
 
+import {
+  confirmErrorMessage,
+  declinedPaymentMessage,
+  paymentConfirmError,
+  paymentFailureMessage,
+  shouldBlockSubmit,
+} from "./stripe-payment-form-model"
+
 type Props = {
   payment: Extract<CheckoutPayment, { kind: "stripe" }>
   locale: Locale
@@ -95,7 +103,7 @@ function PaymentForm({ locale, total, email, beforeConfirm, verifyOrder, onBusy 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (inFlight.current || (!verifyOnly && (!stripe || !elements || !ready))) return
+    if (shouldBlockSubmit(inFlight.current, verifyOnly, stripe, elements, ready)) return
     inFlight.current = true
     setBusy(true)
     onBusy(true)
@@ -111,14 +119,14 @@ function PaymentForm({ locale, total, email, beforeConfirm, verifyOrder, onBusy 
           confirmParams: { return_url: new URL(`/${locale}/checkout/retorno`, window.location.origin).href },
           redirect: "if_required",
         })
-        if (error && ["card_error", "validation_error", "integration_error"].includes(error.type)) {
+        if (paymentConfirmError(error)) {
           verifying = false
-          setError(error.message ?? (spanish ? "Revisa los datos del pago." : "Check the payment details."))
+          setError(confirmErrorMessage(error?.message, spanish))
           return
         }
         if (paymentIntent?.status === "requires_payment_method") {
           verifying = false
-          setError(spanish ? "Pago rechazado. Usa otra tarjeta." : "Payment declined. Try another card.")
+          setError(declinedPaymentMessage(spanish))
           return
         }
         verifying = true
@@ -128,9 +136,7 @@ function PaymentForm({ locale, total, email, beforeConfirm, verifyOrder, onBusy 
       // Si la confirmación quedó incierta, se retira el formulario para no
       // enviar un segundo cobro; la consulta de estado es la vía de salida.
       if (verifying) setVerifyOnly(true)
-      setError(verifying
-        ? (spanish ? "El pedido todavía no está confirmado. Consulta su estado antes de volver a pagar." : "Your order is not confirmed yet. Check its status before paying again.")
-        : (spanish ? "No se pudo verificar el total. Vuelve al resumen antes de pagar." : "We couldn't verify the total. Return to the summary before paying."))
+      setError(paymentFailureMessage(verifying, spanish))
     } finally {
       inFlight.current = false
       setBusy(false)
