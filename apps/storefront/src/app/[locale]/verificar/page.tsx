@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { AccountAuthSheet, accountTokenFromParam } from "@/features/account/account-auth-sheet"
 import { VerificationLink } from "@/features/account/verification-link"
 import { getDictionary, isLocale } from "@/lib/i18n"
 
@@ -15,32 +16,17 @@ export default async function VerifyEmailPage({
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   const { token } = await searchParams
-  const value = Array.isArray(token) ? token[0] : token
+  const value = accountTokenFromParam(token)
   const dictionary = getDictionary(locale)
 
   return (
-    <main
-      id="contenido"
-      tabIndex={-1}
-      className="jovy-account min-h-[calc(100svh-6rem)] bg-white pb-16 pt-24 sm:pt-28"
+    <AccountAuthSheet
+      locale={locale}
+      title={dictionary.account.confirmTitle}
+      lead={dictionary.account.confirmLead}
     >
-      <div className="mx-auto w-full max-w-xl px-4 sm:px-6 lg:px-8">
-        <section className="account-sheet">
-          <span className="account-kicker account-kicker--berry">
-            JovyCandy · {locale === "es" ? "Cuenta" : "Account"}
-          </span>
-          <h1 className="account-title">
-            {dictionary.account.confirmTitle}
-          </h1>
-          <p className="account-lead">
-            {dictionary.account.confirmLead}
-          </p>
-          <div className="account-sheet__body">
-            <VerificationLink token={value ?? ""} locale={locale} dictionary={dictionary} />
-          </div>
-        </section>
-      </div>
-    </main>
+      <VerificationLink token={value ?? ""} locale={locale} dictionary={dictionary} />
+    </AccountAuthSheet>
   )
 }
 

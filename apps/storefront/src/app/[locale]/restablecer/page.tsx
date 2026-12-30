@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { AccountAuthSheet, accountTokenFromParam } from "@/features/account/account-auth-sheet"
 import { PasswordReset } from "@/features/account/password-reset"
 import { getDictionary, isLocale } from "@/lib/i18n"
 
@@ -15,32 +16,17 @@ export default async function PasswordResetPage({
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   const { token } = await searchParams
-  const value = Array.isArray(token) ? token[0] : token
+  const value = accountTokenFromParam(token)
   const dictionary = getDictionary(locale)
 
   return (
-    <main
-      id="contenido"
-      tabIndex={-1}
-      className="jovy-account min-h-[calc(100svh-6rem)] bg-white pb-16 pt-24 sm:pt-28"
+    <AccountAuthSheet
+      locale={locale}
+      title={value ? dictionary.account.resetTitle : dictionary.account.resetRequestTitle}
+      lead={value ? dictionary.account.resetLead : dictionary.account.resetRequestLead}
     >
-      <div className="mx-auto w-full max-w-xl px-4 sm:px-6 lg:px-8">
-        <section className="account-sheet">
-          <span className="account-kicker account-kicker--berry">
-            JovyCandy · {locale === "es" ? "Cuenta" : "Account"}
-          </span>
-          <h1 className="account-title">
-            {value ? dictionary.account.resetTitle : dictionary.account.resetRequestTitle}
-          </h1>
-          <p className="account-lead">
-            {value ? dictionary.account.resetLead : dictionary.account.resetRequestLead}
-          </p>
-          <div className="account-sheet__body">
-            <PasswordReset token={value ?? ""} locale={locale} dictionary={dictionary} />
-          </div>
-        </section>
-      </div>
-    </main>
+      <PasswordReset token={value ?? ""} locale={locale} dictionary={dictionary} />
+    </AccountAuthSheet>
   )
 }
 

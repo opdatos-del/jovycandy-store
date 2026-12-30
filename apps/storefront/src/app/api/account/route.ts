@@ -13,22 +13,23 @@ import {
   requestCustomerVerification,
   updateCustomerProfile,
 } from "@/lib/medusa/customer"
-import { assertSameOrigin, errorResponse, optionalString, privateJson, requiredString, ValidationError } from "@/lib/medusa/http"
+import {
+  AUTH_RATE_LIMIT_WINDOW_MS,
+  assertSameOrigin,
+  errorResponse,
+  optionalString,
+  privateJson,
+  readJsonBody,
+  requiredString,
+  tooManyAttempts,
+  ValidationError,
+} from "@/lib/medusa/http"
 import { clientAddress, consume, resetLimit } from "@/lib/security/rate-limit"
-
-const ATTEMPT_WINDOW_MS = 10 * 60_000
-
-function tooManyAttempts(retryAfter: number) {
-  return privateJson(
-    { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
-    { status: 429, headers: { "Retry-After": String(retryAfter) } },
-  )
-}
 
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request)
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    const body = await readJsonBody(request)
     const email = requiredString(body?.email, "correo", 254).toLowerCase()
     const password = requiredString(body?.password, "contraseña", 128)
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
     const ip = clientAddress(request)
     const accountKey = `account:login:${ip}:${email}`
     const ipKey = `account:login-ip:${ip}`
-    const accountLimit = consume(accountKey, 10, ATTEMPT_WINDOW_MS)
-    const ipLimit = consume(ipKey, 40, ATTEMPT_WINDOW_MS)
+    const accountLimit = consume(accountKey, 10, AUTH_RATE_LIMIT_WINDOW_MS)
+    const ipLimit = consume(ipKey, 40, AUTH_RATE_LIMIT_WINDOW_MS)
     if (!accountLimit.allowed || !ipLimit.allowed) {
       return tooManyAttempts(Math.max(accountLimit.retryAfter, ipLimit.retryAfter))
     }
@@ -92,7 +93,7 @@ export async function PATCH(request: Request) {
     assertSameOrigin(request)
     const token = await getCustomerToken()
     if (!token) return privateJson({ message: "Inicia sesión para editar tu perfil." }, { status: 401 })
-    const input = await request.json().catch(() => null)
+    const input = await readJsonBody(request)
     const customer = await updateCustomerProfile(token, {
       first_name: requiredString(input?.first_name, "nombre", 80),
       last_name: requiredString(input?.last_name, "apellidos", 120),

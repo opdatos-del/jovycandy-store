@@ -34,6 +34,20 @@ export function privateJson(data: unknown, init: ResponseInit = {}) {
   return NextResponse.json(data, { ...init, headers })
 }
 
+export const AUTH_RATE_LIMIT_WINDOW_MS = 10 * 60_000
+
+/** Respuesta uniforme para formularios de acceso que agotan su ventana de intentos. */
+export function tooManyAttempts(retryAfter: number) {
+  return privateJson(
+    { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
+    { status: 429, headers: { "Retry-After": String(retryAfter) } },
+  )
+}
+
+export async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
+  return (await request.json().catch(() => null)) as Record<string, unknown> | null
+}
+
 export function errorResponse(error: unknown) {
   if (error instanceof ValidationError) {
     return privateJson({ message: error.message }, { status: 400 })

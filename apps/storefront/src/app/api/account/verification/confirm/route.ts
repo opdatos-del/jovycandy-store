@@ -10,27 +10,21 @@ import {
   setCustomerToken,
 } from "@/lib/medusa/customer-session"
 import {
+  AUTH_RATE_LIMIT_WINDOW_MS,
   assertSameOrigin,
   errorResponse,
   optionalString,
+  readJsonBody,
   requiredString,
+  tooManyAttempts,
   ValidationError,
 } from "@/lib/medusa/http"
 import { clientAddress, consume } from "@/lib/security/rate-limit"
 
-const ATTEMPT_WINDOW_MS = 10 * 60_000
-
-function tooManyAttempts(retryAfter: number) {
-  return NextResponse.json(
-    { message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },
-    { status: 429, headers: { "Retry-After": String(retryAfter) } },
-  )
-}
-
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request)
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    const body = await readJsonBody(request)
     const code = requiredString(body?.code, "código", 200).trim()
     if (!/^[A-Za-z0-9_-]{20,200}$/.test(code)) {
       throw new ValidationError("Escribe el código que recibiste por correo.")
@@ -42,7 +36,7 @@ export async function POST(request: Request) {
     }
 
     const ip = clientAddress(request)
-    const limit = consume(`account:verification-confirm:${ip}:${pending.email}`, 10, ATTEMPT_WINDOW_MS)
+    const limit = consume(`account:verification-confirm:${ip}:${pending.email}`, 10, AUTH_RATE_LIMIT_WINDOW_MS)
     if (!limit.allowed) return tooManyAttempts(limit.retryAfter)
 
     await confirmCustomerVerification(code, pending.token)
