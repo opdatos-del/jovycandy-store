@@ -1,7 +1,7 @@
 # Auditoría de calidad de código — JovyCandy monorepo
 
 **Fecha:** 2026-12-29  
-**Última actualización:** 2026-12-30 (estado tras las tandas de remediación PR #10–#43)  
+**Última actualización:** 2026-12-30 (estado tras las tandas de remediación PR #10–#45)  
 **Alcance:** `apps/storefront/src` y `apps/backend/src` del monorepo Next.js 16 (App Router) + Medusa v2.  
 **Regla de la auditoría inicial:** solo auditoría y reporte; no se eliminó ni modificó código fuente. Las tandas posteriores se ejecutaron en ramas cortas desde `dev` con PR y CI en verde.
 
@@ -11,8 +11,8 @@
 |---|---|
 | Hallazgos brutos de Knip | 592 entradas (570 archivos, 43 exports, 15 tipos, 18 dependencias) |
 | Archivos unused de Knip tras análisis | 570 brutos; **0 confirmados como código muerto real** (486 falsos positivos por entry points dinámicos de Medusa + 84 tests/scripts/configs) |
-| Exports/tipos sin uso confirmados en storefront | 58 (20 `SAFE_DELETE`, 36 `SAFE_DELETE` solo del `export`, 2 `REVIEW`) |
-| Variables/imports sin usar confirmados | 14 en backend (TypeScript); 0 en storefront |
+| Exports/tipos sin uso confirmados en storefront | **0 pendientes**: 56 resueltos en tandas anteriores, 2 `REVIEW` conservados por uso exclusivo en tests |
+| Variables/imports sin usar confirmados | **0 pendientes** (verificado con `tsc --noEmit --noUnusedLocals --noUnusedParameters` en backend) |
 | Duplicación total | 5,476 líneas duplicadas / 106,528 (5.14%); **2,192 líneas (2.23%)** si se excluyen snapshots JSON de migraciones |
 | Complejidad ESLint (>15) | **0 funciones** (antes 118); 0 errores de ESLint |
 | Funciones >80 líneas | 151 en el diagnóstico inicial; los principales focos de Admin y scripts se dividieron en helpers (no se reejecutó el conteo de longitud) |
@@ -20,7 +20,7 @@
 | Cobertura storefront | No disponible: no existe runner unitario con cobertura (solo Playwright E2E y tests de scripts) |
 | Errores ESLint | 0 errores y 0 warnings de `complexity`; quedan los warnings preexistentes de reglas de Medusa/Next (51 en el build de backend, 0 errores) |
 
-## Estado tras las tandas de remediación (PR #10–#43)
+## Estado tras las tandas de remediación (PR #10–#45)
 
 Todos los PR se mergearon a `dev` con CI 5/5 en verde:
 
@@ -33,6 +33,7 @@ Todos los PR se mergearon a `dev` con CI 5/5 en verde:
 | #35–#39 | Complejidad de `src/scripts` (normalize-media-urls, seeds, check-dev-environment, create-superadmin, import-products, seed-jovy-catalog) | `src/scripts` con **0** avisos de complejidad |
 | #40 | Pruebas unitarias de `JovyAuthzModuleService` (`service.test.ts`, 12 tests) | `jovy-authz/service.ts` de 7.40% a **99.45% líneas** (100% en ejecución focalizada) |
 | #42–#43 | Últimas 11 alertas de complejidad (`admin-api`, `sidebar-permissions`, middlewares, rutas `api/**`, subscriber de pago fallido y workflows) | **0** alertas de complejidad en backend y storefront |
+| #45 | Verificación de exports/tipos sin uso y locales sin usar; limpieza de un local en `jovy-authz/__tests__/service.test.ts` | **0** pendientes; se conservan 2 símbolos `REVIEW` de uso exclusivo en tests |
 
 **Decisión sobre duplicación de gramaje:** la duplicación entre `apps/backend/src/lib/jovy/catalog-presentations.ts` y `apps/storefront/src/lib/commerce/weight.ts` se dejó fuera del alcance porque cada despliegue copia una sola app; unificarla exigiría crear un paquete workspace compilado y tocar Dockerfiles y el lockfile.
 
@@ -108,7 +109,7 @@ Todos los hallazgos siguientes provienen de Knip sobre `apps/storefront/src`. `S
 | 24 | `apps/storefront/src/lib/medusa/store.ts` | unused_export | MEDIUM | `SAFE_DELETE_EXPORT_ONLY` | Quitar `export` de `normalizeCart` (L594), `assertStoreCartAvailability` (L764), `normalizeOrder` (L1168). |
 | 25 | `apps/storefront/src/lib/medusa/store.ts` | unused_type | MEDIUM | `SAFE_DELETE_EXPORT_ONLY` | Quitar `export` de `StorePromotion` (L500). |
 
-**Conteo:** 58 hallazgos en 20 archivos → 20 `SAFE_DELETE`, 36 `SAFE_DELETE_EXPORT_ONLY`, 2 `REVIEW`.
+**Conteo inicial:** 58 hallazgos en 20 archivos → 20 `SAFE_DELETE`, 36 `SAFE_DELETE_EXPORT_ONLY`, 2 `REVIEW`. **Estado actual:** 56 resueltos en tandas de remediación anteriores; permanecen deliberadamente los 2 `REVIEW` (`verifyOrderAccessToken`, usado en `e2e/catalog-data.spec.ts`, y `PAYMENT_PREPARATION_ERROR_MESSAGE`, usado en `scripts/checkout-payment.test.cjs`).
 
 ### 1.3 Dependencias huérfanas
 
@@ -120,7 +121,7 @@ Todos los hallazgos siguientes provienen de Knip sobre `apps/storefront/src`. `S
 
 ### 1.4 Variables/imports sin usar (backend)
 
-ESLint con la regla base `no-unused-vars` reporta 378 warnings; la mayoría son falsos positivos sobre parámetros de firmas de tipos TypeScript. La verificación con `tsc --noEmit --noUnusedLocals --noUnusedParameters` confirmó **14 locales/imports realmente sin usar** en el diagnóstico inicial (inventario no reejecutado tras las tandas; algunos ítems se resolvieron al refactorizar los archivos correspondientes):
+ESLint con la regla base `no-unused-vars` reporta 378 warnings; la mayoría son falsos positivos sobre parámetros de firmas de tipos TypeScript. La verificación con `tsc --noEmit --noUnusedLocals --noUnusedParameters` confirmó **14 locales/imports realmente sin usar** en el diagnóstico inicial. **Estado actual: 0 pendientes**; la misma comprobación con `--noUnusedLocals --noUnusedParameters` pasa sin errores tras las tandas #10–#45.
 
 | Archivo | Local | Clasificación | Acción sugerida |
 |---|---|---|---|
@@ -245,18 +246,15 @@ No hay runner unitario con cobertura (no hay Vitest/Jest en `apps/storefront`). 
 
 ## 5. Recomendación de priorización: qué borrar primero
 
-1. **Primero (mayor impacto / menor riesgo): exports y símbolos muertos del storefront.**
-   - `components/icons.tsx`: 14 iconos estáticos legados sin importadores; el proyecto ya usa `icons-animated`. Es un borrado limpio y de bajo riesgo.
-   - `SelectField` en `components/ui/primitives.tsx`, `localePath`, `isLocalAsset`, `FALLBACK_PRODUCTS`, `FALLBACK_EVENTS`, `FALLBACK_GALLERY`.
-   - Luego los 36 exports/tipos que solo requieren quitar la palabra `export` (no borrar implementación). Hacerlo en un PR pequeño y verificar `typecheck` + `lint`.
-2. **Segundo: los 14 locales/imports sin usar del backend**, empezando por imports y constantes claramente muertas (`Button`, `STANDARD_SIZES`, `Modules`, workflows de seed). Dejar para revisión los parámetros de firma (`req`, `variable`, `environment`) y los módulos usados por tests.
+1. **RESUELTO: exports y símbolos muertos del storefront.** Se eliminaron los 20 símbolos y se quitó `export` de los 36 restantes en tandas anteriores; quedan únicamente los 2 `REVIEW` de uso exclusivo en tests, que se conservan.
+2. **RESUELTO: los 14 locales/imports sin usar del backend.** Verificado sin errores con `tsc --noEmit --noUnusedLocals --noUnusedParameters`.
 3. **No borrar en bloque los 486 archivos del backend** marcados por Knip: son entry points dinámicos de Medusa. Mantener un `knip.json` versionado con los entries de Medusa para evitar este ruido en futuras ejecuciones.
 4. **Dependencias:** revisar únicamente las 7 de backend clasificadas `REVIEW` y el `zod` raíz; no retirar paquetes de runtime/Admin sin validar el build de Medusa (`pnpm --dir apps/backend build`).
-5. **Siguiente ola de calidad:** la complejidad ciclomática quedó en 0; el siguiente foco es de cobertura y código muerto: tests de `jovy-product-ratings/service.ts` (15.63%) y `jovy-brand/service.ts` (18.92%), y los exports/símbolos sin uso del storefront listados en la sección 1.2.
+5. **Siguiente ola de calidad:** la complejidad ciclomática y los símbolos/locals sin uso quedaron en 0; el siguiente foco es de cobertura: tests de `jovy-product-ratings/service.ts` (15.63%) y `jovy-brand/service.ts` (18.92%).
 6. **Duplicación:** el helper de parseo de gramos entre backend y storefront se dejó fuera de alcance por despliegues separados. Queda pendiente evaluar el layout de verificación/restablecimiento (`restablecer/page.tsx` ↔ `verificar/page.tsx`). Los snapshots JSON de migraciones no deben refactorizarse.
 
 ## Notas de metodología
 
-- La auditoría inicial no borró ni modificó código fuente; los cambios posteriores corresponden a las tandas de remediación #10–#43 documentadas arriba.
+- La auditoría inicial no borró ni modificó código fuente; los cambios posteriores corresponden a las tandas de remediación #10–#45 documentadas arriba.
 - Los reportes temporales de herramientas se eliminaron; este documento resume sus resultados.
 - Clasificaciones usadas: `SAFE_DELETE` (sin referencias o solo export sobrante), `REVIEW` (requiere confirmación: tests, firma de framework, dependencia de runtime) y `FALSE_POSITIVE` (entry point dinámico, test, script operativo o falso positivo de regla).

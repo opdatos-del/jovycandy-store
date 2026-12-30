@@ -496,7 +496,7 @@ describe("servicio de autorización Jovy", () => {
   })
 
   it("lista roles con sus políticas agrupadas", async () => {
-    const { service, store, context } = createHarness()
+    const { service, context } = createHarness()
     await service.ensureSystemRoles(context)
     const role = await service.createCustomRole(
       {
