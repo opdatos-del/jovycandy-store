@@ -59,19 +59,15 @@ function constantTimeEqual(left: string, right: string): boolean {
   return timingSafeEqual(leftBuffer, rightBuffer)
 }
 
-/**
- * Invalida únicamente las etiquetas editoriales permitidas. La petición debe
- * venir firmada por Medusa con HMAC SHA-256 sobre `timestamp.cuerpo`, dentro de
- * una ventana corta. No acepta revalidación arbitraria ni etiquetas privadas.
- */
-export async function POST(request: NextRequest) {
+function configuredSecret(): string | null {
   const secret = process.env.JOVY_REVALIDATION_SECRET?.trim()
   if (!secret || secret.length < 32 || isPublicCommerceSecret(secret)) {
-    return json(503, {
-      message: "La revalidación no está configurada en este entorno.",
-    })
+    return null
   }
+  return secret
+}
 
+function signedHeaders(request: NextRequest): { timestamp: string; signature: string } | Response {
   const timestamp = request.headers.get("x-jovy-timestamp")?.trim()
   const signature = request.headers.get("x-jovy-signature")?.trim()
   if (!timestamp || !signature) {
@@ -88,31 +84,30 @@ export async function POST(request: NextRequest) {
     return json(401, { message: "Timestamp de revalidación expirado." })
   }
 
+  return { timestamp, signature }
+}
+
+function isJsonRequest(request: NextRequest): boolean {
   const contentType = request.headers.get("content-type") ?? ""
-  if (!contentType.toLowerCase().includes("application/json")) {
-    return json(415, { message: "Se requiere application/json." })
-  }
+  return contentType.toLowerCase().includes("application/json")
+}
 
-  const body = await readLimitedBody(request)
-  if (body === null) {
-    return json(413, { message: "El cuerpo de revalidación es demasiado grande." })
-  }
-
+function signatureMatches(secret: string, timestamp: string, body: string, signature: string): boolean {
   const expectedSignature = createHmac("sha256", secret)
     .update(`${timestamp}.${body}`)
     .digest("hex")
+  return constantTimeEqual(signature, expectedSignature)
+}
 
-  if (!constantTimeEqual(signature, expectedSignature)) {
-    return json(401, { message: "Firma de revalidación inválida." })
-  }
-
-  let payload: unknown
+function parsedPayload(body: string): { payload: unknown } | Response {
   try {
-    payload = JSON.parse(body)
+    return { payload: JSON.parse(body) }
   } catch {
     return json(400, { message: "El cuerpo de revalidación no es JSON válido." })
   }
+}
 
+function requestedTags(payload: unknown): string[] | Response {
   const tagsValue = (payload as { tags?: unknown } | null)?.tags
   if (!Array.isArray(tagsValue) || tagsValue.length === 0) {
     return json(400, { message: "Se requiere al menos una etiqueta." })
@@ -130,6 +125,43 @@ export async function POST(request: NextRequest) {
   if (!tags.length) {
     return json(400, { message: "Ninguna etiqueta está permitida." })
   }
+  return tags
+}
+
+/**
+ * Invalida únicamente las etiquetas editoriales permitidas. La petición debe
+ * venir firmada por Medusa con HMAC SHA-256 sobre `timestamp.cuerpo`, dentro de
+ * una ventana corta. No acepta revalidación arbitraria ni etiquetas privadas.
+ */
+export async function POST(request: NextRequest) {
+  const secret = configuredSecret()
+  if (!secret) {
+    return json(503, {
+      message: "La revalidación no está configurada en este entorno.",
+    })
+  }
+
+  const headers = signedHeaders(request)
+  if (headers instanceof Response) return headers
+
+  if (!isJsonRequest(request)) {
+    return json(415, { message: "Se requiere application/json." })
+  }
+
+  const body = await readLimitedBody(request)
+  if (body === null) {
+    return json(413, { message: "El cuerpo de revalidación es demasiado grande." })
+  }
+
+  if (!signatureMatches(secret, headers.timestamp, body, headers.signature)) {
+    return json(401, { message: "Firma de revalidación inválida." })
+  }
+
+  const parsed = parsedPayload(body)
+  if (parsed instanceof Response) return parsed
+
+  const tags = requestedTags(parsed.payload)
+  if (tags instanceof Response) return tags
 
   for (const tag of tags) {
     // `expire: 0` fuerza que la siguiente petición espere la revalidación;
