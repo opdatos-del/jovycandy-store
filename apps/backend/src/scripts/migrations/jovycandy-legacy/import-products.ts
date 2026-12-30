@@ -225,15 +225,7 @@ async function mapLimited<T, R>(
   return results
 }
 
-async function resolveInfrastructure(
-  container: ExecArgs["container"],
-  catalog: LegacyCatalogManifest,
-  apply: boolean,
-): Promise<Infrastructure> {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
-  const catalogue = container.resolve(JOVY_CATALOGUE_MODULE) as CatalogueService
-  const fulfillment = container.resolve(Modules.FULFILLMENT) as unknown as FulfillmentService
-
+async function resolveStoreRow(query: QueryGraph) {
   const { data: stores } = await query.graph({
     entity: "store",
     fields: ["id", "default_sales_channel_id", "supported_currencies.currency_code"],
@@ -248,7 +240,10 @@ async function resolveInfrastructure(
       "La tienda no incluye MXN. Ejecuta seed:commerce antes de importar el catálogo histórico.",
     )
   }
+  return store
+}
 
+async function assertMexicanRegion(query: QueryGraph): Promise<void> {
   const { data: regions } = await query.graph({
     entity: "region",
     fields: ["id", "name", "currency_code", "countries.iso_2", "payment_providers.id"],
@@ -267,7 +262,9 @@ async function resolveInfrastructure(
       "Falta una región México/MXN con pp_system_default. Ejecuta seed:commerce.",
     )
   }
+}
 
+async function resolveSalesChannel(query: QueryGraph, store: Record<string, any> | undefined) {
   const { data: salesChannels } = await query.graph({
     entity: "sales_channel",
     fields: ["id", "name"],
@@ -280,7 +277,10 @@ async function resolveInfrastructure(
   if (!salesChannel?.id) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "No hay sales channel disponible")
   }
+  return salesChannel
+}
 
+async function resolveShippingProfile(query: QueryGraph) {
   const { data: shippingProfiles } = await query.graph({
     entity: "shipping_profile",
     fields: ["id", "name"],
@@ -293,7 +293,18 @@ async function resolveInfrastructure(
   if (!shippingProfile?.id) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "No hay shipping profile disponible")
   }
+  return shippingProfile
+}
 
+async function ensureProductCategories({
+  container,
+  query,
+  apply,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  apply: boolean
+}): Promise<Map<string, string>> {
   const categoryRows = await paginateAll(async (take, skip) => (await query.graph({
     entity: "product_category",
     fields: ["id", "handle"],
@@ -337,52 +348,80 @@ async function resolveInfrastructure(
     }
     if (id) categoryIdByKey.set(category.key, id)
   }
+  return categoryIdByKey
+}
 
-  if (apply) {
-    const catalogueRows = await paginateAll((take, skip) =>
-      catalogue.listCatalogueCategories({}, { take, skip, order: { id: "ASC" } }),
-    )
-    const existingKeys = new Set(catalogueRows.map((row) => row.key))
-    const missingKeys = new Set(
-      catalog.categories
-        .map((category) => category.category_key)
-        .filter((key) => !existingKeys.has(key)),
-    )
-    if (missingKeys.size) {
-      await seedCatalogueCategoriesWorkflow(container).run({ input: {} })
-    }
-    const refreshedRows = await paginateAll((take, skip) =>
-      catalogue.listCatalogueCategories({}, { take, skip, order: { id: "ASC" } }),
-    )
-    const catalogueIdByKey = new Map(refreshedRows.map((row) => [row.key, row.id]))
+async function ensureCatalogueCategories({
+  container,
+  catalogue,
+  catalog,
+  categoryIdByKey,
+  apply,
+}: {
+  container: ExecArgs["container"]
+  catalogue: CatalogueService
+  catalog: LegacyCatalogManifest
+  categoryIdByKey: Map<string, string>
+  apply: boolean
+}): Promise<void> {
+  if (!apply) return
 
-    for (const sourceCategory of catalog.categories) {
-      if (!missingKeys.has(sourceCategory.category_key)) continue
-      const id = catalogueIdByKey.get(sourceCategory.category_key)
-      const medusaCategoryId = categoryIdByKey.get(sourceCategory.category_key)
-      if (!id || !medusaCategoryId) continue
-
-      const comingSoon = Boolean(sourceCategory.coming_soon)
-      await saveCatalogueCategoryWorkflow(container).run({
-        input: {
-          id,
-          name: sourceCategory.name.trim(),
-          medusa_category_id: medusaCategoryId,
-          active: !comingSoon,
-          coming_soon: comingSoon,
-          interaction_locked: comingSoon,
-          sort_order: sourceCategory.sort_order,
-        },
-      })
-    }
+  const catalogueRows = await paginateAll((take, skip) =>
+    catalogue.listCatalogueCategories({}, { take, skip, order: { id: "ASC" } }),
+  )
+  const existingKeys = new Set(catalogueRows.map((row) => row.key))
+  const missingKeys = new Set(
+    catalog.categories
+      .map((category) => category.category_key)
+      .filter((key) => !existingKeys.has(key)),
+  )
+  if (missingKeys.size) {
+    await seedCatalogueCategoriesWorkflow(container).run({ input: {} })
   }
+  const refreshedRows = await paginateAll((take, skip) =>
+    catalogue.listCatalogueCategories({}, { take, skip, order: { id: "ASC" } }),
+  )
+  const catalogueIdByKey = new Map(refreshedRows.map((row) => [row.key, row.id]))
 
+  for (const sourceCategory of catalog.categories) {
+    if (!missingKeys.has(sourceCategory.category_key)) continue
+    const id = catalogueIdByKey.get(sourceCategory.category_key)
+    const medusaCategoryId = categoryIdByKey.get(sourceCategory.category_key)
+    if (!id || !medusaCategoryId) continue
+
+    const comingSoon = Boolean(sourceCategory.coming_soon)
+    await saveCatalogueCategoryWorkflow(container).run({
+      input: {
+        id,
+        name: sourceCategory.name.trim(),
+        medusa_category_id: medusaCategoryId,
+        active: !comingSoon,
+        coming_soon: comingSoon,
+        interaction_locked: comingSoon,
+        sort_order: sourceCategory.sort_order,
+      },
+    })
+  }
+}
+
+async function ensureFamilies({
+  container,
+  catalogue,
+  catalog,
+  categoryIdByKey,
+  apply,
+}: {
+  container: ExecArgs["container"]
+  catalogue: CatalogueService
+  catalog: LegacyCatalogManifest
+  categoryIdByKey: Map<string, string>
+  apply: boolean
+}): Promise<Map<string, string>> {
   const existingFamilies = await paginateAll((take, skip) =>
     catalogue.listProductFamilies({}, { take, skip, order: { id: "ASC" } }),
   )
   const familyBySlug = new Map(existingFamilies.map((family) => [family.slug, family]))
   const familyIdBySource = new Map<string, string>()
-  let familiesCreated = 0
 
   for (const [index, family] of catalog.families.entries()) {
     const slug = `mx-${family.slug}`
@@ -403,12 +442,27 @@ async function resolveInfrastructure(
         },
       })) as unknown as { result: { id: string } }
       familyIdBySource.set(family.source_id, result.id)
-      familiesCreated += 1
     } else if (existing) {
       familyIdBySource.set(family.source_id, existing.id)
     }
   }
+  return familyIdBySource
+}
 
+type LabStockLocationRow = Record<string, any>
+
+async function ensureStockLocation({
+  container,
+  query,
+  apply,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  apply: boolean
+}): Promise<{
+  stockLocation: LabStockLocationRow | undefined
+  stockLocationId: string | null
+}> {
   const stockLocations = await paginateAll(async (take, skip) => (await query.graph({
     entity: "stock_location",
     fields: [
@@ -421,11 +475,11 @@ async function resolveInfrastructure(
     ],
     pagination: { take, skip, order: { id: "ASC" } },
   })).data)
-  let stockLocation = stockLocations.find(
+  const stockLocation = stockLocations.find(
     (row) =>
       row.metadata?.[LAB_LOCATION_METADATA_KEY] === true ||
       row.name === STOCK_LOCATION_NAME,
-  )
+  ) as LabStockLocationRow | undefined
   let stockLocationId = stockLocation?.id ? String(stockLocation.id) : null
 
   if (apply && stockLocation && stockLocation.metadata?.[LAB_LOCATION_METADATA_KEY] !== true) {
@@ -461,128 +515,209 @@ async function resolveInfrastructure(
     })) as unknown as { result: Array<{ id: string }> }
     stockLocationId = result[0].id
   }
+  return { stockLocation, stockLocationId }
+}
 
-  if (apply && stockLocationId) {
-    const linkedChannels = (stockLocation?.sales_channels ?? [])
-      .map((channel) => channel?.id)
-      .filter(Boolean)
-    if (!linkedChannels.includes(salesChannel.id)) {
-      await linkSalesChannelsToStockLocationWorkflow(container).run({
-        input: { id: stockLocationId, add: [String(salesChannel.id)] },
-      })
-    }
+async function ensureStockLocationLinks({
+  container,
+  stockLocation,
+  stockLocationId,
+  salesChannelId,
+}: {
+  container: ExecArgs["container"]
+  stockLocation: LabStockLocationRow | undefined
+  stockLocationId: string
+  salesChannelId: string
+}): Promise<void> {
+  const linkedChannels = (stockLocation?.sales_channels ?? [])
+    .map((channel) => channel?.id)
+    .filter(Boolean)
+  if (!linkedChannels.includes(salesChannelId)) {
+    await linkSalesChannelsToStockLocationWorkflow(container).run({
+      input: { id: stockLocationId, add: [salesChannelId] },
+    })
+  }
 
-    const linkedProviders = (stockLocation?.fulfillment_providers ?? [])
-      .map((provider) => provider?.id)
-      .filter(Boolean)
-    if (!linkedProviders.includes("manual_manual")) {
-      await createLinksWorkflow(container).run({
-        input: [
+  const linkedProviders = (stockLocation?.fulfillment_providers ?? [])
+    .map((provider) => provider?.id)
+    .filter(Boolean)
+  if (!linkedProviders.includes("manual_manual")) {
+    await createLinksWorkflow(container).run({
+      input: [
+        {
+          [Modules.STOCK_LOCATION]: { stock_location_id: stockLocationId },
+          [Modules.FULFILLMENT]: { fulfillment_provider_id: "manual_manual" },
+        },
+      ],
+    })
+  }
+}
+
+async function ensureFulfillmentInfrastructure({
+  container,
+  query,
+  fulfillment,
+  stockLocation,
+  stockLocationId,
+  shippingProfileId,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  fulfillment: FulfillmentService
+  stockLocation: LabStockLocationRow | undefined
+  stockLocationId: string
+  shippingProfileId: string
+}): Promise<void> {
+  const fulfillmentSets = await paginateAll((take, skip) =>
+    fulfillment.listFulfillmentSets({}, { take, skip, order: { id: "ASC" } }),
+  )
+  let fulfillmentSet = fulfillmentSets.find(
+    (set) =>
+      set.metadata?.[LAB_FULFILLMENT_METADATA_KEY] === true ||
+      set.name === FULFILLMENT_SET_NAME,
+  )
+  if (!fulfillmentSet) {
+    const { result } = (await createJovyLabFulfillmentSetWorkflow(container).run({
+      input: {
+        name: FULFILLMENT_SET_NAME,
+        type: "shipping",
+        service_zones: [
           {
-            [Modules.STOCK_LOCATION]: { stock_location_id: stockLocationId },
-            [Modules.FULFILLMENT]: { fulfillment_provider_id: "manual_manual" },
+            name: "México laboratorio",
+            geo_zones: [{ country_code: "mx", type: "country" }],
           },
         ],
-      })
-    }
+      },
+    })) as unknown as { result: Array<{ id: string; name: string }> }
+    fulfillmentSet = result[0]
+  }
 
-    const fulfillmentSets = await paginateAll((take, skip) =>
-      fulfillment.listFulfillmentSets({}, { take, skip, order: { id: "ASC" } }),
+  if (fulfillmentSet.metadata?.[LAB_FULFILLMENT_METADATA_KEY] !== true) {
+    await markJovyLabFulfillmentSetWorkflow(container).run({
+      input: {
+        id: fulfillmentSet.id,
+        metadata: {
+          ...(fulfillmentSet.metadata ?? {}),
+          [LAB_FULFILLMENT_METADATA_KEY]: true,
+          country_code: "mx",
+        },
+      },
+    })
+  }
+
+  if (
+    !(stockLocation?.fulfillment_sets ?? []).some(
+      (set) => set?.id === fulfillmentSet.id,
     )
-    let fulfillmentSet = fulfillmentSets.find(
-      (set) =>
-        set.metadata?.[LAB_FULFILLMENT_METADATA_KEY] === true ||
-        set.name === FULFILLMENT_SET_NAME,
+  ) {
+    await createLinksWorkflow(container).run({
+      input: [
+        {
+          [Modules.STOCK_LOCATION]: { stock_location_id: stockLocationId },
+          [Modules.FULFILLMENT]: { fulfillment_set_id: fulfillmentSet.id },
+        },
+      ],
+    })
+  }
+
+  const { data: fulfillmentRows } = await query.graph({
+    entity: "fulfillment_set",
+    fields: ["id", "service_zones.id"],
+    filters: { id: fulfillmentSet.id },
+  })
+  const serviceZoneId = fulfillmentRows[0]?.service_zones?.[0]?.id
+  if (!serviceZoneId) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_FOUND,
+      "El fulfillment set de laboratorio no tiene service zone",
     )
-    if (!fulfillmentSet) {
-      const { result } = (await createJovyLabFulfillmentSetWorkflow(container).run({
-        input: {
-          name: FULFILLMENT_SET_NAME,
-          type: "shipping",
-          service_zones: [
-            {
-              name: "México laboratorio",
-              geo_zones: [{ country_code: "mx", type: "country" }],
-            },
+  }
+
+  const shippingOptions = await fulfillment.listShippingOptions({
+    service_zone_id: serviceZoneId,
+  })
+  if (
+    !shippingOptions.some(
+      (option) =>
+        option.type?.code === SHIPPING_OPTION_CODE ||
+        option.name === SHIPPING_OPTION_NAME,
+    )
+  ) {
+    await createShippingOptionsWorkflow(container).run({
+      input: [
+        {
+          name: SHIPPING_OPTION_NAME,
+          price_type: "flat",
+          provider_id: "manual_manual",
+          service_zone_id: String(serviceZoneId),
+          shipping_profile_id: shippingProfileId,
+          type: {
+            label: SHIPPING_OPTION_NAME,
+            description: "Envío de laboratorio para pruebas locales.",
+            code: SHIPPING_OPTION_CODE,
+          },
+          prices: [{ currency_code: "mxn", amount: 99 }],
+          rules: [
+            { attribute: "enabled_in_store", value: "true", operator: "eq" },
+            { attribute: "is_return", value: "false", operator: "eq" },
           ],
         },
-      })) as unknown as { result: Array<{ id: string; name: string }> }
-      fulfillmentSet = result[0]
-    }
-
-    if (fulfillmentSet.metadata?.[LAB_FULFILLMENT_METADATA_KEY] !== true) {
-      await markJovyLabFulfillmentSetWorkflow(container).run({
-        input: {
-          id: fulfillmentSet.id,
-          metadata: {
-            ...(fulfillmentSet.metadata ?? {}),
-            [LAB_FULFILLMENT_METADATA_KEY]: true,
-            country_code: "mx",
-          },
-        },
-      })
-    }
-
-    if (
-      !(stockLocation?.fulfillment_sets ?? []).some(
-        (set) => set?.id === fulfillmentSet.id,
-      )
-    ) {
-      await createLinksWorkflow(container).run({
-        input: [
-          {
-            [Modules.STOCK_LOCATION]: { stock_location_id: stockLocationId },
-            [Modules.FULFILLMENT]: { fulfillment_set_id: fulfillmentSet.id },
-          },
-        ],
-      })
-    }
-
-    const { data: fulfillmentRows } = await query.graph({
-      entity: "fulfillment_set",
-      fields: ["id", "service_zones.id"],
-      filters: { id: fulfillmentSet.id },
+      ],
     })
-    const serviceZoneId = fulfillmentRows[0]?.service_zones?.[0]?.id
-    if (!serviceZoneId) {
-      throw new MedusaError(
-        MedusaError.Types.NOT_FOUND,
-        "El fulfillment set de laboratorio no tiene service zone",
-      )
-    }
+  }
+}
 
-    const shippingOptions = await fulfillment.listShippingOptions({
-      service_zone_id: serviceZoneId,
+async function resolveInfrastructure(
+  container: ExecArgs["container"],
+  catalog: LegacyCatalogManifest,
+  apply: boolean,
+): Promise<Infrastructure> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
+  const catalogue = container.resolve(JOVY_CATALOGUE_MODULE) as CatalogueService
+  const fulfillment = container.resolve(Modules.FULFILLMENT) as unknown as FulfillmentService
+
+  const store = await resolveStoreRow(query)
+  await assertMexicanRegion(query)
+  const salesChannel = await resolveSalesChannel(query, store)
+  const shippingProfile = await resolveShippingProfile(query)
+
+  const categoryIdByKey = await ensureProductCategories({ container, query, apply })
+  await ensureCatalogueCategories({
+    container,
+    catalogue,
+    catalog,
+    categoryIdByKey,
+    apply,
+  })
+  const familyIdBySource = await ensureFamilies({
+    container,
+    catalogue,
+    catalog,
+    categoryIdByKey,
+    apply,
+  })
+
+  const { stockLocation, stockLocationId } = await ensureStockLocation({
+    container,
+    query,
+    apply,
+  })
+
+  if (apply && stockLocationId) {
+    await ensureStockLocationLinks({
+      container,
+      stockLocation,
+      stockLocationId,
+      salesChannelId: String(salesChannel.id),
     })
-    if (
-      !shippingOptions.some(
-        (option) =>
-          option.type?.code === SHIPPING_OPTION_CODE ||
-          option.name === SHIPPING_OPTION_NAME,
-      )
-    ) {
-      await createShippingOptionsWorkflow(container).run({
-        input: [
-          {
-            name: SHIPPING_OPTION_NAME,
-            price_type: "flat",
-            provider_id: "manual_manual",
-            service_zone_id: String(serviceZoneId),
-            shipping_profile_id: String(shippingProfile.id),
-            type: {
-              label: SHIPPING_OPTION_NAME,
-              description: "Envío de laboratorio para pruebas locales.",
-              code: SHIPPING_OPTION_CODE,
-            },
-            prices: [{ currency_code: "mxn", amount: 99 }],
-            rules: [
-              { attribute: "enabled_in_store", value: "true", operator: "eq" },
-              { attribute: "is_return", value: "false", operator: "eq" },
-            ],
-          },
-        ],
-      })
-    }
+    await ensureFulfillmentInfrastructure({
+      container,
+      query,
+      fulfillment,
+      stockLocation,
+      stockLocationId,
+      shippingProfileId: String(shippingProfile.id),
+    })
   }
 
   return {
@@ -594,30 +729,25 @@ async function resolveInfrastructure(
   }
 }
 
+function collectMediaRegistry(
+  registry: Map<string, string>,
+  candidate: unknown,
+  requireStatic: boolean,
+): void {
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return
+  for (const [hash, url] of Object.entries(candidate)) {
+    if (typeof url !== "string" || !/^[a-f0-9]{64}$/.test(hash)) continue
+    if (requireStatic && !/\/static\//.test(url)) continue
+    registry.set(hash, url)
+  }
+}
+
 function localMediaRegistryFromProducts(products: ProductRow[]): Map<string, string> {
   const registry = new Map<string, string>()
 
   for (const product of products) {
-    const explicit = product.metadata?.jovy_media_local_registry
-    if (explicit && typeof explicit === "object" && !Array.isArray(explicit)) {
-      for (const [hash, url] of Object.entries(explicit)) {
-        if (typeof url === "string" && /^[a-f0-9]{64}$/.test(hash)) {
-          registry.set(hash, url)
-        }
-      }
-    }
-
-    const legacy = product.metadata?.jovy_media_registry
-    if (!legacy || typeof legacy !== "object" || Array.isArray(legacy)) continue
-    for (const [hash, url] of Object.entries(legacy)) {
-      if (
-        typeof url === "string" &&
-        /^[a-f0-9]{64}$/.test(hash) &&
-        /\/static\//.test(url)
-      ) {
-        registry.set(hash, url)
-      }
-    }
+    collectMediaRegistry(registry, product.metadata?.jovy_media_local_registry, false)
+    collectMediaRegistry(registry, product.metadata?.jovy_media_registry, true)
   }
 
   return registry
@@ -672,13 +802,17 @@ async function uploadMedia(
   return uploadedUrl
 }
 
-async function prepareMedia(
-  container: ExecArgs["container"],
-  plans: LegacyProductPlan[],
-  existingProducts: ProductRow[],
-  apply: boolean,
-): Promise<MediaPlan> {
-  const assetByKey = new Map<string, LegacyProductPlan["media"][number]>()
+type LegacyMediaAsset = LegacyProductPlan["media"][number]
+
+type InspectedMediaAsset = {
+  asset: LegacyMediaAsset
+  existing: string | undefined
+  available: boolean
+  state: LegacyMediaState
+}
+
+function collectPlanAssets(plans: LegacyProductPlan[]): LegacyMediaAsset[] {
+  const assetByKey = new Map<string, LegacyMediaAsset>()
   for (const plan of plans) {
     for (const asset of plan.media) {
       const used =
@@ -688,31 +822,39 @@ async function prepareMedia(
       assetByKey.set(asset.sha256 ?? asset.url, asset)
     }
   }
-  const assets = [...assetByKey.values()]
-  const registry = localMediaRegistryFromProducts(existingProducts)
+  return [...assetByKey.values()]
+}
+
+async function inspectMediaAssets(
+  assets: LegacyMediaAsset[],
+  registry: Map<string, string>,
+  manifestOnly: boolean,
+): Promise<InspectedMediaAsset[]> {
+  if (manifestOnly) {
+    return assets.map((asset) => ({
+      asset,
+      existing: registry.get(asset.sha256!),
+      available: false,
+      state: "source-fallback" as LegacyMediaState,
+    }))
+  }
+  return mapLimited(assets, MEDIA_CONCURRENCY, async (asset) => {
+    const existing = registry.get(asset.sha256!)
+    const available = existing ? await isStoredMediaAvailable(existing) : false
+    return {
+      asset,
+      existing,
+      available,
+      state: classifyStoredLegacyMedia(existing, available),
+    }
+  })
+}
+
+function planMediaState(inspected: InspectedMediaAsset[], manifestOnly: boolean) {
   const urlByHash = new Map<string, string>()
   const localUrlByHash = new Map<string, string>()
   const stateByHash = new Map<string, LegacyMediaState>()
   let assetsToUpload = 0
-  const manifestOnly = process.env.LEGACY_IMPORT_MEDIA_MODE === "manifest"
-
-  const inspected = manifestOnly
-    ? assets.map((asset) => ({
-        asset,
-        existing: registry.get(asset.sha256!),
-        available: false,
-        state: "source-fallback" as LegacyMediaState,
-      }))
-    : await mapLimited(assets, MEDIA_CONCURRENCY, async (asset) => {
-        const existing = registry.get(asset.sha256!)
-        const available = existing ? await isStoredMediaAvailable(existing) : false
-        return {
-          asset,
-          existing,
-          available,
-          state: classifyStoredLegacyMedia(existing, available),
-        }
-      })
 
   for (const { asset, existing, available, state } of inspected) {
     if (!asset.sha256) continue
@@ -726,11 +868,17 @@ async function prepareMedia(
       assetsToUpload += 1
     }
   }
+  return { urlByHash, localUrlByHash, stateByHash, assetsToUpload }
+}
 
-  if (!apply || manifestOnly) {
-    return { urlByHash, localUrlByHash, assetsToUpload, stateByHash }
-  }
-
+async function uploadMissingMedia(
+  container: ExecArgs["container"],
+  assets: LegacyMediaAsset[],
+  registry: Map<string, string>,
+  localUrlByHash: Map<string, string>,
+  urlByHash: Map<string, string>,
+  stateByHash: Map<string, LegacyMediaState>,
+): Promise<void> {
   const fileService = container.resolve(Modules.FILE) as unknown as FileUploader
   const missing = assets.filter(
     (asset) =>
@@ -764,7 +912,35 @@ async function prepareMedia(
     urlByHash.set(entry[0], entry[1])
     stateByHash.set(entry[0], "local-valid")
   }
+}
 
+async function prepareMedia(
+  container: ExecArgs["container"],
+  plans: LegacyProductPlan[],
+  existingProducts: ProductRow[],
+  apply: boolean,
+): Promise<MediaPlan> {
+  const assets = collectPlanAssets(plans)
+  const registry = localMediaRegistryFromProducts(existingProducts)
+  const manifestOnly = process.env.LEGACY_IMPORT_MEDIA_MODE === "manifest"
+  const inspected = await inspectMediaAssets(assets, registry, manifestOnly)
+  const { urlByHash, localUrlByHash, stateByHash, assetsToUpload } = planMediaState(
+    inspected,
+    manifestOnly,
+  )
+
+  if (!apply || manifestOnly) {
+    return { urlByHash, localUrlByHash, assetsToUpload, stateByHash }
+  }
+
+  await uploadMissingMedia(
+    container,
+    assets,
+    registry,
+    localUrlByHash,
+    urlByHash,
+    stateByHash,
+  )
   return { urlByHash, localUrlByHash, assetsToUpload, stateByHash }
 }
 
