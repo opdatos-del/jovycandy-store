@@ -316,6 +316,83 @@ function assertServerMatchesIdentity(
   }
 }
 
+function assertEphemeralServerMarker(
+  environment: NodeJS.ProcessEnv,
+  server: PostgresServerIdentity,
+): void {
+  const runId = String(environment.JOVY_EPHEMERAL_POSTGRES_RUN_ID ?? "").toLowerCase()
+  const localAppData = String(environment.LOCALAPPDATA ?? "")
+  const marker = readEphemeralMarker(runId, localAppData)
+  if (
+    !marker ||
+    Number(marker.port) !== server.port ||
+    String(marker.user ?? "").toLowerCase() !== server.user.toLowerCase() ||
+    normalizePath(String(marker.dataDirectory ?? "")) !== normalizePath(server.dataDirectory) ||
+    String(marker.cluster ?? "") !== server.clusterName
+  ) {
+    fail(
+      "server_identity_mismatch",
+      "El servidor PostgreSQL no corresponde al marcador efímero.",
+    )
+  }
+  const listen = server.listenAddresses
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+  if (!listen.length || listen.some((value) => !isLoopbackAddress(value))) {
+    fail(
+      "server_identity_mismatch",
+      "El cluster efímero no escucha exclusivamente en loopback.",
+    )
+  }
+}
+
+function serverDiffersFromAllowlistEntry(
+  entry: ManualLabDatabaseEntry,
+  identity: LabDatabaseIdentity,
+  server: PostgresServerIdentity,
+): boolean {
+  return (
+    entry.host.toLowerCase() !== identity.host.toLowerCase() ||
+    Number(entry.port) !== identity.port ||
+    entry.database.toLowerCase() !== identity.database.toLowerCase() ||
+    entry.user.toLowerCase() !== identity.user.toLowerCase() ||
+    normalizePath(entry.data_directory) !== normalizePath(server.dataDirectory) ||
+    entry.cluster_name !== server.clusterName
+  )
+}
+
+function assertManualServerAuthorization(
+  environment: NodeJS.ProcessEnv,
+  identity: LabDatabaseIdentity,
+  server: PostgresServerIdentity,
+  allowlistOption?: ManualLabAllowlist,
+): void {
+  const confirmation = String(environment.JOVY_LAB_DATABASE_CONFIRM ?? "").toLowerCase()
+  if (confirmation !== "authorized") {
+    fail(
+      "database_not_authorized",
+      "La autorización manual requiere JOVY_LAB_DATABASE_CONFIRM=authorized.",
+    )
+  }
+  const allowlist = allowlistOption ?? loadManualLabAllowlist(environment)
+  const entry = allowlist.databases.find(
+    (candidate) => candidate.fingerprint.toLowerCase() === identity.fingerprint,
+  )
+  if (!entry) {
+    fail(
+      "database_not_authorized",
+      `La huella ${identity.fingerprint} no está en la allowlist manual.`,
+    )
+  }
+  if (serverDiffersFromAllowlistEntry(entry, identity, server)) {
+    fail(
+      "server_identity_mismatch",
+      "El servidor no coincide con la entrada autorizada de laboratorio.",
+    )
+  }
+}
+
 /**
  * Verifica el servidor real. Es obligatoria antes de escribir y se ejecuta
  * después de las guardas síncronas de entorno y puerto.
@@ -333,64 +410,11 @@ export async function assertLabCampaignServerIdentity(
   assertServerMatchesIdentity(identity, server)
 
   if (environment.JOVY_EPHEMERAL_POSTGRES === "1") {
-    const runId = String(environment.JOVY_EPHEMERAL_POSTGRES_RUN_ID ?? "").toLowerCase()
-    const localAppData = String(environment.LOCALAPPDATA ?? "")
-    const marker = readEphemeralMarker(runId, localAppData)
-    if (
-      !marker ||
-      Number(marker.port) !== server.port ||
-      String(marker.user ?? "").toLowerCase() !== server.user.toLowerCase() ||
-      normalizePath(String(marker.dataDirectory ?? "")) !== normalizePath(server.dataDirectory) ||
-      String(marker.cluster ?? "") !== server.clusterName
-    ) {
-      fail(
-        "server_identity_mismatch",
-        "El servidor PostgreSQL no corresponde al marcador efímero.",
-      )
-    }
-    const listen = server.listenAddresses
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean)
-    if (!listen.length || listen.some((value) => !isLoopbackAddress(value))) {
-      fail(
-        "server_identity_mismatch",
-        "El cluster efímero no escucha exclusivamente en loopback.",
-      )
-    }
+    assertEphemeralServerMarker(environment, server)
     return server
   }
 
-  const confirmation = String(environment.JOVY_LAB_DATABASE_CONFIRM ?? "").toLowerCase()
-  if (confirmation !== "authorized") {
-    fail(
-      "database_not_authorized",
-      "La autorización manual requiere JOVY_LAB_DATABASE_CONFIRM=authorized.",
-    )
-  }
-  const allowlist = options.allowlist ?? loadManualLabAllowlist(environment)
-  const entry = allowlist.databases.find(
-    (candidate) => candidate.fingerprint.toLowerCase() === identity.fingerprint,
-  )
-  if (!entry) {
-    fail(
-      "database_not_authorized",
-      `La huella ${identity.fingerprint} no está en la allowlist manual.`,
-    )
-  }
-  if (
-    entry.host.toLowerCase() !== identity.host.toLowerCase() ||
-    Number(entry.port) !== identity.port ||
-    entry.database.toLowerCase() !== identity.database.toLowerCase() ||
-    entry.user.toLowerCase() !== identity.user.toLowerCase() ||
-    normalizePath(entry.data_directory) !== normalizePath(server.dataDirectory) ||
-    entry.cluster_name !== server.clusterName
-  ) {
-    fail(
-      "server_identity_mismatch",
-      "El servidor no coincide con la entrada autorizada de laboratorio.",
-    )
-  }
+  assertManualServerAuthorization(environment, identity, server, options.allowlist)
   return server
 }
 
@@ -410,10 +434,7 @@ function readEphemeralMarker(runId: string, localAppData: string) {
  * por huella. Producción y staging se rechazan antes de mirar cualquier otra
  * variable.
  */
-export function assertLabCampaignDatabase(
-  environment: NodeJS.ProcessEnv = process.env,
-  identity: LabDatabaseIdentity = parseLabDatabaseIdentity(environment.DATABASE_URL),
-): void {
+function assertAllowedLabEnvironment(environment: NodeJS.ProcessEnv): void {
   const deployment = String(environment.DEPLOYMENT_ENV ?? "").toLowerCase()
   if (
     String(environment.NODE_ENV ?? "").toLowerCase() === "production" ||
@@ -425,60 +446,67 @@ export function assertLabCampaignDatabase(
       "seed:campaign no puede ejecutarse en producción ni staging.",
     )
   }
+}
 
-  if (FORBIDDEN_PORTS.has(identity.port)) {
+function assertEphemeralMarkerMatches(
+  runId: string,
+  identity: LabDatabaseIdentity,
+  localAppData: string,
+): void {
+  const marker = readEphemeralMarker(runId, localAppData)
+  if (
+    !marker ||
+    String(marker.runId ?? "").toLowerCase() !== runId ||
+    Number(marker.port) !== identity.port ||
+    !marker.postgresPid
+  ) {
     fail(
-      "protected_port",
-      `seed:campaign prohíbe los puertos PostgreSQL ${[...FORBIDDEN_PORTS].join(" y ")}. Use un cluster efímero o un laboratorio aislado en otro puerto.`,
+      "ephemeral_identity_mismatch",
+      "El marcador del cluster efímero no corresponde a la ejecución actual.",
+    )
+  }
+}
+
+function assertEphemeralDatabaseEnvironment(
+  environment: NodeJS.ProcessEnv,
+  identity: LabDatabaseIdentity,
+): void {
+  const runId = String(environment.JOVY_EPHEMERAL_POSTGRES_RUN_ID ?? "").toLowerCase()
+  const root = String(environment.JOVY_EPHEMERAL_POSTGRES_ROOT ?? "")
+  const dataDirectory = String(environment.JOVY_EPHEMERAL_POSTGRES_DATA_DIRECTORY ?? "")
+  const localAppData = String(environment.LOCALAPPDATA ?? "")
+  const ephemeralPort = Number(environment.JOVY_EPHEMERAL_POSTGRES_PORT)
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(runId) ||
+    !root ||
+    !dataDirectory ||
+    !localAppData ||
+    ephemeralPort !== identity.port
+  ) {
+    fail(
+      "ephemeral_identity_mismatch",
+      "La identidad del PostgreSQL efímero no corresponde a DATABASE_URL.",
     )
   }
 
-  if (environment.JOVY_EPHEMERAL_POSTGRES === "1") {
-    const runId = String(environment.JOVY_EPHEMERAL_POSTGRES_RUN_ID ?? "").toLowerCase()
-    const root = String(environment.JOVY_EPHEMERAL_POSTGRES_ROOT ?? "")
-    const dataDirectory = String(environment.JOVY_EPHEMERAL_POSTGRES_DATA_DIRECTORY ?? "")
-    const localAppData = String(environment.LOCALAPPDATA ?? "")
-    const ephemeralPort = Number(environment.JOVY_EPHEMERAL_POSTGRES_PORT)
-
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(runId) ||
-      !root ||
-      !dataDirectory ||
-      !localAppData ||
-      ephemeralPort !== identity.port
-    ) {
-      fail(
-        "ephemeral_identity_mismatch",
-        "La identidad del PostgreSQL efímero no corresponde a DATABASE_URL.",
-      )
-    }
-
-    const expectedRoot = path.join(localAppData, RUNS_DIRECTORY, runId)
-    if (normalizePath(root) !== normalizePath(expectedRoot)) {
-      fail("ephemeral_identity_mismatch", "El directorio del cluster efímero no es el esperado.")
-    }
-    if (normalizePath(dataDirectory) !== normalizePath(path.join(root, "data"))) {
-      fail("ephemeral_identity_mismatch", "El directorio de datos efímero no es el esperado.")
-    }
-    if (!fs.existsSync(root)) {
-      fail("ephemeral_root_missing", "El directorio del cluster efímero no existe.")
-    }
-
-    const marker = readEphemeralMarker(runId, localAppData)
-    if (
-      !marker ||
-      String(marker.runId ?? "").toLowerCase() !== runId ||
-      Number(marker.port) !== identity.port ||
-      !marker.postgresPid
-    ) {
-      fail(
-        "ephemeral_identity_mismatch",
-        "El marcador del cluster efímero no corresponde a la ejecución actual.",
-      )
-    }
-    return
+  const expectedRoot = path.join(localAppData, RUNS_DIRECTORY, runId)
+  if (normalizePath(root) !== normalizePath(expectedRoot)) {
+    fail("ephemeral_identity_mismatch", "El directorio del cluster efímero no es el esperado.")
   }
+  if (normalizePath(dataDirectory) !== normalizePath(path.join(root, "data"))) {
+    fail("ephemeral_identity_mismatch", "El directorio de datos efímero no es el esperado.")
+  }
+  if (!fs.existsSync(root)) {
+    fail("ephemeral_root_missing", "El directorio del cluster efímero no existe.")
+  }
+  assertEphemeralMarkerMatches(runId, identity, localAppData)
+}
 
+function assertManualDatabaseAuthorization(
+  environment: NodeJS.ProcessEnv,
+  identity: LabDatabaseIdentity,
+): void {
   const confirmation = String(environment.JOVY_LAB_DATABASE_CONFIRM ?? "").toLowerCase()
   if (confirmation !== "authorized") {
     fail(
@@ -497,6 +525,27 @@ export function assertLabCampaignDatabase(
       `La huella ${identity.fingerprint} no está en la allowlist manual.`,
     )
   }
+}
+
+export function assertLabCampaignDatabase(
+  environment: NodeJS.ProcessEnv = process.env,
+  identity: LabDatabaseIdentity = parseLabDatabaseIdentity(environment.DATABASE_URL),
+): void {
+  assertAllowedLabEnvironment(environment)
+
+  if (FORBIDDEN_PORTS.has(identity.port)) {
+    fail(
+      "protected_port",
+      `seed:campaign prohíbe los puertos PostgreSQL ${[...FORBIDDEN_PORTS].join(" y ")}. Use un cluster efímero o un laboratorio aislado en otro puerto.`,
+    )
+  }
+
+  if (environment.JOVY_EPHEMERAL_POSTGRES === "1") {
+    assertEphemeralDatabaseEnvironment(environment, identity)
+    return
+  }
+
+  assertManualDatabaseAuthorization(environment, identity)
 }
 
 function parseDate(value: string | undefined, name: string, fallback?: Date): Date {
@@ -522,10 +571,25 @@ function readCode(value: string | undefined, fallback: string, name: string): st
   return code
 }
 
-export function resolveLabCampaignConfig(
-  environment: NodeJS.ProcessEnv = process.env,
-  now = new Date(),
-): LabCampaignConfig {
+function resolveRangeValue(
+  environment: NodeJS.ProcessEnv,
+  variable: string,
+  fallback: number,
+  min: number,
+  max: number,
+  message: string,
+): number {
+  const value = asInt(environment[variable], fallback)
+  if (value < min || value > max) {
+    fail("invalid_range", message)
+  }
+  return value
+}
+
+function resolveCampaignDates(
+  environment: NodeJS.ProcessEnv,
+  now: Date,
+): { startsAt: Date; endsAt: Date } {
   const startsAt = parseDate(
     environment.JOVY_CAMPAIGN_START,
     "JOVY_CAMPAIGN_START",
@@ -546,45 +610,24 @@ export function resolveLabCampaignConfig(
   if (endsAt.getTime() - startsAt.getTime() > 366 * 24 * 60 * 60 * 1_000) {
     fail("invalid_range", "La vigencia no puede superar 366 días.")
   }
+  return { startsAt, endsAt }
+}
 
-  const salePercent = asInt(environment.JOVY_CAMPAIGN_SALE_PERCENT, 20)
-  if (salePercent < 1 || salePercent > 90) {
-    fail("invalid_range", "JOVY_CAMPAIGN_SALE_PERCENT debe estar entre 1 y 90.")
-  }
-
-  const couponPercent = asInt(environment.JOVY_CAMPAIGN_COUPON_PERCENT, 10)
-  if (couponPercent < 1 || couponPercent > 90) {
-    fail("invalid_range", "JOVY_CAMPAIGN_COUPON_PERCENT debe estar entre 1 y 90.")
-  }
-
-  const automaticPercent = asInt(environment.JOVY_CAMPAIGN_AUTOMATIC_PERCENT, 15)
-  if (automaticPercent < 1 || automaticPercent > 90) {
-    fail("invalid_range", "JOVY_CAMPAIGN_AUTOMATIC_PERCENT debe estar entre 1 y 90.")
-  }
-
-  const variantLimit = asInt(environment.JOVY_CAMPAIGN_VARIANT_LIMIT, 5)
-  if (variantLimit < 1 || variantLimit > 50) {
-    fail("invalid_range", "JOVY_CAMPAIGN_VARIANT_LIMIT debe estar entre 1 y 50.")
-  }
-
-  const fixedAmount = asInt(environment.JOVY_CAMPAIGN_FIXED_AMOUNT, 50)
-  if (fixedAmount < 1 || fixedAmount > 1_000_000) {
-    fail("invalid_range", "JOVY_CAMPAIGN_FIXED_AMOUNT debe estar entre 1 y 1,000,000.")
-  }
-
+function resolveRequestedSkus(environment: NodeJS.ProcessEnv): string[] {
+  const raw = String(environment.JOVY_CAMPAIGN_SKUS ?? "")
   const requestedSkus = [...new Set(
-    String(environment.JOVY_CAMPAIGN_SKUS ?? "")
+    raw
       .split(",")
       .map((sku) => sku.trim().toUpperCase())
       .filter(Boolean),
   )]
-  if (
-    String(environment.JOVY_CAMPAIGN_SKUS ?? "").trim() &&
-    !requestedSkus.length
-  ) {
+  if (raw.trim() && !requestedSkus.length) {
     fail("missing_skus", "JOVY_CAMPAIGN_SKUS no contiene SKU válidos.")
   }
+  return requestedSkus
+}
 
+function resolveCampaignCodes(environment: NodeJS.ProcessEnv) {
   const codes = {
     percent: readCode(environment.JOVY_CAMPAIGN_CODE_PERCENT, "BUENFIN10", "Código porcentual"),
     fixed: readCode(environment.JOVY_CAMPAIGN_CODE_FIXED, "BUENFIN50", "Código fijo"),
@@ -594,19 +637,62 @@ export function resolveLabCampaignConfig(
   if (new Set(Object.values(codes)).size !== Object.values(codes).length) {
     fail("duplicate_code", "Los códigos de promoción deben ser distintos.")
   }
+  return codes
+}
+
+export function resolveLabCampaignConfig(
+  environment: NodeJS.ProcessEnv = process.env,
+  now = new Date(),
+): LabCampaignConfig {
+  const { startsAt, endsAt } = resolveCampaignDates(environment, now)
 
   return {
     campaignIdentifier: (environment.JOVY_CAMPAIGN_IDENTIFIER ?? "buen-fin-laboratorio").trim(),
     campaignName: (environment.JOVY_CAMPAIGN_NAME ?? "Buen Fin Laboratorio").trim(),
     startsAt,
     endsAt,
-    salePercent,
-    couponPercent,
-    automaticPercent,
-    variantLimit,
-    fixedAmount,
-    requestedSkus,
-    codes,
+    salePercent: resolveRangeValue(
+      environment,
+      "JOVY_CAMPAIGN_SALE_PERCENT",
+      20,
+      1,
+      90,
+      "JOVY_CAMPAIGN_SALE_PERCENT debe estar entre 1 y 90.",
+    ),
+    couponPercent: resolveRangeValue(
+      environment,
+      "JOVY_CAMPAIGN_COUPON_PERCENT",
+      10,
+      1,
+      90,
+      "JOVY_CAMPAIGN_COUPON_PERCENT debe estar entre 1 y 90.",
+    ),
+    automaticPercent: resolveRangeValue(
+      environment,
+      "JOVY_CAMPAIGN_AUTOMATIC_PERCENT",
+      15,
+      1,
+      90,
+      "JOVY_CAMPAIGN_AUTOMATIC_PERCENT debe estar entre 1 y 90.",
+    ),
+    variantLimit: resolveRangeValue(
+      environment,
+      "JOVY_CAMPAIGN_VARIANT_LIMIT",
+      5,
+      1,
+      50,
+      "JOVY_CAMPAIGN_VARIANT_LIMIT debe estar entre 1 y 50.",
+    ),
+    fixedAmount: resolveRangeValue(
+      environment,
+      "JOVY_CAMPAIGN_FIXED_AMOUNT",
+      50,
+      1,
+      1_000_000,
+      "JOVY_CAMPAIGN_FIXED_AMOUNT debe estar entre 1 y 1,000,000.",
+    ),
+    requestedSkus: resolveRequestedSkus(environment),
+    codes: resolveCampaignCodes(environment),
   }
 }
 
@@ -614,6 +700,27 @@ export function resolveLabCampaignConfig(
  * Selección determinista: SKU ascendente y, como desempate, id de variante.
  * Si se piden SKU concretos, todos deben existir.
  */
+type CampaignVariantRow = NonNullable<CampaignProductRow["variants"]>[number]
+
+function buildCampaignVariant(
+  productId: string,
+  variant: CampaignVariantRow,
+  currencyCode: string,
+): CampaignVariant | null {
+  if (!variant.id || !variant.price_set?.id) return null
+  const price = (variant.price_set.prices ?? []).find(
+    (item) => String(item.currency_code).toLowerCase() === currencyCode,
+  )
+  if (typeof price?.amount !== "number" || price.amount <= 0) return null
+  return {
+    id: variant.id,
+    sku: variant.sku ?? null,
+    productId,
+    priceSetId: variant.price_set.id,
+    baseAmount: price.amount,
+  }
+}
+
 export function selectCampaignVariants(
   products: CampaignProductRow[],
   requestedSkus: string[],
@@ -624,18 +731,8 @@ export function selectCampaignVariants(
 
   for (const product of products) {
     for (const variant of product.variants ?? []) {
-      if (!variant.id || !variant.price_set?.id) continue
-      const price = (variant.price_set.prices ?? []).find(
-        (item) => String(item.currency_code).toLowerCase() === currencyCode,
-      )
-      if (typeof price?.amount !== "number" || price.amount <= 0) continue
-      candidates.push({
-        id: variant.id,
-        sku: variant.sku ?? null,
-        productId: product.id,
-        priceSetId: variant.price_set.id,
-        baseAmount: price.amount,
-      })
+      const candidate = buildCampaignVariant(product.id, variant, currencyCode)
+      if (candidate) candidates.push(candidate)
     }
   }
 
