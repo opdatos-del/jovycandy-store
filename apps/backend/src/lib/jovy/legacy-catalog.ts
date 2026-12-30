@@ -255,14 +255,12 @@ export function buildLegacyProductPlans(
     .sort((a, b) => a.sortOrder - b.sortOrder || a.handle.localeCompare(b.handle))
 }
 
-/** Validación de integridad adicional al esquema. */
-export function validateLegacyCatalog(
+function assertUniqueProducts(
   manifest: LegacyCatalogManifest,
+  sourceIds: Set<number>,
+  sourceSlugs: Set<string>,
+  variantKeys: Set<string>,
 ): void {
-  const sourceIds = new Set<number>()
-  const sourceSlugs = new Set<string>()
-  const variantKeys = new Set<string>()
-
   for (const product of manifest.products) {
     if (sourceIds.has(product.source_id)) {
       throw new Error(`ID histórico duplicado: ${product.source_id}`)
@@ -284,10 +282,13 @@ export function validateLegacyCatalog(
       throw new Error(`Producto ${product.source_id} sin packshot verificado`)
     }
   }
+}
 
-  const familyIds = new Set(manifest.families.map((family) => family.source_id))
-  const categoryKeys = new Set(manifest.categories.map((category) => category.category_key))
-
+function assertProductReferences(
+  manifest: LegacyCatalogManifest,
+  familyIds: Set<string>,
+  categoryKeys: Set<string>,
+): void {
   for (const product of manifest.products) {
     if (!familyIds.has(product.family_id)) {
       throw new Error(`Producto ${product.source_id} referencia una familia inexistente`)
@@ -300,7 +301,9 @@ export function validateLegacyCatalog(
       throw new Error(`group_key inválido para ${product.source_id}: ${product.group_key}`)
     }
   }
+}
 
+function assertFamilyCounts(manifest: LegacyCatalogManifest): void {
   for (const family of manifest.families) {
     const rows = manifest.products.filter((product) => product.family_id === family.source_id)
     if (
@@ -313,8 +316,12 @@ export function validateLegacyCatalog(
       throw new Error(`Conteo de variantes inconsistente para ${family.source_id}`)
     }
   }
+}
 
-  const plans = buildLegacyProductPlans(manifest)
+function assertManifestSummary(
+  manifest: LegacyCatalogManifest,
+  plans: ReturnType<typeof buildLegacyProductPlans>,
+): void {
   if (manifest.products.length !== manifest.summary.published_products) {
     throw new Error("El resumen del manifiesto no coincide con los productos publicados")
   }
@@ -354,7 +361,9 @@ export function validateLegacyCatalog(
   if (unavailableMedia !== manifest.summary.media_unavailable) {
     throw new Error("El resumen del manifiesto no coincide con los medios no disponibles")
   }
+}
 
+function assertUniquePlans(plans: ReturnType<typeof buildLegacyProductPlans>): void {
   const handles = new Set<string>()
   const externalIds = new Set<string>()
   for (const plan of plans) {
@@ -365,4 +374,23 @@ export function validateLegacyCatalog(
     handles.add(plan.handle)
     externalIds.add(plan.externalId)
   }
+}
+
+/** Validación de integridad adicional al esquema. */
+export function validateLegacyCatalog(
+  manifest: LegacyCatalogManifest,
+): void {
+  const sourceIds = new Set<number>()
+  const sourceSlugs = new Set<string>()
+  const variantKeys = new Set<string>()
+  assertUniqueProducts(manifest, sourceIds, sourceSlugs, variantKeys)
+
+  const familyIds = new Set(manifest.families.map((family) => family.source_id))
+  const categoryKeys = new Set(manifest.categories.map((category) => category.category_key))
+  assertProductReferences(manifest, familyIds, categoryKeys)
+  assertFamilyCounts(manifest)
+
+  const plans = buildLegacyProductPlans(manifest)
+  assertManifestSummary(manifest, plans)
+  assertUniquePlans(plans)
 }
