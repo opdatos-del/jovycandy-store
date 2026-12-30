@@ -1,7 +1,7 @@
 # Auditoría de calidad de código — JovyCandy monorepo
 
 **Fecha:** 2026-12-29  
-**Última actualización:** 2026-12-30 (estado tras las tandas de remediación PR #10–#40)  
+**Última actualización:** 2026-12-30 (estado tras las tandas de remediación PR #10–#43)  
 **Alcance:** `apps/storefront/src` y `apps/backend/src` del monorepo Next.js 16 (App Router) + Medusa v2.  
 **Regla de la auditoría inicial:** solo auditoría y reporte; no se eliminó ni modificó código fuente. Las tandas posteriores se ejecutaron en ramas cortas desde `dev` con PR y CI en verde.
 
@@ -14,13 +14,13 @@
 | Exports/tipos sin uso confirmados en storefront | 58 (20 `SAFE_DELETE`, 36 `SAFE_DELETE` solo del `export`, 2 `REVIEW`) |
 | Variables/imports sin usar confirmados | 14 en backend (TypeScript); 0 en storefront |
 | Duplicación total | 5,476 líneas duplicadas / 106,528 (5.14%); **2,192 líneas (2.23%)** si se excluyen snapshots JSON de migraciones |
-| Complejidad ESLint (>15) | **11 funciones en backend, 0 en storefront** (antes 118); máximo 22 (`sidebar-permissions.tsx`) |
+| Complejidad ESLint (>15) | **0 funciones** (antes 118); 0 errores de ESLint |
 | Funciones >80 líneas | 151 en el diagnóstico inicial; los principales focos de Admin y scripts se dividieron en helpers (no se reejecutó el conteo de longitud) |
 | Cobertura backend (Jest unitario) | 88 suites / 755 tests; **86.47% líneas** en los 147 archivos importados y 48.33% líneas sobre los 329 instrumentados por `collectCoverageFrom` |
 | Cobertura storefront | No disponible: no existe runner unitario con cobertura (solo Playwright E2E y tests de scripts) |
-| Errores ESLint | 0 errores; quedan 11 warnings de `complexity` y los warnings preexistentes de reglas de Medusa/Next (51 en el build de backend, 0 errores) |
+| Errores ESLint | 0 errores y 0 warnings de `complexity`; quedan los warnings preexistentes de reglas de Medusa/Next (51 en el build de backend, 0 errores) |
 
-## Estado tras las tandas de remediación (PR #10–#40)
+## Estado tras las tandas de remediación (PR #10–#43)
 
 Todos los PR se mergearon a `dev` con CI 5/5 en verde:
 
@@ -32,6 +32,7 @@ Todos los PR se mergearon a `dev` con CI 5/5 en verde:
 | #31–#34 | Complejidad de `src/lib` (eventos, URL de medios, permisos, revalidación, runtime, authz, secretos, pago, restock, legacy-catalog, lab-campaign) | `src/lib` con **0** avisos de complejidad |
 | #35–#39 | Complejidad de `src/scripts` (normalize-media-urls, seeds, check-dev-environment, create-superadmin, import-products, seed-jovy-catalog) | `src/scripts` con **0** avisos de complejidad |
 | #40 | Pruebas unitarias de `JovyAuthzModuleService` (`service.test.ts`, 12 tests) | `jovy-authz/service.ts` de 7.40% a **99.45% líneas** (100% en ejecución focalizada) |
+| #42–#43 | Últimas 11 alertas de complejidad (`admin-api`, `sidebar-permissions`, middlewares, rutas `api/**`, subscriber de pago fallido y workflows) | **0** alertas de complejidad en backend y storefront |
 
 **Decisión sobre duplicación de gramaje:** la duplicación entre `apps/backend/src/lib/jovy/catalog-presentations.ts` y `apps/storefront/src/lib/commerce/weight.ts` se dejó fuera del alcance porque cada despliegue copia una sola app; unificarla exigiría crear un paquete workspace compilado y tocar Dockerfiles y el lockfile.
 
@@ -181,25 +182,11 @@ Se ejecutó ESLint 9 con las reglas adicionales:
 - `max-lines-per-function: ["warn", 80]`
 - `no-unused-vars` en storefront se sustituyó por `@typescript-eslint/no-unused-vars` para evitar falsos positivos en firmas TS; en backend la regla base marca 378 falsos positivos y se contrastó con TypeScript (14 confirmados).
 
-Resultado inicial: **0 errores**, 739 warnings con las reglas añadidas. Otros warnings existentes relevantes: 46 `@medusajs/use-medusa-error-not-generic-error`, 40 `@next/next/no-img-element`. Tras las tandas #10–#39: **0 errores y 11 warnings de `complexity`**.
+Resultado inicial: **0 errores**, 739 warnings con las reglas añadidas. Otros warnings existentes relevantes: 46 `@medusajs/use-medusa-error-not-generic-error`, 40 `@next/next/no-img-element`. Tras las tandas #10–#43: **0 errores y 0 warnings de `complexity`** (se eliminaron las 118 alertas iniciales con `complexity: ["warn", 15]`).
 
 ### Complejidad ciclomática restante (>15)
 
-Tras las tandas #10–#39 se eliminaron 107 de las 118 alertas iniciales. Quedan **11 funciones en backend** y **0 en storefront**:
-
-| # | Complejidad | Archivo | Función |
-|---:|---:|---|---|
-| 1 | 22 | `apps/backend/src/admin/widgets/sidebar-permissions.tsx:42` | función anónima |
-| 2 | 21 | `apps/backend/src/api/admin/jovy/brand/gallery/[id]/route.ts:32` | `PUT` |
-| 3 | 21 | `apps/backend/src/api/middlewares/filter-restricted-product-variants.ts:18` | `filterRestrictedProductVariants` |
-| 4 | 21 | `apps/backend/src/workflows/jovy-customer-space/lists.ts:16` | función anónima |
-| 5 | 19 | `apps/backend/src/subscribers/jovy-payment-failed.ts:72` | función anónima |
-| 6 | 18 | `apps/backend/src/api/middlewares/filter-restricted-products.ts:14` | `filterRestrictedProducts` |
-| 7 | 17 | `apps/backend/src/api/admin/jovy/authz/users/[id]/route.ts:36` | `PUT` |
-| 8 | 17 | `apps/backend/src/api/middlewares/validate-cart-payment.ts:13` | `validateCartPayment` |
-| 9 | 17 | `apps/backend/src/api/store/jovy/orders/recover/route.ts:24` | `POST` |
-| 10 | 16 | `apps/backend/src/admin/shared/lib/admin-api.ts:31` | `adminRequest` |
-| 11 | 16 | `apps/backend/src/workflows/jovy-contacts/contact.ts:59` | función anónima |
+**Ninguna.** `eslint --rule 'complexity: [warn, 15]'` sobre `apps/backend/src` y `apps/storefront/src` no reporta avisos.
 
 ### Top funciones por longitud (>80 líneas, diagnóstico inicial)
 
@@ -265,11 +252,11 @@ No hay runner unitario con cobertura (no hay Vitest/Jest en `apps/storefront`). 
 2. **Segundo: los 14 locales/imports sin usar del backend**, empezando por imports y constantes claramente muertas (`Button`, `STANDARD_SIZES`, `Modules`, workflows de seed). Dejar para revisión los parámetros de firma (`req`, `variable`, `environment`) y los módulos usados por tests.
 3. **No borrar en bloque los 486 archivos del backend** marcados por Knip: son entry points dinámicos de Medusa. Mantener un `knip.json` versionado con los entries de Medusa para evitar este ruido en futuras ejecuciones.
 4. **Dependencias:** revisar únicamente las 7 de backend clasificadas `REVIEW` y el `zod` raíz; no retirar paquetes de runtime/Admin sin validar el build de Medusa (`pnpm --dir apps/backend build`).
-5. **Siguiente ola de calidad:** las 11 funciones de complejidad restantes están en `admin/shared`, `admin/widgets`, `api/**`, `subscribers/**` y `workflows/**`; empezar por `sidebar-permissions.tsx` (22) y los middlewares de restricción de productos (21 y 18). En paralelo, añadir tests a `jovy-product-ratings/service.ts` (15.63%) y `jovy-brand/service.ts` (18.92%).
+5. **Siguiente ola de calidad:** la complejidad ciclomática quedó en 0; el siguiente foco es de cobertura y código muerto: tests de `jovy-product-ratings/service.ts` (15.63%) y `jovy-brand/service.ts` (18.92%), y los exports/símbolos sin uso del storefront listados en la sección 1.2.
 6. **Duplicación:** el helper de parseo de gramos entre backend y storefront se dejó fuera de alcance por despliegues separados. Queda pendiente evaluar el layout de verificación/restablecimiento (`restablecer/page.tsx` ↔ `verificar/page.tsx`). Los snapshots JSON de migraciones no deben refactorizarse.
 
 ## Notas de metodología
 
-- La auditoría inicial no borró ni modificó código fuente; los cambios posteriores corresponden a las tandas de remediación #10–#40 documentadas arriba.
+- La auditoría inicial no borró ni modificó código fuente; los cambios posteriores corresponden a las tandas de remediación #10–#43 documentadas arriba.
 - Los reportes temporales de herramientas se eliminaron; este documento resume sus resultados.
 - Clasificaciones usadas: `SAFE_DELETE` (sin referencias o solo export sobrante), `REVIEW` (requiere confirmación: tests, firma de framework, dependencia de runtime) y `FALSE_POSITIVE` (entry point dinámico, test, script operativo o falso positivo de regla).
