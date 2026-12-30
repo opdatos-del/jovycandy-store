@@ -85,66 +85,9 @@ export function inspectDatabaseUrl(raw: string | undefined) {
   }
 }
 
-export default async function checkDevEnvironment({ container }: ExecArgs) {
-  const deployment = readDeploymentEnvironment()
+type AddCheck = (name: string, ok: boolean, detail: string, critical?: boolean) => void
 
-  const checks: Check[] = []
-  const issues: string[] = []
-  const add = (name: string, ok: boolean, detail: string, critical = true) => {
-    checks.push({ name, ok, detail })
-    if (!ok && critical) issues.push(`${name}: ${detail}`)
-  }
-
-  add("deployment", deployment === "development", `DEPLOYMENT_ENV=${deployment}`)
-  const database = inspectDatabaseUrl(process.env.DATABASE_URL)
-  add("database-url", database.ok, database.detail)
-  const secrets = inspectSecretConfiguration(process.env)
-  add("secrets-distinct", secrets.ok, secrets.detail)
-
-  // La conectividad se comprueba antes de consultar entidades: si PostgreSQL
-  // no responde, el error debe nombrar la base configurada y no volcar la URL.
-  const databaseTarget = database.database
-    ? `${database.database.host}:${database.database.port}/${database.database.name}`
-    : "base configurada"
-  let databaseReachable = false
-  try {
-    const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as {
-      raw: (statement: string) => Promise<unknown>
-    }
-    await pg.raw("select 1")
-    databaseReachable = true
-    add("database-connectivity", true, `consulta OK en ${databaseTarget}`)
-  } catch (error) {
-    const code =
-      error && typeof error === "object" && "code" in error
-        ? String((error as { code?: unknown }).code ?? "")
-        : ""
-    add(
-      "database-connectivity",
-      false,
-      `${databaseTarget} no responde${code ? ` (${code})` : ""}`,
-    )
-  }
-
-  if (!databaseReachable) {
-    const result = {
-      ok: false,
-      deployment,
-      database: database.database,
-      checks,
-      issues,
-    }
-    console.log(JSON.stringify(result, null, 2))
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
-      `Entorno DEV incompleto: ${issues.join("; ")}`,
-    )
-  }
-
-  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
-  const catalogue = container.resolve(JOVY_CATALOGUE_MODULE) as CountService
-  const editorial = container.resolve(JOVY_PRODUCT_EDITORIAL_MODULE) as CountService
-
+async function checkStore(query: QueryGraph, add: AddCheck): Promise<void> {
   const { data: stores } = await query.graph({
     entity: "store",
     fields: ["id", "supported_currencies.currency_code"],
@@ -157,7 +100,9 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
     : []
   add("store", Boolean(store?.id), store?.id ? `store ${String(store.id)}` : "sin store")
   add("currency-mxn", currencies.includes("mxn"), `monedas: ${currencies.join(", ") || "ninguna"}`)
+}
 
+async function checkRegion(query: QueryGraph, add: AddCheck): Promise<void> {
   const { data: regions } = await query.graph({
     entity: "region",
     fields: [
@@ -191,24 +136,14 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
     providers.some((id) => ["pp_system_default", "pp_stripe_stripe"].includes(id)),
     providers.length ? providers.join(", ") : "la región no tiene proveedor de pago",
   )
+}
 
-  const { data: channels } = await query.graph({
-    entity: "sales_channel",
-    fields: ["id", "name"],
-    pagination: { take: 100, skip: 0 },
-  })
-  add("sales-channel", channels.length > 0, `${channels.length} canal(es)`)
-
-  const { data: apiKeys } = await query.graph({
-    entity: "api_key",
-    fields: ["id", "title", "type", "revoked_at", "sales_channels.id"],
-    filters: { type: "publishable" },
-    pagination: { take: 1000, skip: 0 },
-  })
-  const channelIds = new Set(
-    (channels as Array<{ id: string }>).map((channel) => channel.id),
-  )
-  const now = Date.now()
+function checkPublishableKey(
+  apiKeys: Array<Record<string, unknown>>,
+  channelIds: Set<string>,
+  now: number,
+  add: AddCheck,
+): void {
   const linkedPublishableKey = (apiKeys as Array<{
     id: string
     title?: string | null
@@ -230,7 +165,14 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
       ? `${linkedPublishableKey.title ?? "Publishable key"} (${linkedPublishableKey.id}) ligada a un canal`
       : "sin publishable key activa ligada a un canal",
   )
+}
 
+async function checkJovyIdentity(
+  query: QueryGraph,
+  apiKeys: Array<Record<string, unknown>>,
+  now: number,
+  add: AddCheck,
+): Promise<void> {
   // El título es la configuración histórica de este bootstrap; nunca se usa
   // para deducir la identidad del canal comercial.
   const jovyKeys = (apiKeys as Array<{
@@ -254,7 +196,12 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
   } catch (error) {
     add("jovy-commercial-identity", false, error instanceof Error ? error.message : "identidad inválida")
   }
+}
 
+async function checkLabLocation(
+  query: QueryGraph,
+  add: AddCheck,
+): Promise<Record<string, any> | undefined> {
   const { data: locations } = await query.graph({
     entity: "stock_location",
     fields: ["id", "name", "metadata"],
@@ -270,7 +217,10 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
     Boolean(labLocation?.id),
     labLocation?.id ? String(labLocation.name) : "sin ubicación de laboratorio",
   )
+  return labLocation
+}
 
+async function checkShippingOptions(query: QueryGraph, add: AddCheck): Promise<void> {
   const { data: shippingOptions } = await query.graph({
     entity: "shipping_option",
     fields: ["id", "name"],
@@ -297,7 +247,15 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
       : "sin nombres duplicados",
     false,
   )
+}
 
+async function checkCatalogue(
+  query: QueryGraph,
+  catalogue: CountService,
+  editorial: CountService,
+  labLocation: Record<string, any> | undefined,
+  add: AddCheck,
+): Promise<void> {
   const { data: products } = await query.graph({
     entity: "product",
     fields: ["id"],
@@ -377,6 +335,93 @@ export default async function checkDevEnvironment({ container }: ExecArgs) {
       : "sin preset Rings; ejecutar seed:card-hover si se requiere",
     false,
   )
+}
+
+export default async function checkDevEnvironment({ container }: ExecArgs) {
+  const deployment = readDeploymentEnvironment()
+
+  const checks: Check[] = []
+  const issues: string[] = []
+  const add: AddCheck = (name, ok, detail, critical = true) => {
+    checks.push({ name, ok, detail })
+    if (!ok && critical) issues.push(`${name}: ${detail}`)
+  }
+
+  add("deployment", deployment === "development", `DEPLOYMENT_ENV=${deployment}`)
+  const database = inspectDatabaseUrl(process.env.DATABASE_URL)
+  add("database-url", database.ok, database.detail)
+  const secrets = inspectSecretConfiguration(process.env)
+  add("secrets-distinct", secrets.ok, secrets.detail)
+
+  // La conectividad se comprueba antes de consultar entidades: si PostgreSQL
+  // no responde, el error debe nombrar la base configurada y no volcar la URL.
+  const databaseTarget = database.database
+    ? `${database.database.host}:${database.database.port}/${database.database.name}`
+    : "base configurada"
+  let databaseReachable = false
+  try {
+    const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as {
+      raw: (statement: string) => Promise<unknown>
+    }
+    await pg.raw("select 1")
+    databaseReachable = true
+    add("database-connectivity", true, `consulta OK en ${databaseTarget}`)
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code ?? "")
+        : ""
+    add(
+      "database-connectivity",
+      false,
+      `${databaseTarget} no responde${code ? ` (${code})` : ""}`,
+    )
+  }
+
+  if (!databaseReachable) {
+    const result = {
+      ok: false,
+      deployment,
+      database: database.database,
+      checks,
+      issues,
+    }
+    console.log(JSON.stringify(result, null, 2))
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      `Entorno DEV incompleto: ${issues.join("; ")}`,
+    )
+  }
+
+  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
+  const catalogue = container.resolve(JOVY_CATALOGUE_MODULE) as CountService
+  const editorial = container.resolve(JOVY_PRODUCT_EDITORIAL_MODULE) as CountService
+
+  await checkStore(query, add)
+  await checkRegion(query, add)
+
+  const { data: channels } = await query.graph({
+    entity: "sales_channel",
+    fields: ["id", "name"],
+    pagination: { take: 100, skip: 0 },
+  })
+  add("sales-channel", channels.length > 0, `${channels.length} canal(es)`)
+
+  const { data: apiKeys } = await query.graph({
+    entity: "api_key",
+    fields: ["id", "title", "type", "revoked_at", "sales_channels.id"],
+    filters: { type: "publishable" },
+    pagination: { take: 1000, skip: 0 },
+  })
+  const channelIds = new Set(
+    (channels as Array<{ id: string }>).map((channel) => channel.id),
+  )
+  const now = Date.now()
+  checkPublishableKey(apiKeys, channelIds, now, add)
+  await checkJovyIdentity(query, apiKeys, now, add)
+  const labLocation = await checkLabLocation(query, add)
+  await checkShippingOptions(query, add)
+  await checkCatalogue(query, catalogue, editorial, labLocation, add)
 
   const result = {
     ok: issues.length === 0,
