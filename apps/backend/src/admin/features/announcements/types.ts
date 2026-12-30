@@ -280,67 +280,104 @@ export const FIELD_ID: Record<keyof FieldErrors, string> = {
   sortOrder: "banner-sort-order",
 }
 
+const CONTENT_FIELD_KEYS = {
+  es: { title: "esTitle", alt: "esAlt", description: "esDescription", ctaLabel: "esCtaLabel" },
+  en: { title: "enTitle", alt: "enAlt", description: "enDescription", ctaLabel: "enCtaLabel" },
+} as const
+
+const LANGUAGE_LABELS = { es: "espaÃ±ol", en: "inglÃ©s" } as const
+
+function validateContent(
+  errors: FieldErrors,
+  value: LocalizedBannerContent,
+  language: "es" | "en",
+) {
+  const keys = CONTENT_FIELD_KEYS[language]
+  const label = LANGUAGE_LABELS[language]
+  const title = value.title.trim()
+  const alt = value.alt.trim()
+  if (title.length < 2) {
+    errors[keys.title] =
+      `El tÃ­tulo en ${label} debe tener al menos 2 caracteres.`
+  } else if (title.length > TITLE_MAX) {
+    errors[keys.title] = `El tÃ­tulo no puede superar ${TITLE_MAX} caracteres.`
+  }
+  if (alt.length < 1) {
+    errors[keys.alt] =
+      "El texto alternativo es obligatorio para accesibilidad."
+  } else if (alt.length > ALT_MAX) {
+    errors[keys.alt] = `El texto alternativo no puede superar ${ALT_MAX} caracteres.`
+  }
+  if ((value.description ?? "").length > DESCRIPTION_MAX) {
+    errors[keys.description] =
+      `La descripciÃ³n no puede superar ${DESCRIPTION_MAX} caracteres.`
+  }
+  if ((value.cta_label ?? "").length > CTA_LABEL_MAX) {
+    errors[keys.ctaLabel] =
+      `La etiqueta del CTA no puede superar ${CTA_LABEL_MAX} caracteres.`
+  }
+}
+
+function validateCtaUrl(cta: string): string | null {
+  if (cta.length > CTA_URL_MAX) {
+    return `La URL del CTA no puede superar ${CTA_URL_MAX} caracteres.`
+  }
+  if (cta && !isSafeCtaUrl(cta)) {
+    return "Usa una ruta interna con un solo / (no //) o una URL HTTPS válida."
+  }
+  return null
+}
+
+function validateDateWindow(startsAt: string | null, endsAt: string | null): string | null {
+  if (!startsAt || !endsAt) return null
+  const start = new Date(startsAt).getTime()
+  const end = new Date(endsAt).getTime()
+  if (Number.isFinite(start) && Number.isFinite(end) && end <= start) {
+    return "La fecha de fin debe ser posterior a la fecha de inicio."
+  }
+  return null
+}
+
+function validatePriority(priority: number): string | null {
+  if (!Number.isInteger(priority) || priority < 0 || priority > PRIORITY_MAX) {
+    return `La prioridad debe ser un entero entre 0 y ${PRIORITY_MAX}.`
+  }
+  return null
+}
+
+function validateRotation(seconds: number): string | null {
+  if (!Number.isInteger(seconds) || seconds < ROTATION_MIN || seconds > ROTATION_MAX) {
+    return `La duraciÃ³n en pantalla debe ser un entero entre ${ROTATION_MIN} y ${ROTATION_MAX} segundos.`
+  }
+  return null
+}
+
+function validateSortOrder(sortOrder: number): string | null {
+  if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+    return "El orden debe ser un entero mayor o igual a 0."
+  }
+  return null
+}
+
 export function validateDraft(draft: BannerDraft): FieldErrors {
   const errors: FieldErrors = {}
-  const es = draft.translations.es
-  const en = draft.translations.en
+  validateContent(errors, draft.translations.es, "es")
+  validateContent(errors, draft.translations.en, "en")
 
-  const validateContent = (value: LocalizedBannerContent, language: "es" | "en") => {
-    const title = value.title.trim()
-    const alt = value.alt.trim()
-    if (title.length < 2) {
-      errors[language === "es" ? "esTitle" : "enTitle"] =
-        `El tÃ­tulo en ${language === "es" ? "espaÃ±ol" : "inglÃ©s"} debe tener al menos 2 caracteres.`
-    } else if (title.length > TITLE_MAX) {
-      errors[language === "es" ? "esTitle" : "enTitle"] = `El tÃ­tulo no puede superar ${TITLE_MAX} caracteres.`
-    }
-    if (alt.length < 1) {
-      errors[language === "es" ? "esAlt" : "enAlt"] =
-        "El texto alternativo es obligatorio para accesibilidad."
-    } else if (alt.length > ALT_MAX) {
-      errors[language === "es" ? "esAlt" : "enAlt"] = `El texto alternativo no puede superar ${ALT_MAX} caracteres.`
-    }
-    if ((value.description ?? "").length > DESCRIPTION_MAX) {
-      errors[language === "es" ? "esDescription" : "enDescription"] =
-        `La descripciÃ³n no puede superar ${DESCRIPTION_MAX} caracteres.`
-    }
-    if ((value.cta_label ?? "").length > CTA_LABEL_MAX) {
-      errors[language === "es" ? "esCtaLabel" : "enCtaLabel"] =
-        `La etiqueta del CTA no puede superar ${CTA_LABEL_MAX} caracteres.`
-    }
-  }
+  const ctaError = validateCtaUrl(draft.cta_url?.trim() ?? "")
+  if (ctaError) errors.ctaUrl = ctaError
 
-  validateContent(es, "es")
-  validateContent(en, "en")
+  const dateError = validateDateWindow(draft.starts_at, draft.ends_at)
+  if (dateError) errors.endsAt = dateError
 
-  const cta = draft.cta_url?.trim() ?? ""
-  if (cta.length > CTA_URL_MAX) {
-    errors.ctaUrl = `La URL del CTA no puede superar ${CTA_URL_MAX} caracteres.`
-  } else if (cta && !isSafeCtaUrl(cta)) {
-    errors.ctaUrl = "Usa una ruta interna con un solo / (no //) o una URL HTTPS válida."
-  }
+  const priorityError = validatePriority(draft.priority)
+  if (priorityError) errors.priority = priorityError
 
-  if (draft.starts_at && draft.ends_at) {
-    const start = new Date(draft.starts_at).getTime()
-    const end = new Date(draft.ends_at).getTime()
-    if (Number.isFinite(start) && Number.isFinite(end) && end <= start) {
-      errors.endsAt = "La fecha de fin debe ser posterior a la fecha de inicio."
-    }
-  }
+  const rotationError = validateRotation(draft.rotation_seconds)
+  if (rotationError) errors.rotationSeconds = rotationError
 
-  if (!Number.isInteger(draft.priority) || draft.priority < 0 || draft.priority > PRIORITY_MAX) {
-    errors.priority = `La prioridad debe ser un entero entre 0 y ${PRIORITY_MAX}.`
-  }
-  if (
-    !Number.isInteger(draft.rotation_seconds) ||
-    draft.rotation_seconds < ROTATION_MIN ||
-    draft.rotation_seconds > ROTATION_MAX
-  ) {
-    errors.rotationSeconds = `La duraciÃ³n en pantalla debe ser un entero entre ${ROTATION_MIN} y ${ROTATION_MAX} segundos.`
-  }
-  if (!Number.isInteger(draft.sort_order) || draft.sort_order < 0) {
-    errors.sortOrder = "El orden debe ser un entero mayor o igual a 0."
-  }
+  const sortError = validateSortOrder(draft.sort_order)
+  if (sortError) errors.sortOrder = sortError
 
   return errors
 }
