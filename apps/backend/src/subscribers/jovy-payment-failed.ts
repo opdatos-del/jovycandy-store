@@ -54,6 +54,82 @@ function formatAmount(amount: PaymentSessionRow["amount"], currency: string) {
   }
 }
 
+type SubscriberContainer = SubscriberArgs<WebhookPayload>["container"]
+
+async function resolveCartEmail(
+  container: SubscriberContainer,
+  paymentCollectionId: string,
+): Promise<string | null> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: links } = await query.graph({
+    entity: "cart_payment_collection",
+    fields: ["cart_id"],
+    filters: { payment_collection_id: paymentCollectionId },
+  })
+  const cartId = (links as Array<{ cart_id?: string }>)[0]?.cart_id
+  if (!cartId) return null
+
+  const { data: carts } = await query.graph({
+    entity: "cart",
+    fields: ["id", "email"],
+    filters: { id: cartId },
+  })
+  return (carts as Array<{ email?: string | null }>)[0]?.email ?? null
+}
+
+async function notifyPaymentFailure(
+  paymentService: PaymentService,
+  session: PaymentSessionRow,
+  email: string,
+): Promise<void> {
+  await paymentService.updatePaymentSession({
+    id: session.id,
+    data: session.data,
+    currency_code: session.currency_code,
+    amount: session.amount,
+    metadata: {
+      ...(session.metadata ?? {}),
+      jovy_failure_email_at: new Date().toISOString(),
+    },
+  })
+
+  const storefront = (process.env.PUBLIC_STOREFRONT_URL ?? "http://localhost:3000").replace(/\/+$/, "")
+  const message = renderPaymentFailedEmail({
+    amount: formatAmount(session.amount, session.currency_code),
+    cartUrl: `${storefront}/es/carrito`,
+  })
+  const result = await sendMail({
+    to: email,
+    subject: "No pudimos procesar tu pago · JovyCandy",
+    text: message.text,
+    html: message.html,
+  })
+  if (!result.delivered) {
+    console.warn(`[payment-failed] correo no entregado (${result.transport})`)
+  }
+}
+
+async function processFailedWebhook(
+  input: WebhookPayload,
+  container: SubscriberContainer,
+): Promise<void> {
+  if (input.payload?.rawData?.type === "Buffer" && Array.isArray(input.payload.rawData.data)) {
+    input.payload.rawData = Buffer.from(input.payload.rawData.data) as never
+  }
+
+  const paymentService = container.resolve(Modules.PAYMENT) as unknown as PaymentService
+  const processed = await paymentService.getWebhookActionAndData(input)
+  if (processed.action !== PaymentActions.FAILED || !processed.data?.session_id) return
+
+  const session = await paymentService.retrievePaymentSession(processed.data.session_id)
+  if (session.metadata?.jovy_failure_email_at) return
+
+  const email = await resolveCartEmail(container, session.payment_collection_id)
+  if (!email) return
+
+  await notifyPaymentFailure(paymentService, session, email)
+}
+
 /**
  * Medusa ignora los webhooks de pago fallido, así que el cliente nunca se
  * enteraba. Este subscriber escucha el mismo evento, resuelve el carrito por la
@@ -71,60 +147,7 @@ export default async function jovyPaymentFailed({
   setImmediate(() => {
     void (async () => {
       try {
-        const input = event.data
-        if (input.payload?.rawData?.type === "Buffer" && Array.isArray(input.payload.rawData.data)) {
-          input.payload.rawData = Buffer.from(input.payload.rawData.data) as never
-        }
-
-        const paymentService = container.resolve(Modules.PAYMENT) as unknown as PaymentService
-        const processed = await paymentService.getWebhookActionAndData(input)
-        if (processed.action !== PaymentActions.FAILED || !processed.data?.session_id) return
-
-        const session = await paymentService.retrievePaymentSession(processed.data.session_id)
-        if (session.metadata?.jovy_failure_email_at) return
-
-        const query = container.resolve(ContainerRegistrationKeys.QUERY)
-        const { data: links } = await query.graph({
-          entity: "cart_payment_collection",
-          fields: ["cart_id"],
-          filters: { payment_collection_id: session.payment_collection_id },
-        })
-        const cartId = (links as Array<{ cart_id?: string }>)[0]?.cart_id
-        if (!cartId) return
-
-        const { data: carts } = await query.graph({
-          entity: "cart",
-          fields: ["id", "email"],
-          filters: { id: cartId },
-        })
-        const email = (carts as Array<{ email?: string | null }>)[0]?.email
-        if (!email) return
-
-        await paymentService.updatePaymentSession({
-          id: session.id,
-          data: session.data,
-          currency_code: session.currency_code,
-          amount: session.amount,
-          metadata: {
-            ...(session.metadata ?? {}),
-            jovy_failure_email_at: new Date().toISOString(),
-          },
-        })
-
-        const storefront = (process.env.PUBLIC_STOREFRONT_URL ?? "http://localhost:3000").replace(/\/+$/, "")
-        const message = renderPaymentFailedEmail({
-          amount: formatAmount(session.amount, session.currency_code),
-          cartUrl: `${storefront}/es/carrito`,
-        })
-        const result = await sendMail({
-          to: email,
-          subject: "No pudimos procesar tu pago · JovyCandy",
-          text: message.text,
-          html: message.html,
-        })
-        if (!result.delivered) {
-          console.warn(`[payment-failed] correo no entregado (${result.transport})`)
-        }
+        await processFailedWebhook(event.data, container)
       } catch (error) {
         console.error(
           `[payment-failed] no se pudo avisar: ${error instanceof Error ? error.message : "error"}`,

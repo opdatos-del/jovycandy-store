@@ -33,6 +33,38 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   }
 }
 
+type DelegationActor = {
+  wildcard: boolean
+  can: (resource: string, operation: string) => boolean
+}
+
+type DelegationRole = {
+  code: string
+  policies: Array<{ resource: string; operation: string }>
+}
+
+function delegationError(
+  actor: DelegationActor,
+  selected: DelegationRole[],
+  policies: Array<{ effect: string; resource: string; operation: string }> | undefined,
+): string | null {
+  if (actor.wildcard) return null
+  for (const role of selected) {
+    if (
+      role.code === "superadmin" ||
+      role.policies.some((policy) => !actor.can(policy.resource, policy.operation))
+    ) {
+      return "No puedes delegar un rol con más privilegios de los que tienes."
+    }
+  }
+  for (const policy of policies ?? []) {
+    if (policy.effect === "allow" && !actor.can(policy.resource, policy.operation)) {
+      return "No puedes delegar un permiso que no tienes."
+    }
+  }
+  return null
+}
+
 export async function PUT(req: MedusaRequest, res: MedusaResponse) {
   const parsed = userAccessSchema.safeParse(req.body)
   if (!parsed.success) {
@@ -63,31 +95,9 @@ export async function PUT(req: MedusaRequest, res: MedusaResponse) {
       return role
     })
 
-    if (!actor.wildcard) {
-      for (const role of selected) {
-        if (role.code === "superadmin") {
-          return res.status(403).json({
-            type: "not_allowed",
-            message: "No puedes delegar un rol con más privilegios de los que tienes.",
-          })
-        }
-        for (const policy of role.policies) {
-          if (!actor.can(policy.resource, policy.operation)) {
-            return res.status(403).json({
-              type: "not_allowed",
-              message: "No puedes delegar un rol con más privilegios de los que tienes.",
-            })
-          }
-        }
-      }
-      for (const policy of parsed.data.policies ?? []) {
-        if (policy.effect === "allow" && !actor.can(policy.resource, policy.operation)) {
-          return res.status(403).json({
-            type: "not_allowed",
-            message: "No puedes delegar un permiso que no tienes.",
-          })
-        }
-      }
+    const problem = delegationError(actor, selected, parsed.data.policies)
+    if (problem) {
+      return res.status(403).json({ type: "not_allowed", message: problem })
     }
 
     await service.replaceUserAccess(target.id, parsed.data.role_ids, parsed.data.policies, actorId)

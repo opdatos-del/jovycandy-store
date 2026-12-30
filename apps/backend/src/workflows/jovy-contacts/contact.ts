@@ -61,34 +61,38 @@ const updateContactStep = createStep("update-contact", async (input: AdminContac
   const [current] = await service.listJovyContactRequests({ id: input.id })
   if (!current) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Solicitud no encontrada")
 
-  const updates: Record<string, unknown> = { id: current.id }
-  const audits: AuditEntry[] = []
+  const collectUpdates = () => {
+    const updates: Record<string, unknown> = { id: current.id }
+    const audits: AuditEntry[] = []
 
-  const changedFields: string[] = []
-  for (const field of contactEditableFields) {
-    if (input[field] === undefined) continue
-    const next = nullableEditableFields.has(field)
-      ? normalizeOptionalText(input[field])
-      : input[field]
-    const previous = current[field] ?? null
-    if (next === previous) continue
-    updates[field] = next
-    changedFields.push(field)
-  }
-  if (changedFields.length > 0) {
-    audits.push({ action: "update", metadata: contactAuditMetadata("update", current, changedFields) })
-  }
+    const changedFields: string[] = []
+    for (const field of contactEditableFields) {
+      if (input[field] === undefined) continue
+      const next = nullableEditableFields.has(field)
+        ? normalizeOptionalText(input[field])
+        : input[field]
+      const previous = current[field] ?? null
+      if (next === previous) continue
+      updates[field] = next
+      changedFields.push(field)
+    }
+    if (changedFields.length > 0) {
+      audits.push({ action: "update", metadata: contactAuditMetadata("update", current, changedFields) })
+    }
 
-  if (input.status !== undefined && input.status !== current.status) {
-    updates.status = input.status
-    updates.handled_at = input.status === "handled" ? new Date() : null
-    updates.handled_by = input.status === "handled" ? input.actor_id : null
-    audits.push({ action: "status", metadata: contactAuditMetadata("status", { status: input.status }) })
+    if (input.status !== undefined && input.status !== current.status) {
+      updates.status = input.status
+      updates.handled_at = input.status === "handled" ? new Date() : null
+      updates.handled_by = input.status === "handled" ? input.actor_id : null
+      audits.push({ action: "status", metadata: contactAuditMetadata("status", { status: input.status }) })
+    }
+    if (input.admin_notes !== undefined && input.admin_notes !== current.admin_notes) {
+      updates.admin_notes = input.admin_notes
+      audits.push({ action: "note", metadata: contactAuditMetadata("note", current) })
+    }
+    return { updates, audits }
   }
-  if (input.admin_notes !== undefined && input.admin_notes !== current.admin_notes) {
-    updates.admin_notes = input.admin_notes
-    audits.push({ action: "note", metadata: contactAuditMetadata("note", current) })
-  }
+  const { updates, audits } = collectUpdates()
 
   const contact = Object.keys(updates).length === 1 ? current : await service.updateJovyContactRequests(updates)
   for (const audit of audits) {
