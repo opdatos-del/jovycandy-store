@@ -45,6 +45,8 @@ type QueryGraph = {
   }) => Promise<{ data: unknown[] }>
 }
 
+type Logger = { info: (message: string) => void }
+
 type FulfillmentService = {
   listFulfillmentSets: (filters?: unknown, config?: unknown) => Promise<Array<{ id: string; name?: string; metadata?: Record<string, unknown> | null }>>
   listShippingOptions: (filters?: unknown, config?: unknown) => Promise<Array<{ id: string; name: string; type?: { code?: string } | null }>>
@@ -66,6 +68,53 @@ type ApiKeyService = {
   }) => Promise<{ id: string; redacted: string }>
 }
 
+type LinkService = {
+  create: (payload: Record<string, Record<string, string>>) => Promise<unknown>
+}
+
+type StoreRow = {
+  id: string
+  default_sales_channel_id?: string | null
+  supported_currencies?: Array<{ currency_code?: string | null }>
+}
+
+type RegionRow = {
+  id: string
+  name: string
+  currency_code: string
+  countries?: Array<{ iso_2?: string | null }> | null
+  payment_providers?: Array<{ id?: string | null }> | null
+}
+
+type StockLocationRow = {
+  id: string
+  name: string
+  metadata?: Record<string, unknown> | null
+  sales_channels?: Array<{ id?: string } | null> | null
+  fulfillment_providers?: Array<{ id?: string } | null> | null
+  fulfillment_sets?: Array<{ id?: string } | null> | null
+}
+
+type FulfillmentSetRow = {
+  id: string
+  name?: string
+  metadata?: Record<string, unknown> | null
+}
+
+type PublishableKeyRow = {
+  id: string
+  title: string
+  type: string
+  revoked_at?: string | Date | null
+  sales_channels?: Array<{ id?: string } | null> | null
+}
+
+type PublishableKey = {
+  id: string
+  redacted?: string
+  sales_channels?: Array<{ id?: string } | null> | null
+}
+
 const REGION_NAME = "Mexico"
 const CURRENCY = "mxn"
 const COUNTRY = "MX"
@@ -74,23 +123,20 @@ const STOCK_LOCATION_NAME = "Jovy México Laboratorio"
 const LAB_LOCATION_METADATA_KEY = "jovy_lab_stock_location"
 const LAB_FULFILLMENT_METADATA_KEY = "jovy_lab_fulfillment_set"
 
-async function runCommerceSeed({ container }: ExecArgs) {
-  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
-  const fulfillment = container.resolve(Modules.FULFILLMENT) as unknown as FulfillmentService
-  const tax = container.resolve(Modules.TAX) as unknown as TaxService
-  const apiKeys = container.resolve(Modules.API_KEY) as ApiKeyService
-  const link = container.resolve(ContainerRegistrationKeys.LINK) as {
-    create: (payload: Record<string, Record<string, string>>) => Promise<unknown>
-  }
-
+async function ensureStoreCurrency({
+  container,
+  query,
+  logger,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  logger: Logger
+}): Promise<void> {
   const { data: stores } = await query.graph({
     entity: "store",
     fields: ["id", "default_sales_channel_id", "supported_currencies.currency_code"],
   })
-  const store = stores[0] as
-    | { id: string; default_sales_channel_id?: string | null; supported_currencies?: Array<{ currency_code?: string | null }> }
-    | undefined
+  const store = stores[0] as StoreRow | undefined
   if (!store) throw new MedusaError(MedusaError.Types.NOT_FOUND, "No hay store configurada.")
 
   const currencies = (store.supported_currencies ?? [])
@@ -114,7 +160,17 @@ async function runCommerceSeed({ container }: ExecArgs) {
     })
     logger.info(`[jovy-commerce] moneda ${CURRENCY.toUpperCase()} agregada a la tienda`)
   }
+}
 
+async function ensureRegion({
+  container,
+  query,
+  logger,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  logger: Logger
+}): Promise<RegionRow> {
   const { data: regionRows } = await query.graph({
     entity: "region",
     fields: [
@@ -125,13 +181,7 @@ async function runCommerceSeed({ container }: ExecArgs) {
       "payment_providers.id",
     ],
   })
-  let region = (regionRows as Array<{
-    id: string
-    name: string
-    currency_code: string
-    countries?: Array<{ iso_2?: string | null }> | null
-    payment_providers?: Array<{ id?: string | null }> | null
-  }>).find(
+  let region = (regionRows as RegionRow[]).find(
     (item) =>
       String(item.currency_code).toLowerCase() === CURRENCY ||
       (item.countries ?? []).some(
@@ -191,7 +241,16 @@ async function runCommerceSeed({ container }: ExecArgs) {
     }
     logger.info(`[jovy-commerce] región ${region.name} reutilizada`)
   }
+  return region
+}
 
+async function ensureMexicoTaxRegion({
+  tax,
+  logger,
+}: {
+  tax: TaxService
+  logger: Logger
+}): Promise<void> {
   // Medusa normaliza country_code a minúsculas; comparar en minúsculas evita
   // crear una segunda región fiscal MX al repetir el seed.
   const taxRegions = await tax.listTaxRegions({}, { take: 1000, skip: 0 })
@@ -202,7 +261,17 @@ async function runCommerceSeed({ container }: ExecArgs) {
     await tax.createTaxRegions({ country_code: COUNTRY, provider_id: "tp_system" })
     logger.info(`[jovy-commerce] región fiscal ${COUNTRY} creada`)
   }
+}
 
+async function ensureStockLocation({
+  container,
+  query,
+  logger,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  logger: Logger
+}): Promise<StockLocationRow> {
   const stockLocationRows = (await query.graph({
     entity: "stock_location",
     fields: [
@@ -214,14 +283,7 @@ async function runCommerceSeed({ container }: ExecArgs) {
       "fulfillment_sets.id",
     ],
     pagination: { take: 1000, skip: 0 },
-  })).data as Array<{
-    id: string
-    name: string
-    metadata?: Record<string, unknown> | null
-    sales_channels?: Array<{ id?: string } | null> | null
-    fulfillment_providers?: Array<{ id?: string } | null> | null
-    fulfillment_sets?: Array<{ id?: string } | null> | null
-  }>
+  })).data as StockLocationRow[]
   let stockLocation = stockLocationRows.find(
     (location) =>
       location.metadata?.[LAB_LOCATION_METADATA_KEY] === true ||
@@ -262,21 +324,27 @@ async function runCommerceSeed({ container }: ExecArgs) {
     stockLocation = result[0]
     logger.info(`[jovy-commerce] ubicación mexicana creada: ${stockLocation.name}`)
   }
+  return stockLocation
+}
 
-  const publishableKeyTitle = "JovyCandy DEV storefront"
+async function ensurePublishableKey({
+  apiKeys,
+  query,
+  publishableKeyTitle,
+}: {
+  apiKeys: ApiKeyService
+  query: QueryGraph
+  publishableKeyTitle: string
+}): Promise<PublishableKey> {
   const { data: apiKeyRows } = await query.graph({
     entity: "api_key",
     fields: ["id", "title", "type", "revoked_at", "sales_channels.id"],
     filters: { type: "publishable", title: publishableKeyTitle },
     pagination: { take: 100, skip: 0 },
   })
-  const activeKeys = (apiKeyRows as Array<{
-    id: string
-    title: string
-    type: string
-    revoked_at?: string | Date | null
-    sales_channels?: Array<{ id?: string } | null> | null
-  }>).filter((key) => !key.revoked_at || new Date(key.revoked_at).getTime() > Date.now())
+  const activeKeys = (apiKeyRows as PublishableKeyRow[]).filter(
+    (key) => !key.revoked_at || new Date(key.revoked_at).getTime() > Date.now(),
+  )
   if (activeKeys.length > 1) {
     throw new MedusaError(
       MedusaError.Types.CONFLICT,
@@ -284,16 +352,26 @@ async function runCommerceSeed({ container }: ExecArgs) {
     )
   }
 
-  const publishableKey: {
-    id: string
-    redacted?: string
-    sales_channels?: Array<{ id?: string } | null> | null
-  } = activeKeys[0] ?? await apiKeys.createApiKeys({
+  return activeKeys[0] ?? await apiKeys.createApiKeys({
     title: publishableKeyTitle,
     type: ApiKeyType.PUBLISHABLE,
     created_by: "jovy-dev-bootstrap",
   })
+}
 
+async function ensureIdentityAndKeyLink({
+  container,
+  query,
+  logger,
+  publishableKey,
+  link,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  logger: Logger
+  publishableKey: PublishableKey
+  link: LinkService
+}): Promise<string> {
   // La identidad Jovy es explícita: variable validada o relación única e
   // inequívoca. Nunca se infiere por nombre ni por posición en la lista.
   const identity = await initializeJovyCommercialIdentity(
@@ -315,7 +393,18 @@ async function runCommerceSeed({ container }: ExecArgs) {
     })
   }
   logger.info(`[jovy-commerce] publishable key ${publishableKey.redacted ?? publishableKey.id} lista para el canal`)
+  return salesChannelId
+}
 
+async function ensureStockLocationBasics({
+  container,
+  stockLocation,
+  salesChannelId,
+}: {
+  container: ExecArgs["container"]
+  stockLocation: StockLocationRow
+  salesChannelId: string
+}): Promise<void> {
   if (!(stockLocation.sales_channels ?? []).some((channel) => channel?.id === salesChannelId)) {
     await linkSalesChannelsToStockLocationWorkflow(container).run({
       input: { id: stockLocation.id, add: [salesChannelId] },
@@ -332,7 +421,17 @@ async function runCommerceSeed({ container }: ExecArgs) {
       ],
     })
   }
+}
 
+async function ensureShippingProfile({
+  container,
+  query,
+  logger,
+}: {
+  container: ExecArgs["container"]
+  query: QueryGraph
+  logger: Logger
+}): Promise<{ id: string }> {
   const shippingProfileRows = (await query.graph({
     entity: "shipping_profile",
     fields: ["id", "name"],
@@ -352,7 +451,18 @@ async function runCommerceSeed({ container }: ExecArgs) {
     shippingProfile = result[0]
     logger.info("[jovy-commerce] shipping profile creado")
   }
+  return shippingProfile
+}
 
+async function ensureFulfillmentSet({
+  container,
+  fulfillment,
+  logger,
+}: {
+  container: ExecArgs["container"]
+  fulfillment: FulfillmentService
+  logger: Logger
+}): Promise<FulfillmentSetRow> {
   const fulfillmentSets = await fulfillment.listFulfillmentSets({}, { take: 1000 })
   let fulfillmentSet = fulfillmentSets.find(
     (set) =>
@@ -395,7 +505,18 @@ async function runCommerceSeed({ container }: ExecArgs) {
       country_code: COUNTRY,
     }
   }
+  return fulfillmentSet
+}
 
+async function ensureStockLocationFulfillmentLink({
+  container,
+  stockLocation,
+  fulfillmentSet,
+}: {
+  container: ExecArgs["container"]
+  stockLocation: StockLocationRow
+  fulfillmentSet: FulfillmentSetRow
+}): Promise<void> {
   if (
     !(stockLocation.fulfillment_sets ?? []).some(
       (set) => set?.id === fulfillmentSet.id,
@@ -410,7 +531,12 @@ async function runCommerceSeed({ container }: ExecArgs) {
       ],
     })
   }
+}
 
+async function resolveServiceZoneId(
+  query: QueryGraph,
+  fulfillmentSet: FulfillmentSetRow,
+): Promise<string> {
   const { data: fulfillmentSetRows } = await query.graph({
     entity: "fulfillment_set",
     fields: ["id", "service_zones.id"],
@@ -426,7 +552,22 @@ async function runCommerceSeed({ container }: ExecArgs) {
       "El fulfillment set de México no tiene service zone.",
     )
   }
+  return serviceZoneId
+}
 
+async function ensureShippingOptions({
+  container,
+  fulfillment,
+  logger,
+  serviceZoneId,
+  shippingProfile,
+}: {
+  container: ExecArgs["container"]
+  fulfillment: FulfillmentService
+  logger: Logger
+  serviceZoneId: string
+  shippingProfile: { id: string }
+}): Promise<void> {
   // El filtro por service_zone_id no está soportado por el servicio y devolvía
   // vacío, creando opciones duplicadas en cada ejecución. Se listan todas y se
   // comparan por código/nombre; las nuevas se crean en la zona de México.
@@ -494,6 +635,52 @@ async function runCommerceSeed({ container }: ExecArgs) {
     })
     logger.info(`[jovy-commerce] opción de envío creada: ${option.name}`)
   }
+}
+
+async function runCommerceSeed({ container }: ExecArgs) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
+  const fulfillment = container.resolve(Modules.FULFILLMENT) as unknown as FulfillmentService
+  const tax = container.resolve(Modules.TAX) as unknown as TaxService
+  const apiKeys = container.resolve(Modules.API_KEY) as ApiKeyService
+  const link = container.resolve(ContainerRegistrationKeys.LINK) as LinkService
+
+  await ensureStoreCurrency({ container, query, logger })
+  const region = await ensureRegion({ container, query, logger })
+  await ensureMexicoTaxRegion({ tax, logger })
+
+  const stockLocation = await ensureStockLocation({ container, query, logger })
+  const publishableKeyTitle = "JovyCandy DEV storefront"
+  const publishableKey = await ensurePublishableKey({
+    apiKeys,
+    query,
+    publishableKeyTitle,
+  })
+  const salesChannelId = await ensureIdentityAndKeyLink({
+    container,
+    query,
+    logger,
+    publishableKey,
+    link,
+  })
+  await ensureStockLocationBasics({ container, stockLocation, salesChannelId })
+
+  const shippingProfile = await ensureShippingProfile({ container, query, logger })
+  const fulfillmentSet = await ensureFulfillmentSet({ container, fulfillment, logger })
+  await ensureStockLocationFulfillmentLink({
+    container,
+    stockLocation,
+    fulfillmentSet,
+  })
+
+  const serviceZoneId = await resolveServiceZoneId(query, fulfillmentSet)
+  await ensureShippingOptions({
+    container,
+    fulfillment,
+    logger,
+    serviceZoneId,
+    shippingProfile,
+  })
 
   logger.info(
     `[jovy-commerce] listo. Región ${region.name} (${region.currency_code}), envío manual y pago pp_system_default disponibles.`,
