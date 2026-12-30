@@ -221,8 +221,61 @@ function contactTypesFromQuery(req: MedusaRequest, names: string[]): ContactType
   return []
 }
 
+type JovyAccessDecision = { allowed: true } | { allowed: false; reason: "forbidden" }
+
+function accessDecision(allowed: boolean): JovyAccessDecision {
+  return allowed ? { allowed: true } : { allowed: false, reason: "forbidden" }
+}
+
+function canContactTypes(
+  authz: AuthzSnapshot,
+  types: readonly ContactType[],
+  operation: "read" | "export",
+) {
+  return types.every((type) => authz.can(contactResource(type), operation))
+}
+
 function canAllContacts(authz: AuthzSnapshot, operation: "read" | "export") {
-  return CONTACT_TYPES.every((type) => authz.can(contactResource(type), operation))
+  return canContactTypes(authz, CONTACT_TYPES, operation)
+}
+
+function contactsQueryDecision(
+  req: MedusaRequest,
+  authz: AuthzSnapshot,
+  operation: "read" | "export",
+): JovyAccessDecision {
+  const types = contactTypesFromQuery(req, ["contact_type", "contact_types"])
+  // Un tipo desconocido se deja al esquema del handler para conservar el 400
+  // de contrato; no se consulta ningún dato antes de validarlo.
+  if (types === null) return { allowed: true }
+  if (!types.length) return accessDecision(canAllContacts(authz, operation))
+  return accessDecision(canContactTypes(authz, types, operation))
+}
+
+function contactsMultiExportDecision(
+  req: MedusaRequest,
+  authz: AuthzSnapshot,
+): JovyAccessDecision {
+  const types = contactTypesFromQuery(req, ["contact_types"])
+  if (types === null) return { allowed: true }
+  const selected = types.length ? types : CONTACT_TYPES
+  return accessDecision(canContactTypes(authz, selected, "export"))
+}
+
+function publicationDecision(
+  req: MedusaRequest,
+  authz: AuthzSnapshot,
+  resource: string,
+): JovyAccessDecision {
+  const body = req.body as Record<string, unknown> | undefined
+  const status = body?.status ?? body?.editorial_status
+  if (status === "published" && !authz.can(resource, "publish")) {
+    return { allowed: false, reason: "forbidden" }
+  }
+  if (status === "archived" && !authz.can(resource, "archive")) {
+    return { allowed: false, reason: "forbidden" }
+  }
+  return { allowed: true }
 }
 
 /**
@@ -233,54 +286,27 @@ export function evaluateJovyAccess(
   req: MedusaRequest,
   authz: AuthzSnapshot,
   rule: JovyEndpointRule,
-): { allowed: true } | { allowed: false; reason: "forbidden" } {
+): JovyAccessDecision {
   const access = rule.access
-  if (access.type === "authenticated") return { allowed: true }
-  if (access.type === "contacts-id") return { allowed: true }
-
+  if (access.type === "authenticated" || access.type === "contacts-id") {
+    return { allowed: true }
+  }
   if (access.type === "contacts-counts") {
-    return canAllContacts(authz, "read") ? { allowed: true } : { allowed: false, reason: "forbidden" }
+    return accessDecision(canAllContacts(authz, "read"))
   }
-
   if (access.type === "contacts-query") {
-    const types = contactTypesFromQuery(req, ["contact_type", "contact_types"])
-    // Un tipo desconocido se deja al esquema del handler para conservar el 400
-    // de contrato; no se consulta ningún dato antes de validarlo.
-    if (types === null) return { allowed: true }
-    if (!types.length) {
-      return canAllContacts(authz, access.operation)
-        ? { allowed: true }
-        : { allowed: false, reason: "forbidden" }
-    }
-    return types.every((type) => authz.can(contactResource(type), access.operation))
-      ? { allowed: true }
-      : { allowed: false, reason: "forbidden" }
+    return contactsQueryDecision(req, authz, access.operation)
   }
-
   if (access.type === "contacts-multi-export") {
-    const types = contactTypesFromQuery(req, ["contact_types"])
-    if (types === null) return { allowed: true }
-    const selected = types.length ? types : CONTACT_TYPES
-    return selected.every((type) => authz.can(contactResource(type), "export"))
-      ? { allowed: true }
-      : { allowed: false, reason: "forbidden" }
+    return contactsMultiExportDecision(req, authz)
   }
 
   if (!authz.can(access.resource, access.operation)) {
     return { allowed: false, reason: "forbidden" }
   }
-
   if (access.publicationFromBody) {
-    const body = req.body as Record<string, unknown> | undefined
-    const status = body?.status ?? body?.editorial_status
-    if (status === "published" && !authz.can(access.resource, "publish")) {
-      return { allowed: false, reason: "forbidden" }
-    }
-    if (status === "archived" && !authz.can(access.resource, "archive")) {
-      return { allowed: false, reason: "forbidden" }
-    }
+    return publicationDecision(req, authz, access.resource)
   }
-
   return { allowed: true }
 }
 

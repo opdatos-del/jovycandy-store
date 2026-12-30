@@ -16,11 +16,8 @@ const OPTIONAL_SECRETS = ["JOVY_COMMERCE_SECRET", "AUTH_MFA_ENCRYPTION_KEY"] as 
 const MIN_SECRET_LENGTH = 32
 const MFA_KEY_LENGTH = 64
 
-export function inspectSecretConfiguration(
-  environment: NodeJS.ProcessEnv = process.env,
-): SecretConfigurationInspection {
+function requiredSecretProblems(environment: NodeJS.ProcessEnv): string[] {
   const problems: string[] = []
-
   for (const variable of REQUIRED_SECRETS) {
     const value = environment[variable]?.trim()
     if (!value) {
@@ -29,7 +26,10 @@ export function inspectSecretConfiguration(
       problems.push(`${variable} debe tener al menos ${MIN_SECRET_LENGTH} caracteres`)
     }
   }
+  return problems
+}
 
+function revalidationMismatchProblem(environment: NodeJS.ProcessEnv): string | null {
   const jovyRevalidation = environment.JOVY_REVALIDATION_SECRET?.trim() ?? ""
   const storefrontRevalidation =
     environment.STOREFRONT_REVALIDATION_SECRET?.trim() ?? ""
@@ -38,30 +38,43 @@ export function inspectSecretConfiguration(
     storefrontRevalidation &&
     jovyRevalidation !== storefrontRevalidation
   ) {
-    problems.push(
-      "JOVY_REVALIDATION_SECRET y STOREFRONT_REVALIDATION_SECRET deben coincidir",
-    )
+    return "JOVY_REVALIDATION_SECRET y STOREFRONT_REVALIDATION_SECRET deben coincidir"
   }
+  return null
+}
 
-  const demoMode = environment.JOVY_DEMO_MODE?.trim() === "true"
-  if (demoMode) {
-    for (const variable of ["JOVY_COMMERCE_SECRET", "JOVY_REVALIDATION_SECRET"] as const) {
-      if (!environment[variable]?.trim()) {
-        problems.push(`${variable} es obligatoria en modo demo`)
-      }
+function demoModeProblems(environment: NodeJS.ProcessEnv): string[] {
+  if (environment.JOVY_DEMO_MODE?.trim() !== "true") return []
+  const problems: string[] = []
+  for (const variable of ["JOVY_COMMERCE_SECRET", "JOVY_REVALIDATION_SECRET"] as const) {
+    if (!environment[variable]?.trim()) {
+      problems.push(`${variable} es obligatoria en modo demo`)
     }
   }
+  return problems
+}
 
+function collectSecretEntries(
+  environment: NodeJS.ProcessEnv,
+): Array<{ variable: string; value: string }> {
   const entries: Array<{ variable: string; value: string }> = []
   for (const variable of [...REQUIRED_SECRETS, ...OPTIONAL_SECRETS] as const) {
     const value = environment[variable]?.trim()
     if (value) entries.push({ variable, value })
   }
-  const revalidation = jovyRevalidation || storefrontRevalidation
+  const revalidation =
+    environment.JOVY_REVALIDATION_SECRET?.trim() ||
+    environment.STOREFRONT_REVALIDATION_SECRET?.trim()
   if (revalidation) {
     entries.push({ variable: "JOVY_REVALIDATION_SECRET", value: revalidation })
   }
+  return entries
+}
 
+function secretEntryProblems(
+  entries: Array<{ variable: string; value: string }>,
+): string[] {
+  const problems: string[] = []
   for (const entry of entries) {
     if (entry.variable === "AUTH_MFA_ENCRYPTION_KEY") {
       if (!new RegExp(`^[a-f0-9]{${MFA_KEY_LENGTH}}$`, "i").test(entry.value)) {
@@ -85,6 +98,20 @@ export function inspectSecretConfiguration(
       }
     }
   }
+  return problems
+}
+
+export function inspectSecretConfiguration(
+  environment: NodeJS.ProcessEnv = process.env,
+): SecretConfigurationInspection {
+  const entries = collectSecretEntries(environment)
+  const mismatch = revalidationMismatchProblem(environment)
+  const problems = [
+    ...requiredSecretProblems(environment),
+    ...(mismatch ? [mismatch] : []),
+    ...demoModeProblems(environment),
+    ...secretEntryProblems(entries),
+  ]
 
   return {
     ok: problems.length === 0,
