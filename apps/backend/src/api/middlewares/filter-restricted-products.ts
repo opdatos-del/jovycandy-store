@@ -10,6 +10,28 @@ import {
 
 const NO_PRODUCT_ID = "__jovy_no_matching_product__"
 
+function requestedProductIds(filters: Record<string, unknown>): string[] | undefined {
+  const existing = filters.id
+  if (existing !== undefined && typeof existing !== "string" &&
+    (!Array.isArray(existing) || existing.some((id) => typeof id !== "string"))) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Filtro de producto no compatible")
+  }
+  return existing === undefined ? undefined : Array.isArray(existing) ? existing : [existing]
+}
+
+function restrictRequestedProducts(
+  filters: Record<string, unknown>,
+  blocked: Set<string>,
+  requested: string[] | undefined,
+): void {
+  if (requested === undefined) {
+    filters.id = { $nin: [...blocked] }
+    return
+  }
+  const allowed = requested.filter((id) => !blocked.has(id))
+  filters.id = allowed.length ? allowed : [NO_PRODUCT_ID]
+}
+
 /** Filtra antes de paginar; nunca confía en campos solicitados por el cliente. */
 export async function filterRestrictedProducts(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   try {
@@ -21,12 +43,7 @@ export async function filterRestrictedProducts(req: MedusaRequest, _res: MedusaR
     if (!shouldApplyJovyRestrictions(channel, context?.sales_channel_ids ?? [])) return next()
 
     const filters = req.filterableFields as Record<string, unknown>
-    const existing = filters.id
-    if (existing !== undefined && typeof existing !== "string" &&
-      (!Array.isArray(existing) || existing.some((id) => typeof id !== "string"))) {
-      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Filtro de producto no compatible")
-    }
-    const requested = existing === undefined ? undefined : Array.isArray(existing) ? existing : [existing]
+    const requested = requestedProductIds(filters)
     // Una selección vacía no debe convertirse en una consulta sin restricciones.
     if (requested && !requested.length) {
       filters.id = [NO_PRODUCT_ID]
@@ -37,12 +54,7 @@ export async function filterRestrictedProducts(req: MedusaRequest, _res: MedusaR
     const blocked = new Set(await resolveRestrictedProductIds(query, catalogue, requested))
     if (!blocked.size) return next()
 
-    if (existing === undefined) {
-      filters.id = { $nin: [...blocked] }
-    } else if (requested) {
-      const allowed = requested.filter((id) => !blocked.has(id))
-      filters.id = allowed.length ? allowed : [NO_PRODUCT_ID]
-    }
+    restrictRequestedProducts(filters, blocked, requested)
     return next()
   } catch (error) {
     if (error instanceof MedusaError) return next(error)

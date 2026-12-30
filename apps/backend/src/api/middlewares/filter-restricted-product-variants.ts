@@ -10,6 +10,41 @@ import {
 
 const NO_PRODUCT_ID = "__jovy_no_matching_product__"
 
+async function assertVariantAllowed(
+  query: QueryGraph,
+  id: string,
+  blocked: Set<string>,
+): Promise<void> {
+  const { data } = await query.graph({
+    entity: "product_variant",
+    fields: ["id", "product_id"],
+    filters: { id },
+    pagination: { take: 2, skip: 0 },
+  })
+  const variant = data[0] as { id?: string; product_id?: string | null } | undefined
+  if (data.length === 1 && variant?.id === id &&
+    typeof variant.product_id === "string" && blocked.has(variant.product_id)) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "No se encontró la variante.")
+  }
+}
+
+function restrictProductIdField(filters: Record<string, unknown>, blocked: Set<string>): void {
+  const existing = filters.product_id
+  if (existing === undefined) {
+    filters.product_id = { $nin: [...blocked] }
+  } else if (typeof existing === "string") {
+    filters.product_id = blocked.has(existing) ? NO_PRODUCT_ID : existing
+  } else if (Array.isArray(existing)) {
+    const allowed = existing.filter((id) => typeof id === "string" && !blocked.has(id))
+    filters.product_id = allowed.length ? allowed : [NO_PRODUCT_ID]
+  } else if (existing && typeof existing === "object") {
+    const operators = { ...(existing as Record<string, unknown>) }
+    const current = Array.isArray(operators.$nin) ? operators.$nin : []
+    operators.$nin = [...new Set([...current, ...blocked])]
+    filters.product_id = operators
+  }
+}
+
 /**
  * Las variantes públicas revelan precios y pertenencia a un producto. En el
  * canal Jovy se excluyen las variantes de productos restringidos; el detalle
@@ -33,35 +68,11 @@ export async function filterRestrictedProductVariants(
     if (!blocked.size) return next()
 
     if (req.params.id) {
-      const { data } = await query.graph({
-        entity: "product_variant",
-        fields: ["id", "product_id"],
-        filters: { id: req.params.id },
-        pagination: { take: 2, skip: 0 },
-      })
-      const variant = data[0] as { id?: string; product_id?: string | null } | undefined
-      if (data.length === 1 && variant?.id === req.params.id &&
-        typeof variant.product_id === "string" && blocked.has(variant.product_id)) {
-        throw new MedusaError(MedusaError.Types.NOT_FOUND, "No se encontró la variante.")
-      }
+      await assertVariantAllowed(query, req.params.id, blocked)
       return next()
     }
 
-    const filters = req.filterableFields as Record<string, unknown>
-    const existing = filters.product_id
-    if (existing === undefined) {
-      filters.product_id = { $nin: [...blocked] }
-    } else if (typeof existing === "string") {
-      filters.product_id = blocked.has(existing) ? NO_PRODUCT_ID : existing
-    } else if (Array.isArray(existing)) {
-      const allowed = existing.filter((id) => typeof id === "string" && !blocked.has(id))
-      filters.product_id = allowed.length ? allowed : [NO_PRODUCT_ID]
-    } else if (existing && typeof existing === "object") {
-      const operators = { ...(existing as Record<string, unknown>) }
-      const current = Array.isArray(operators.$nin) ? operators.$nin : []
-      operators.$nin = [...new Set([...current, ...blocked])]
-      filters.product_id = operators
-    }
+    restrictProductIdField(req.filterableFields as Record<string, unknown>, blocked)
     return next()
   } catch (error) {
     if (error instanceof MedusaError) return next(error)
