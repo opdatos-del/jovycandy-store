@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   createMediaUrlPolicy,
   resolvePublicMediaUrl,
+  type MediaUrlPolicy,
 } from "../lib/jovy/media-url"
 
 /**
@@ -67,6 +68,49 @@ function hostOf(value: string): string {
   }
 }
 
+type MediaChange = { id: string; from: string; to: string }
+
+function collectRowChanges(
+  rows: Row[],
+  target: Target,
+  policy: MediaUrlPolicy,
+): { changes: MediaChange[]; hosts: Map<string, number> } {
+  const changes: MediaChange[] = []
+  const hosts = new Map<string, number>()
+
+  for (const row of rows) {
+    const raw = row[target.column]
+    if (typeof raw !== "string" || !raw) continue
+    if (!raw.includes("/static/") && !raw.includes("/uploads/")) continue
+    const next = resolvePublicMediaUrl(raw, policy)
+    if (!next || next === raw.trim()) continue
+    const id = String(row[target.key] ?? "")
+    changes.push({ id, from: raw, to: next })
+    const host = hostOf(raw)
+    hosts.set(host, (hosts.get(host) ?? 0) + 1)
+  }
+  return { changes, hosts }
+}
+
+async function applyMediaChanges(
+  db: KnexConnection,
+  target: Target,
+  changes: MediaChange[],
+  logger: { info: (message: string) => void },
+): Promise<void> {
+  let updated = 0
+  for (const change of changes) {
+    const affected = await db(target.table)
+      .where({ [target.key]: change.id })
+      .andWhere(target.column, change.from)
+      .update({ [target.column]: change.to })
+    updated += Number(affected ?? 0)
+  }
+  logger.info(
+    `[media-normalize] ${target.table}.${target.column}: filas actualizadas=${updated}/${changes.length}`,
+  )
+}
+
 export default async function normalizeMediaUrls({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const db = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as KnexConnection
@@ -89,20 +133,7 @@ export default async function normalizeMediaUrls({ container }: ExecArgs) {
       .select(target.key, target.column)
       .whereNotNull(target.column)) as Row[]
 
-    const changes: Array<{ id: string; from: string; to: string }> = []
-    const hosts = new Map<string, number>()
-
-    for (const row of rows) {
-      const raw = row[target.column]
-      if (typeof raw !== "string" || !raw) continue
-      if (!raw.includes("/static/") && !raw.includes("/uploads/")) continue
-      const next = resolvePublicMediaUrl(raw, policy)
-      if (!next || next === raw.trim()) continue
-      const id = String(row[target.key] ?? "")
-      changes.push({ id, from: raw, to: next })
-      hosts.set(hostOf(raw), (hosts.get(hostOf(raw)) ?? 0) + 1)
-    }
-
+    const { changes, hosts } = collectRowChanges(rows, target, policy)
     totalChanged += changes.length
     const hostSummary = [...hosts.entries()]
       .map(([host, count]) => `${host}=${count}`)
@@ -119,18 +150,7 @@ export default async function normalizeMediaUrls({ container }: ExecArgs) {
     )
 
     if (!apply) continue
-
-    let updated = 0
-    for (const change of changes) {
-      const affected = await db(target.table)
-        .where({ [target.key]: change.id })
-        .andWhere(target.column, change.from)
-        .update({ [target.column]: change.to })
-      updated += Number(affected ?? 0)
-    }
-    logger.info(
-      `[media-normalize] ${target.table}.${target.column}: filas actualizadas=${updated}/${changes.length}`,
-    )
+    await applyMediaChanges(db, target, changes, logger)
   }
 
   logger.info(

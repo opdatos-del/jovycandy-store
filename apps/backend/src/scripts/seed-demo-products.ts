@@ -81,16 +81,128 @@ const IMAGES = [
 
 type SharedOption = { id: string; title: string; values: string[] }
 
-export default async function seedDemoProducts({ container }: ExecArgs) {
-  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const random = makeRandom(20260831)
+function storeCurrencyCodes(
+  stores: Array<{
+    supported_currencies?: Array<{ currency_code?: string | null } | null> | null
+  }>
+): string[] {
+  return (stores[0]?.supported_currencies ?? [])
+    .map((currency) => currency?.currency_code)
+    .filter((code): code is string => Boolean(code))
+}
 
+type DemoProductsInput = {
+  sizeOption: SharedOption
+  sharedOptions: SharedOption[]
+  allCollections: Array<{ id?: string | null }>
+  allTags: Array<{ id?: string | null }>
+  categories: Array<{ id?: string | null }>
+  currencyCodes: string[]
+  shippingProfileId: unknown
+  salesChannelId: string
+  takenHandles: ReadonlySet<unknown>
+  random: () => number
+}
+
+function buildDemoProducts({
+  sizeOption,
+  sharedOptions,
+  allCollections,
+  allTags,
+  categories,
+  currencyCodes,
+  shippingProfileId,
+  salesChannelId,
+  takenHandles,
+  random,
+}: DemoProductsInput): Record<string, unknown>[] {
   const pick = <T>(items: T[]): T => items[Math.floor(random() * items.length)]
   const pickSome = <T>(items: T[], max: number): T[] => {
     const count = Math.floor(random() * (max + 1))
     return [...items].sort(() => random() - 0.5).slice(0, count)
   }
+  const products: Record<string, unknown>[] = []
+
+  for (let index = 0; index < PRODUCT_COUNT; index++) {
+    // Derived from the index, never from the PRNG. Skipping a product consumes
+    // fewer random numbers than building one, so a handle that depended on the
+    // PRNG would shift after the first skip and the script would create
+    // duplicates instead of recognising its own products.
+    const type = TYPES[index % TYPES.length]
+    const handle = `${HANDLE_PREFIX}-${index + 1}-${type.toLowerCase()}`
+
+    if (takenHandles.has(handle)) {
+      continue
+    }
+
+    const title = `${pick(ADJECTIVES)} ${pick(MATERIALS)} ${type}`
+
+    // Size is always present; the rest vary so the facet has uneven counts.
+    const chosenOptions = [
+      sizeOption,
+      ...pickSome(
+        sharedOptions.filter((option) => option.title !== 'Size'),
+        2
+      ),
+    ]
+
+    // Cartesian product of the chosen options' values, capped.
+    let combinations: Record<string, string>[] = [{}]
+
+    for (const option of chosenOptions) {
+      const next: Record<string, string>[] = []
+
+      for (const combination of combinations) {
+        for (const value of option.values) {
+          if (next.length >= MAX_VARIANTS) {
+            break
+          }
+          next.push({ ...combination, [option.title]: value })
+        }
+      }
+
+      combinations = next
+    }
+
+    const collection = pick(allCollections)
+    const chosenTags = pickSome(allTags, 3)
+    const chosenCategories = pickSome(categories, 2)
+    const thumbnail = pick(IMAGES)
+    const basePrice = 10 + Math.floor(random() * 90)
+
+    products.push({
+      title,
+      handle,
+      subtitle: `${type} — muestra de laboratorio`,
+      description: `Producto de muestra para el catálogo de laboratorio. No es un producto oficial de JovyCandy.`,
+      status: ProductStatus.PUBLISHED,
+      thumbnail,
+      images: [{ url: thumbnail }],
+      weight: 300 + Math.floor(random() * 500),
+      shipping_profile_id: shippingProfileId,
+      collection_id: collection?.id,
+      tag_ids: chosenTags.map((tag) => tag.id as string),
+      category_ids: chosenCategories.map((category) => category.id as string),
+      sales_channels: [{ id: salesChannelId }],
+      options: chosenOptions.map((option) => ({ id: option.id })),
+      variants: combinations.map((combination) => ({
+        title: Object.values(combination).join(' / '),
+        sku: `${handle.toUpperCase()}-${Object.values(combination).join('-').toUpperCase()}`,
+        options: combination,
+        prices: currencyCodes.map((currency_code) => ({
+          amount: basePrice,
+          currency_code,
+        })),
+      })),
+    })
+  }
+  return products
+}
+
+export default async function seedDemoProducts({ container }: ExecArgs) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const random = makeRandom(20260831)
 
   // ---- Prerequisites that already exist in the project ----------------------
 
@@ -121,11 +233,7 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
     )
   }
 
-  const currencyCodes: string[] = (
-    stores[0]?.supported_currencies ?? []
-  )
-    .map((currency) => currency?.currency_code)
-    .filter((code): code is string => Boolean(code))
+  const currencyCodes = storeCurrencyCodes(stores)
 
   if (!currencyCodes.length) {
     throw new MedusaError(
@@ -233,81 +341,18 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
     alreadySeeded.map((product) => product.handle).filter(Boolean)
   )
 
-  const products: Record<string, unknown>[] = []
-
-  for (let index = 0; index < PRODUCT_COUNT; index++) {
-    // Derived from the index, never from the PRNG. Skipping a product consumes
-    // fewer random numbers than building one, so a handle that depended on the
-    // PRNG would shift after the first skip and the script would create
-    // duplicates instead of recognising its own products.
-    const type = TYPES[index % TYPES.length]
-    const handle = `${HANDLE_PREFIX}-${index + 1}-${type.toLowerCase()}`
-
-    if (takenHandles.has(handle)) {
-      continue
-    }
-
-    const title = `${pick(ADJECTIVES)} ${pick(MATERIALS)} ${type}`
-
-    // Size is always present; the rest vary so the facet has uneven counts.
-    const chosenOptions = [
-      sizeOption,
-      ...pickSome(
-        sharedOptions.filter((option) => option.title !== 'Size'),
-        2
-      ),
-    ]
-
-    // Cartesian product of the chosen options' values, capped.
-    let combinations: Record<string, string>[] = [{}]
-
-    for (const option of chosenOptions) {
-      const next: Record<string, string>[] = []
-
-      for (const combination of combinations) {
-        for (const value of option.values) {
-          if (next.length >= MAX_VARIANTS) {
-            break
-          }
-          next.push({ ...combination, [option.title]: value })
-        }
-      }
-
-      combinations = next
-    }
-
-    const collection = pick(allCollections)
-    const chosenTags = pickSome(allTags, 3)
-    const chosenCategories = pickSome(categories, 2)
-    const thumbnail = pick(IMAGES)
-    const basePrice = 10 + Math.floor(random() * 90)
-
-    products.push({
-      title,
-      handle,
-      subtitle: `${type} — muestra de laboratorio`,
-      description: `Producto de muestra para el catálogo de laboratorio. No es un producto oficial de JovyCandy.`,
-      status: ProductStatus.PUBLISHED,
-      thumbnail,
-      images: [{ url: thumbnail }],
-      weight: 300 + Math.floor(random() * 500),
-      shipping_profile_id: shippingProfile.id,
-      collection_id: collection?.id,
-      tag_ids: chosenTags.map((tag) => tag.id as string),
-      category_ids: chosenCategories.map((category) => category.id as string),
-      sales_channels: [{ id: salesChannel.id }],
-      options: chosenOptions.map((option) => ({ id: option.id })),
-      variants: combinations.map((combination) => ({
-        title: Object.values(combination).join(' / '),
-        sku: `${handle.toUpperCase()}-${Object.values(combination).join('-').toUpperCase()}`,
-        options: combination,
-        prices: currencyCodes.map((currency_code) => ({
-          amount: basePrice,
-          currency_code,
-        })),
-      })),
-    })
-  }
+  const products = buildDemoProducts({
+    sizeOption,
+    sharedOptions,
+    allCollections,
+    allTags,
+    categories,
+    currencyCodes,
+    shippingProfileId: shippingProfile.id,
+    salesChannelId: salesChannel.id as string,
+    takenHandles,
+    random,
+  })
 
   if (!products.length) {
     logger.info('Every demo product already exists. Nothing to do.')
