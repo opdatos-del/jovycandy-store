@@ -1,7 +1,7 @@
 # Auditoría de calidad de código — JovyCandy monorepo
 
 **Fecha:** 2026-12-29  
-**Última actualización:** 2026-12-30 (estado tras las tandas de remediación PR #10–#45)  
+**Última actualización:** 2026-12-30 (estado tras las tandas de remediación PR #10–#46)  
 **Alcance:** `apps/storefront/src` y `apps/backend/src` del monorepo Next.js 16 (App Router) + Medusa v2.  
 **Regla de la auditoría inicial:** solo auditoría y reporte; no se eliminó ni modificó código fuente. Las tandas posteriores se ejecutaron en ramas cortas desde `dev` con PR y CI en verde.
 
@@ -16,11 +16,11 @@
 | Duplicación total | 5,476 líneas duplicadas / 106,528 (5.14%); **2,192 líneas (2.23%)** si se excluyen snapshots JSON de migraciones |
 | Complejidad ESLint (>15) | **0 funciones** (antes 118); 0 errores de ESLint |
 | Funciones >80 líneas | 151 en el diagnóstico inicial; los principales focos de Admin y scripts se dividieron en helpers (no se reejecutó el conteo de longitud) |
-| Cobertura backend (Jest unitario) | 88 suites / 755 tests; **86.47% líneas** en los 147 archivos importados y 48.33% líneas sobre los 329 instrumentados por `collectCoverageFrom` |
+| Cobertura backend (Jest unitario) | 90 suites / 767 tests; **87.60% líneas** en los 147 archivos importados y 48.86% líneas sobre los 329 instrumentados por `collectCoverageFrom` |
 | Cobertura storefront | No disponible: no existe runner unitario con cobertura (solo Playwright E2E y tests de scripts) |
 | Errores ESLint | 0 errores y 0 warnings de `complexity`; quedan los warnings preexistentes de reglas de Medusa/Next (51 en el build de backend, 0 errores) |
 
-## Estado tras las tandas de remediación (PR #10–#45)
+## Estado tras las tandas de remediación (PR #10–#46)
 
 Todos los PR se mergearon a `dev` con CI 5/5 en verde:
 
@@ -34,6 +34,7 @@ Todos los PR se mergearon a `dev` con CI 5/5 en verde:
 | #40 | Pruebas unitarias de `JovyAuthzModuleService` (`service.test.ts`, 12 tests) | `jovy-authz/service.ts` de 7.40% a **99.45% líneas** (100% en ejecución focalizada) |
 | #42–#43 | Últimas 11 alertas de complejidad (`admin-api`, `sidebar-permissions`, middlewares, rutas `api/**`, subscriber de pago fallido y workflows) | **0** alertas de complejidad en backend y storefront |
 | #45 | Verificación de exports/tipos sin uso y locales sin usar; limpieza de un local en `jovy-authz/__tests__/service.test.ts` | **0** pendientes; se conservan 2 símbolos `REVIEW` de uso exclusivo en tests |
+| #46 | Pruebas unitarias de `jovy-product-ratings/service.ts` y `jovy-brand/service.ts` (12 tests) | Ambos servicios a **100% líneas** |
 
 **Decisión sobre duplicación de gramaje:** la duplicación entre `apps/backend/src/lib/jovy/catalog-presentations.ts` y `apps/storefront/src/lib/commerce/weight.ts` se dejó fuera del alcance porque cada despliegue copia una sola app; unificarla exigiría crear un paquete workspace compilado y tocar Dockerfiles y el lockfile.
 
@@ -209,17 +210,17 @@ Resultado inicial: **0 errores**, 739 warnings con las reglas añadidas. Otros w
 ### Backend (Jest unitario)
 
 ```text
-Test Suites: 88 passed, 88 total
-Tests:       755 passed, 755 total
+Test Suites: 90 passed, 90 total
+Tests:       767 passed, 767 total
 Cobertura global (329 archivos instrumentados):
-  Lines:      48.33% (4437/9181)
-  Statements: 48.33% (4437/9181)
-  Branches:   49.66% (2729/5495)
-  Functions:  44.86% (786/1752)
+  Lines:      48.86%
+  Statements: 48.86%
+  Branches:   50.03%
+  Functions:  46.08%
 Cobertura de los 147 archivos importados por tests:
-  Lines:      86.47% (4437/5131)
-  Branches:   78.76% (2729/3465)
-  Functions:  87.04% (786/903)
+  Lines:      87.60%
+  Branches:   79.44%
+  Functions:  89.89%
 ```
 
 - `jest.config.js` sí declara `collectCoverageFrom`, por lo que el porcentaje global incluye 182 archivos con 0% que aún no son importados por ningún test unitario (principalmente rutas `api/**`, workflows y subscribers cubiertos por pruebas de integración).
@@ -236,8 +237,8 @@ Estado actual de los archivos señalados en el diagnóstico inicial:
 | `src/api/middlewares/validate-cart-payment.ts` | 100% | 100% | 100% | **RESUELTO** |
 | `src/api/middlewares/sanitize-guest-order.ts` | 100% | 100% | 100% | **RESUELTO** |
 | `src/api/middlewares/normalize-media-urls.ts` | 100% | — | 100% | **RESUELTO** |
-| `src/modules/jovy-product-ratings/service.ts` | 15.63% | 0% | 0% | PENDIENTE (MEDIUM) |
-| `src/modules/jovy-brand/service.ts` | 18.92% | 0% | 0% | PENDIENTE (MEDIUM) |
+| `src/modules/jovy-product-ratings/service.ts` | 100% | 54.17% | 100% | **RESUELTO** en PR #46 |
+| `src/modules/jovy-brand/service.ts` | 100% | 83.33% | 100% | **RESUELTO** en PR #46 |
 | `src/admin/shared/state/product-workspace.ts` | 31.25% | 50.00% | 6.25% | PENDIENTE (LOW) |
 
 ### Storefront
@@ -250,11 +251,11 @@ No hay runner unitario con cobertura (no hay Vitest/Jest en `apps/storefront`). 
 2. **RESUELTO: los 14 locales/imports sin usar del backend.** Verificado sin errores con `tsc --noEmit --noUnusedLocals --noUnusedParameters`.
 3. **No borrar en bloque los 486 archivos del backend** marcados por Knip: son entry points dinámicos de Medusa. Mantener un `knip.json` versionado con los entries de Medusa para evitar este ruido en futuras ejecuciones.
 4. **Dependencias:** revisar únicamente las 7 de backend clasificadas `REVIEW` y el `zod` raíz; no retirar paquetes de runtime/Admin sin validar el build de Medusa (`pnpm --dir apps/backend build`).
-5. **Siguiente ola de calidad:** la complejidad ciclomática y los símbolos/locals sin uso quedaron en 0; el siguiente foco es de cobertura: tests de `jovy-product-ratings/service.ts` (15.63%) y `jovy-brand/service.ts` (18.92%).
+5. **Siguiente ola de calidad:** la complejidad ciclomática, los símbolos/locals sin uso y la cobertura de los servicios críticos señalados quedaron resueltos. Quedan como opcionales la revisión de dependencias `REVIEW`, la duplicación del layout verificar/restablecer y la cobertura de `src/admin/shared/state/product-workspace.ts` (31.25%).
 6. **Duplicación:** el helper de parseo de gramos entre backend y storefront se dejó fuera de alcance por despliegues separados. Queda pendiente evaluar el layout de verificación/restablecimiento (`restablecer/page.tsx` ↔ `verificar/page.tsx`). Los snapshots JSON de migraciones no deben refactorizarse.
 
 ## Notas de metodología
 
-- La auditoría inicial no borró ni modificó código fuente; los cambios posteriores corresponden a las tandas de remediación #10–#45 documentadas arriba.
+- La auditoría inicial no borró ni modificó código fuente; los cambios posteriores corresponden a las tandas de remediación #10–#46 documentadas arriba.
 - Los reportes temporales de herramientas se eliminaron; este documento resume sus resultados.
 - Clasificaciones usadas: `SAFE_DELETE` (sin referencias o solo export sobrante), `REVIEW` (requiere confirmación: tests, firma de framework, dependencia de runtime) y `FALSE_POSITIVE` (entry point dinámico, test, script operativo o falso positivo de regla).
