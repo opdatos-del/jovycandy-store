@@ -120,6 +120,55 @@ export async function setCompletedOrderCookie(order: CompletedOrder) {
   })
 }
 
+type StoredOrder = {
+  id?: string
+  displayId?: number | null
+  email?: string | null
+  currencyCode?: string
+  subtotal?: number
+  shippingTotal?: number
+  discountTotal?: number
+  total?: number
+  status?: string
+  createdAt?: string | null
+  items?: CompletedOrder["items"]
+  access?: string
+  exp?: number
+}
+
+function parseStoredOrder(payload: string): StoredOrder | null {
+  try {
+    return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as StoredOrder
+  } catch {
+    return null
+  }
+}
+
+function completedOrderFrom(parsed: StoredOrder, id: string): CompletedOrder {
+  return {
+    id,
+    displayId: parsed.displayId ?? null,
+    email: parsed.email ?? null,
+    currencyCode: parsed.currencyCode ?? "mxn",
+    subtotal: parsed.subtotal ?? 0,
+    shippingTotal: parsed.shippingTotal ?? 0,
+    discountTotal: parsed.discountTotal ?? 0,
+    total: parsed.total ?? 0,
+    status: parsed.status ?? "pending",
+    createdAt: parsed.createdAt ?? null,
+    items: parsed.items ?? [],
+  }
+}
+
+function readStoredOrder(payload: string): { order: CompletedOrder; accessToken: string | null } | null {
+  const parsed = parseStoredOrder(payload)
+  if (!parsed || !parsed.id || !parsed.exp || parsed.exp < Date.now()) return null
+  return {
+    order: completedOrderFrom(parsed, parsed.id),
+    accessToken: parsed.access ?? null,
+  }
+}
+
 export async function readCompletedOrderCookie(): Promise<
   { order: CompletedOrder; accessToken: string | null } | null
 > {
@@ -127,41 +176,5 @@ export async function readCompletedOrderCookie(): Promise<
   if (!token) return null
   const [payload, signature] = token.split(".")
   if (!payload || !signature || !safeEqual(sign(payload), signature)) return null
-
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-      id?: string
-      displayId?: number | null
-      email?: string | null
-      currencyCode?: string
-      subtotal?: number
-      shippingTotal?: number
-      discountTotal?: number
-      total?: number
-      status?: string
-      createdAt?: string | null
-      items?: CompletedOrder["items"]
-      access?: string
-      exp?: number
-    }
-    if (!parsed.id || !parsed.exp || parsed.exp < Date.now()) return null
-    return {
-      order: {
-        id: parsed.id,
-        displayId: parsed.displayId ?? null,
-        email: parsed.email ?? null,
-        currencyCode: parsed.currencyCode ?? "mxn",
-        subtotal: parsed.subtotal ?? 0,
-        shippingTotal: parsed.shippingTotal ?? 0,
-        discountTotal: parsed.discountTotal ?? 0,
-        total: parsed.total ?? 0,
-        status: parsed.status ?? "pending",
-        createdAt: parsed.createdAt ?? null,
-        items: parsed.items ?? [],
-      },
-      accessToken: parsed.access ?? null,
-    }
-  } catch {
-    return null
-  }
+  return readStoredOrder(payload)
 }

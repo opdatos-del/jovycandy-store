@@ -98,23 +98,50 @@ export type NativePaymentSession = {
   }
 }
 
+function validCartTotal(
+  cart: { total?: number | null; currency_code?: string | null },
+): cart is { total: number; currency_code: "mxn" } {
+  if (cart.currency_code !== "mxn") return false
+  if (typeof cart.total !== "number") return false
+  if (!Number.isFinite(cart.total)) return false
+  if (cart.total <= 0) return false
+  return true
+}
+
+function validSessionId(session: NativePaymentSession, total: number): string | null {
+  if (!session.id) return null
+  if (session.provider_id !== STRIPE_PROVIDER) return null
+  if (session.currency_code !== "mxn") return null
+  if (session.amount !== total) return null
+  return session.id
+}
+
+function validStripeIntent(
+  intent: NonNullable<NativePaymentSession["data"]>,
+  sessionId: string,
+  total: number,
+): string | null {
+  if (intent.livemode !== false) return null
+  if (intent.currency !== "mxn") return null
+  if (!intent.payment_method_types?.includes("card")) return null
+  if (intent.payment_method_types.some((method) => !["card", "link"].includes(method))) return null
+  if (intent.metadata?.session_id !== sessionId) return null
+  if (Math.round(total * 100) !== intent.amount) return null
+  if (!intent.id?.startsWith("pi_")) return null
+  if (!intent.client_secret?.startsWith(`${intent.id}_secret_`)) return null
+  return intent.client_secret
+}
+
 /** Verifica el importe existente; nunca se usa para crear o actualizar un cobro. */
 export function matchingStripeSession(
   cart: { total?: number | null; currency_code?: string | null },
   session?: NativePaymentSession,
 ) {
-  const intent = session?.data
-  if (
-    typeof cart.total !== "number" || !Number.isFinite(cart.total) || cart.total <= 0 ||
-    cart.currency_code !== "mxn" ||
-    !session?.id || session.provider_id !== STRIPE_PROVIDER ||
-    session.currency_code !== "mxn" || session.amount !== cart.total ||
-    intent?.livemode !== false || intent.currency !== "mxn" ||
-    !intent.payment_method_types?.includes("card") ||
-    intent.payment_method_types.some((method) => !["card", "link"].includes(method)) ||
-    intent.metadata?.session_id !== session.id || Math.round(cart.total * 100) !== intent.amount ||
-    !intent.id?.startsWith("pi_") || !intent.client_secret?.startsWith(`${intent.id}_secret_`)
-  ) return null
-
-  return { sessionId: session.id, clientSecret: intent.client_secret }
+  if (!validCartTotal(cart) || !session) return null
+  const sessionId = validSessionId(session, cart.total)
+  const intent = session.data
+  if (!sessionId || !intent) return null
+  const clientSecret = validStripeIntent(intent, sessionId, cart.total)
+  if (!clientSecret) return null
+  return { sessionId, clientSecret }
 }
