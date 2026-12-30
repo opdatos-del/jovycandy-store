@@ -144,6 +144,66 @@ function presetById(value: string | null | undefined): CardVisualPreset | null {
   return isCardVisualPreset(value) ? CARD_VISUAL_PRESET_DEFINITIONS[value] : null
 }
 
+function resolvePresetId(
+  overrides: CardVisualOverrides | null | undefined,
+  context: CardVisualContext,
+): CardVisualPresetId {
+  if (overrides?.preset && isCardVisualPreset(overrides.preset)) return overrides.preset
+  if (isCardVisualPreset(context.familyPreset)) return context.familyPreset
+  if (isCardVisualPreset(context.globalPreset)) return context.globalPreset
+  return GLOBAL_CARD_VISUAL_PRESET
+}
+
+function resolveExplicitMode(overrides: CardVisualOverrides | null | undefined): CardVisualMode | null {
+  return isCardVisualMode(overrides?.mode) ? overrides.mode : null
+}
+
+function resolveUrls(overrides: CardVisualOverrides | null | undefined) {
+  return {
+    swapUrl: overrides?.swapUrl ?? null,
+    overlayUrl: overrides?.overlayUrl ?? null,
+    fullUrl: overrides?.fullUrl ?? null,
+  }
+}
+
+function resolveIntensity(
+  overrides: CardVisualOverrides | null | undefined,
+  base: CardVisualPreset,
+): number {
+  return overrides?.intensity !== null && overrides?.intensity !== undefined
+    ? overrides.intensity / 100
+    : base.intensity
+}
+
+// Un modo que requiere un recurso ausente no debe romper la tarjeta.
+function enforceAvailableMode(
+  mode: CardVisualMode,
+  swapUrl: string | null,
+  overlayUrl: string | null,
+): CardVisualMode {
+  if (mode === "swap" && !swapUrl) return "zoom"
+  if (mode === "layered" && !overlayUrl) return "zoom"
+  return mode
+}
+
+function resolveSource(
+  explicitMode: CardVisualMode | null,
+  context: CardVisualContext,
+): CardVisual["source"] {
+  if (explicitMode != null) return "product"
+  if (context.familyPreset && isCardVisualPreset(context.familyPreset)) return "family"
+  return "global"
+}
+
+function resolveDurationMs(
+  mode: CardVisualMode,
+  overrides: CardVisualOverrides | null | undefined,
+  base: CardVisualPreset,
+): number {
+  if (mode === "none") return 0
+  return overrides?.durationMs ?? base.durationMs
+}
+
 /**
  * Efecto final de la tarjeta. Nunca lanza: entradas inválidas caen en `zoom`.
  */
@@ -154,37 +214,13 @@ export function resolveCardVisual(
   const productPreset = presetById(overrides?.preset ?? null)
   const familyPreset = presetById(context.familyPreset ?? null)
   const globalPreset = presetById(context.globalPreset ?? null) ?? presetById(GLOBAL_CARD_VISUAL_PRESET)
-
   const base = productPreset ?? familyPreset ?? globalPreset ?? SAFE_FALLBACK
-  const preset =
-    overrides?.preset && isCardVisualPreset(overrides.preset)
-      ? overrides.preset
-      : isCardVisualPreset(context.familyPreset)
-        ? context.familyPreset
-        : isCardVisualPreset(context.globalPreset)
-          ? context.globalPreset
-          : GLOBAL_CARD_VISUAL_PRESET
-
-  const explicitMode = isCardVisualMode(overrides?.mode) ? overrides?.mode : null
-  let mode = explicitMode ?? base.mode
-  const intensity = overrides?.intensity !== null && overrides?.intensity !== undefined
-    ? overrides.intensity / 100
-    : base.intensity
-
-  const swapUrl = overrides?.swapUrl ?? null
-  const overlayUrl = overrides?.overlayUrl ?? null
-  const fullUrl = overrides?.fullUrl ?? null
-
-  // Un modo que requiere un recurso ausente no debe romper la tarjeta.
-  if (mode === "swap" && !swapUrl) mode = "zoom"
-  if (mode === "layered" && !overlayUrl) mode = "zoom"
-
-  const source: CardVisual["source"] =
-    explicitMode != null
-      ? "product"
-      : context.familyPreset && isCardVisualPreset(context.familyPreset)
-        ? "family"
-        : "global"
+  const preset = resolvePresetId(overrides, context)
+  const explicitMode = resolveExplicitMode(overrides)
+  const { swapUrl, overlayUrl, fullUrl } = resolveUrls(overrides)
+  const mode = enforceAvailableMode(explicitMode ?? base.mode, swapUrl, overlayUrl)
+  const intensity = resolveIntensity(overrides, base)
+  const source = resolveSource(explicitMode, context)
 
   return {
     mode,
@@ -193,7 +229,7 @@ export function resolveCardVisual(
     overlayUrl,
     fullUrl,
     background: overrides?.background ?? null,
-    durationMs: mode === "none" ? 0 : overrides?.durationMs ?? base.durationMs,
+    durationMs: resolveDurationMs(mode, overrides, base),
     intensity: mode === "none" ? 0 : intensity,
     source,
   }
