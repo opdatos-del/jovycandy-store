@@ -42,8 +42,8 @@ module.exports = defineConfig({
   admin: {
     /**
      * Alias estable para el código del Admin. El Vite de Medusa no resuelve
-     * `@jovy/*`, así que las features importan `@admin/*` sin cadenas de
-     * `../../..` que la regla de lint prohíbe.
+     * `@jovy/*` por defecto, así que se declara `@admin/*` y `@jovy/lib/*` para
+     * evitar cadenas de `../../..` que la regla de lint prohíbe.
      */
     vite: (config) => {
       const existing = config.resolve?.alias
@@ -62,6 +62,7 @@ module.exports = defineConfig({
           alias: [
             ...aliases,
             { find: "@admin", replacement: path.resolve(process.cwd(), "src/admin") },
+            { find: "@jovy/lib", replacement: path.resolve(process.cwd(), "src/lib") },
           ],
         },
       }

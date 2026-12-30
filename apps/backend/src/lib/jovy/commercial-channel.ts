@@ -1,4 +1,5 @@
 import { MedusaError } from "@medusajs/framework/utils"
+import { readJovyPublishableKey } from "./jovy-api-key"
 import type { QueryGraph } from "./product-editorial-graph"
 
 /**
@@ -42,24 +43,9 @@ export async function checkJovyBootstrapIdentity(
   if (configuredChannel !== undefined && configuredChannel !== channelId) {
     throw new MedusaError(MedusaError.Types.CONFLICT, "El canal configurado no coincide con la identidad Jovy persistida.")
   }
-  const { data } = await query.graph({
-    entity: "api_key",
-    fields: ["id", "type", "revoked_at", "sales_channels.id"],
-    filters: { id: keyId },
-    pagination: { take: 2, skip: 0 },
-  })
-  const keys = data as Array<{
-    id?: string
-    type?: string
-    revoked_at?: string | Date | null
-    sales_channels?: Array<{ id?: string } | null> | null
-  }>
-  const key = keys[0]
-  const revokedAt = key?.revoked_at == null ? null : new Date(key.revoked_at).getTime()
+  const { key, valid } = await readJovyPublishableKey(query, keyId)
   const channels = key?.sales_channels
-  if (keys.length !== 1 || key.id !== keyId || key.type !== "publishable" ||
-    (revokedAt !== null && (!Number.isFinite(revokedAt) || revokedAt <= Date.now())) ||
-    !Array.isArray(channels) || channels.length !== 1 || channels[0]?.id !== channelId) {
+  if (!valid || !Array.isArray(channels) || channels.length !== 1 || channels[0]?.id !== channelId) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "La publishable key Jovy no está activa o su asociación es inválida o ambigua.")
   }
   return channelId
