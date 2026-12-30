@@ -11,8 +11,14 @@ import {
   uploadCategoryImage,
 } from "../api"
 import {
+  catalogueNextActive,
+  catalogueSaveValidation,
+  catalogueStatusChanged,
+  catalogueStatusPrompt,
+  catalogueUpdatePayload,
+} from "../model"
+import {
   draftFromCategory,
-  effectiveInteractionLocked,
   type CatalogueCategory,
   type CatalogueDraft,
   type CatalogueFamily,
@@ -137,29 +143,16 @@ export function useCatalogue() {
   const save = async () => {
     const editingCategory = categories.find((category) => category.id === editingId)
     if (!editingId || !draft || !editingCategory) return
-    const name = draft.name.trim()
-    if (name.length < 2) {
-      setFormError("El nombre debe tener al menos 2 caracteres.")
+    const validationError = catalogueSaveValidation(draft)
+    if (validationError) {
+      setFormError(validationError)
       return
     }
 
-    const imageUrl = draft.image_url.trim()
-    if (imageUrl && !imageUrl.startsWith("https://")) {
-      setFormError("La URL de imagen externa debe usar HTTPS.")
-      return
-    }
-
-    const nextActive = draft.coming_soon ? false : draft.active
-    const statusChanged =
-      editingCategory.active !== nextActive || editingCategory.coming_soon !== draft.coming_soon
-    if (statusChanged) {
+    if (catalogueStatusChanged(editingCategory, draft)) {
       const confirmed = await prompt({
         title: "Confirmar cambio de estado",
-        description: draft.coming_soon
-          ? "La categoría quedará como Próximamente, inactiva y sin interacción en Store."
-          : nextActive
-            ? "La categoría volverá a estar activa y con interacción libre en Store."
-            : "La categoría quedará inactiva y no se publicará en Store.",
+        description: catalogueStatusPrompt(draft.coming_soon, catalogueNextActive(draft)),
         confirmText: "Guardar cambios",
         cancelText: "Seguir editando",
       })
@@ -169,16 +162,7 @@ export function useCatalogue() {
     setSaving(true)
     setFormError(null)
     try {
-      await updateCategory(editingId, {
-        name,
-        description: draft.description.trim() || null,
-        active: nextActive,
-        coming_soon: draft.coming_soon,
-        interaction_locked: effectiveInteractionLocked(draft),
-        medusa_category_id: draft.medusa_category_id || null,
-        image_file_id: draft.image_file_id,
-        image_url: imageUrl || null,
-      })
+      await updateCategory(editingId, catalogueUpdatePayload(draft))
       toast.success("Tarjeta de catálogo guardada.")
       cancelEditing()
       await load()
