@@ -24,6 +24,30 @@ type RequestOptions = {
 
 const ACCOUNT_READ_TIMEOUT_MS = 6_000
 
+function accountHeaders(path: string, options: RequestOptions): Record<string, string> {
+  return {
+    accept: "application/json",
+    ...(options.body ? { "content-type": "application/json" } : {}),
+    ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+    ...(path.startsWith("/store/") ? { "x-publishable-api-key": PUBLISHABLE_KEY } : {}),
+    ...(options.headers ?? {}),
+  }
+}
+
+function accountErrorMessage(payload: { message?: string; error?: string } | null): string {
+  return payload?.message ?? payload?.error ?? "No se pudo completar la operación de cuenta."
+}
+
+type RequestFailure = { retry: true } | { retry: false; error: unknown }
+
+function classifyRequestError(error: unknown, attempt: number, attempts: number): RequestFailure {
+  if (error instanceof StoreApiError) return { retry: false, error }
+  const timedOut = error instanceof Error && error.name === "AbortError"
+  if (timedOut && attempt < attempts) return { retry: true }
+  if (timedOut) return { retry: false, error: new StoreApiError("La cuenta tardó demasiado en responder.", 504) }
+  return { retry: false, error }
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET"
   const attempts = options.retry === false ? 1 : method === "GET" ? 2 : 1
@@ -36,13 +60,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     try {
       const response = await fetch(`${BACKEND}${path}`, {
         method,
-        headers: {
-          accept: "application/json",
-          ...(options.body ? { "content-type": "application/json" } : {}),
-          ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
-          ...(path.startsWith("/store/") ? { "x-publishable-api-key": PUBLISHABLE_KEY } : {}),
-          ...(options.headers ?? {}),
-        },
+        headers: accountHeaders(path, options),
         body: options.body ? JSON.stringify(options.body) : undefined,
         cache: "no-store",
         signal: controller.signal,
@@ -51,21 +69,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
         | { message?: string; error?: string }
         | null
       if (!response.ok) {
-        throw new StoreApiError(
-          payload?.message ?? payload?.error ?? "No se pudo completar la operación de cuenta.",
-          response.status,
-        )
+        throw new StoreApiError(accountErrorMessage(payload), response.status)
       }
       return payload as T
     } catch (error) {
-      if (error instanceof StoreApiError) throw error
-      const timedOut = error instanceof Error && error.name === "AbortError"
-      if (!timedOut || attempt >= attempts) {
-        if (timedOut) {
-          throw new StoreApiError("La cuenta tardó demasiado en responder.", 504)
-        }
-        throw error
-      }
+      const failure = classifyRequestError(error, attempt, attempts)
+      if (failure.retry) continue
+      throw failure.error
     } finally {
       clearTimeout(timer)
     }

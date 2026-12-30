@@ -59,6 +59,34 @@ type RequestOptions = {
   retryStatuses?: number[]
 }
 
+function storeHeaders(options: RequestOptions): Record<string, string> {
+  return {
+    "x-publishable-api-key": PUBLISHABLE_KEY,
+    accept: "application/json",
+    ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+    ...(options.body ? { "content-type": "application/json" } : {}),
+  }
+}
+
+function storeErrorMessage(
+  payload: { message?: string; error?: string } | null,
+  status: number,
+): string {
+  return payload?.message ??
+    payload?.error ??
+    (status === 404
+      ? "El recurso no está disponible."
+      : "No se pudo completar la operación comercial.")
+}
+
+function storeFetchError(error: unknown): StoreApiError {
+  if (error instanceof StoreApiError) return error
+  if (error instanceof Error && error.name === "AbortError") {
+    return new StoreApiError("La tienda tardó demasiado en responder.", 504)
+  }
+  return new StoreApiError("No se pudo conectar con la tienda.", 503)
+}
+
 async function storeFetchOnce<T>(path: string, options: RequestOptions): Promise<T> {
   const controller = new AbortController()
   const timeout = setTimeout(
@@ -70,12 +98,7 @@ async function storeFetchOnce<T>(path: string, options: RequestOptions): Promise
   try {
     const response = await fetch(`${BACKEND}/store${path}`, {
       method,
-      headers: {
-        "x-publishable-api-key": PUBLISHABLE_KEY,
-        accept: "application/json",
-        ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
-        ...(options.body ? { "content-type": "application/json" } : {}),
-      },
+      headers: storeHeaders(options),
       body: options.body ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
       cache: options.cache ?? "no-store",
@@ -86,22 +109,12 @@ async function storeFetchOnce<T>(path: string, options: RequestOptions): Promise
       | null
 
     if (!response.ok) {
-      const message =
-        payload?.message ??
-        payload?.error ??
-        (response.status === 404
-          ? "El recurso no está disponible."
-          : "No se pudo completar la operación comercial.")
-      throw new StoreApiError(message, response.status)
+      throw new StoreApiError(storeErrorMessage(payload, response.status), response.status)
     }
 
     return payload as T
   } catch (error) {
-    if (error instanceof StoreApiError) throw error
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new StoreApiError("La tienda tardó demasiado en responder.", 504)
-    }
-    throw new StoreApiError("No se pudo conectar con la tienda.", 503)
+    throw storeFetchError(error)
   } finally {
     clearTimeout(timeout)
   }
@@ -253,39 +266,62 @@ function normalizeCardVisualMetadata(metadata: unknown): unknown {
  * La validación vive en `lib/commerce/card-visual`; aquí solo se normaliza el
  * producto comercial.
  */
-function normalizeProduct(raw: RawProduct): CommerceProduct | null {
-  if (!raw.id || !raw.handle || !raw.title) return null
+function variantOnSale(
+  priceListType: string | null | undefined,
+  originalAmount: number | null | undefined,
+  calculatedAmount: number | null | undefined,
+): boolean {
+  return priceListType === "sale" &&
+    typeof originalAmount === "number" &&
+    typeof calculatedAmount === "number" &&
+    originalAmount > calculatedAmount
+}
 
-  const variants = sortByWeight(
-    (raw.variants ?? [])
-      .filter((variant): variant is RawVariant & { id: string } => Boolean(variant.id))
-      .map((variant) => ({
-        id: variant.id,
-        title: variant.title ?? "",
-        sku: variant.sku ?? null,
-        grams: typeof variant.weight === "number" ? variant.weight : null,
-        manageInventory: Boolean(variant.manage_inventory),
-        allowBackorder: Boolean(variant.allow_backorder),
-        inventoryQuantity:
-          typeof variant.inventory_quantity === "number" ? variant.inventory_quantity : null,
-        price:
-          typeof variant.calculated_price?.calculated_amount === "number"
-            ? variant.calculated_price.calculated_amount
-            : null,
-        originalPrice:
-          typeof variant.calculated_price?.original_amount === "number"
-            ? variant.calculated_price.original_amount
-            : null,
-        onSale:
-          variant.calculated_price?.calculated_price?.price_list_type === "sale" &&
-          typeof variant.calculated_price?.original_amount === "number" &&
-          typeof variant.calculated_price?.calculated_amount === "number" &&
-          variant.calculated_price.original_amount > variant.calculated_price.calculated_amount,
-        currencyCode: variant.calculated_price?.currency_code ?? null,
-      })),
-  )
+function normalizeVariant(variant: RawVariant & { id: string }): CommerceVariant {
+  const calculated = variant.calculated_price
+  const originalAmount = calculated?.original_amount
+  const calculatedAmount = calculated?.calculated_amount
+  const priceListType = calculated?.calculated_price?.price_list_type
+  return {
+    id: variant.id,
+    title: variant.title ?? "",
+    sku: variant.sku ?? null,
+    grams: typeof variant.weight === "number" ? variant.weight : null,
+    manageInventory: Boolean(variant.manage_inventory),
+    allowBackorder: Boolean(variant.allow_backorder),
+    inventoryQuantity:
+      typeof variant.inventory_quantity === "number" ? variant.inventory_quantity : null,
+    price: typeof calculatedAmount === "number" ? calculatedAmount : null,
+    originalPrice: typeof originalAmount === "number" ? originalAmount : null,
+    onSale: variantOnSale(priceListType, originalAmount, calculatedAmount),
+    currencyCode: calculated?.currency_code ?? null,
+  }
+}
 
-  const images = [
+function normalizeCollection(raw: RawProduct["collection"]): CommerceCollection | null {
+  if (!raw?.id || !raw.handle || !raw.title) return null
+  return {
+    id: raw.id,
+    handle: raw.handle,
+    title: raw.title,
+  }
+}
+
+function normalizeCategories(raw: RawProduct["categories"]): CommerceCategory[] {
+  return (raw ?? [])
+    .filter(
+      (category): category is { id: string; handle: string; name: string } =>
+        Boolean(category.id && category.handle && category.name),
+    )
+    .map((category) => ({
+      id: category.id,
+      handle: category.handle,
+      name: category.name,
+    }))
+}
+
+function productImages(raw: RawProduct): string[] {
+  return [
     ...new Set(
       [
         ...(raw.images ?? []).map((image) => publicMediaUrl(image.url)).filter((url): url is string => Boolean(url)),
@@ -293,6 +329,35 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
       ].filter((url): url is string => Boolean(url)),
     ),
   ]
+}
+
+function productCardVisual(raw: RawProduct): CommerceProduct["cardVisual"] {
+  const visual = parseCardVisualOverrides(normalizeCardVisualMetadata(raw.metadata))
+  if (!visual) return null
+  return {
+    ...visual,
+    swapUrl: publicMediaUrl(visual.swapUrl) || null,
+    overlayUrl: publicMediaUrl(visual.overlayUrl) || null,
+    fullUrl: publicMediaUrl(visual.fullUrl) || null,
+  }
+}
+
+// Compatibilidad temporal de lectura con productos importados antes del
+// cambio de nombre. La importación nueva escribe `jovy_legacy_specs`.
+function rawSpecs(raw: RawProduct): unknown {
+  return raw.metadata?.jovy_specs ??
+    raw.metadata?.jovy_legacy_specs ??
+    raw.metadata?.jovy_official_specs
+}
+
+function normalizeProduct(raw: RawProduct): CommerceProduct | null {
+  if (!raw.id || !raw.handle || !raw.title) return null
+
+  const variants = sortByWeight(
+    (raw.variants ?? [])
+      .filter((variant): variant is RawVariant & { id: string } => Boolean(variant.id))
+      .map(normalizeVariant),
+  )
 
   return {
     id: raw.id,
@@ -301,43 +366,12 @@ function normalizeProduct(raw: RawProduct): CommerceProduct | null {
     title: raw.title,
     description: raw.description ?? null,
     thumbnail: publicMediaUrl(raw.thumbnail) || null,
-    images,
-    // Compatibilidad temporal de lectura con productos importados antes del
-    // cambio de nombre. La importación nueva escribe `jovy_legacy_specs`.
-    specs: normalizeSpecs(
-      raw.metadata?.jovy_specs ??
-        raw.metadata?.jovy_legacy_specs ??
-        raw.metadata?.jovy_official_specs,
-    ),
-    categories: (raw.categories ?? [])
-      .filter(
-        (category): category is { id: string; handle: string; name: string } =>
-          Boolean(category.id && category.handle && category.name),
-      )
-      .map((category) => ({
-        id: category.id,
-        handle: category.handle,
-        name: category.name,
-      })),
-    collection:
-      raw.collection?.id && raw.collection.handle && raw.collection.title
-        ? {
-            id: raw.collection.id,
-            handle: raw.collection.handle,
-            title: raw.collection.title,
-          }
-        : null,
+    images: productImages(raw),
+    specs: normalizeSpecs(rawSpecs(raw)),
+    categories: normalizeCategories(raw.categories),
+    collection: normalizeCollection(raw.collection),
     variants,
-    cardVisual: (() => {
-      const visual = parseCardVisualOverrides(normalizeCardVisualMetadata(raw.metadata))
-      if (!visual) return null
-      return {
-        ...visual,
-        swapUrl: publicMediaUrl(visual.swapUrl) || null,
-        overlayUrl: publicMediaUrl(visual.overlayUrl) || null,
-        fullUrl: publicMediaUrl(visual.fullUrl) || null,
-      }
-    })(),
+    cardVisual: productCardVisual(raw),
   }
 }
 
@@ -591,40 +625,47 @@ export type CheckoutPayment =
   | { kind: "free" | "manual" }
   | { kind: "stripe"; publishableKey: string; clientSecret: string; sessionId: string; amount: number; cartVersion: string }
 
-function normalizeCart(raw: RawCart): StoreCart | null {
-  if (!raw.id) return null
-  const items = (raw.items ?? [])
-    .filter((item): item is RawLineItem & { id: string } => Boolean(item.id))
-    .map((item) => {
-      const quantity = typeof item.quantity === "number" ? item.quantity : 0
-      const unitPrice = typeof item.unit_price === "number" ? item.unit_price : 0
-      const gross = unitPrice * quantity
-      const discountTotal =
-        typeof item.discount_total === "number" ? item.discount_total : 0
-      return {
-        id: item.id,
-        variantId: item.variant_id ?? null,
-        productId: item.product_id ?? null,
-        productHandle: item.product_handle ?? null,
-        productTitle: item.product_title ?? "Producto",
-        variantTitle: item.variant_title ?? "",
-        thumbnail: publicMediaUrl(item.thumbnail) || null,
-        quantity,
-        unitPrice,
-        total: typeof item.total === "number" ? item.total : gross - discountTotal,
-        discountTotal,
-        availability: unknownAvailability(quantity),
-      }
-    })
-
+function normalizeCartItem(item: RawLineItem & { id: string }) {
+  const quantity = typeof item.quantity === "number" ? item.quantity : 0
+  const unitPrice = typeof item.unit_price === "number" ? item.unit_price : 0
+  const gross = unitPrice * quantity
+  const discountTotal =
+    typeof item.discount_total === "number" ? item.discount_total : 0
   return {
-    id: raw.id,
+    id: item.id,
+    variantId: item.variant_id ?? null,
+    productId: item.product_id ?? null,
+    productHandle: item.product_handle ?? null,
+    productTitle: item.product_title ?? "Producto",
+    variantTitle: item.variant_title ?? "",
+    thumbnail: publicMediaUrl(item.thumbnail) || null,
+    quantity,
+    unitPrice,
+    total: typeof item.total === "number" ? item.total : gross - discountTotal,
+    discountTotal,
+    availability: unknownAvailability(quantity),
+  }
+}
+
+function normalizePromotion(promotion: RawPromotion & { code: string }) {
+  return {
+    id: promotion.id ?? promotion.code,
+    code: promotion.code,
+    isAutomatic: Boolean(promotion.is_automatic),
+  }
+}
+
+function normalizeCartIdentity(raw: RawCart) {
+  return {
     regionId: raw.region_id ?? null,
     salesChannelId: raw.sales_channel_id ?? null,
     currencyCode: raw.currency_code ?? "mxn",
     email: raw.email ?? null,
-    items,
-    itemCount: items.reduce((count, item) => count + item.quantity, 0),
+  }
+}
+
+function normalizeCartAmounts(raw: RawCart) {
+  return {
     // Medusa define `subtotal` como item_subtotal + shipping_subtotal; el
     // resumen del comprador necesita solo la mercancía para que el desglose
     // «subtotal + envío = total» cuadre.
@@ -633,18 +674,35 @@ function normalizeCart(raw: RawCart): StoreCart | null {
     taxTotal: raw.tax_total ?? 0,
     discountTotal: raw.discount_total ?? 0,
     total: raw.total ?? 0,
+  }
+}
+
+function normalizeCartMeta(raw: RawCart) {
+  return {
+    shippingMethodId: raw.shipping_methods?.[0]?.id ?? null,
+    completedAt: raw.completed_at ?? null,
+    updatedAt: raw.updated_at ?? null,
+  }
+}
+
+function normalizeCart(raw: RawCart): StoreCart | null {
+  if (!raw.id) return null
+  const items = (raw.items ?? [])
+    .filter((item): item is RawLineItem & { id: string } => Boolean(item.id))
+    .map(normalizeCartItem)
+
+  return {
+    id: raw.id,
+    ...normalizeCartIdentity(raw),
+    items,
+    itemCount: items.reduce((count, item) => count + item.quantity, 0),
+    ...normalizeCartAmounts(raw),
     promotions: (raw.promotions ?? [])
       .filter((promotion): promotion is RawPromotion & { code: string } =>
         Boolean(promotion.code),
       )
-      .map((promotion) => ({
-        id: promotion.id ?? promotion.code,
-        code: promotion.code,
-        isAutomatic: Boolean(promotion.is_automatic),
-      })),
-    shippingMethodId: raw.shipping_methods?.[0]?.id ?? null,
-    completedAt: raw.completed_at ?? null,
-    updatedAt: raw.updated_at ?? null,
+      .map(normalizePromotion),
+    ...normalizeCartMeta(raw),
   }
 }
 
@@ -803,6 +861,16 @@ export async function getCheckoutDraft(cartId: string) {
 
 export type CheckoutDraft = Awaited<ReturnType<typeof getCheckoutDraft>>
 
+function variantCanFulfill(
+  variant: RawVariant | undefined,
+  existingQuantity: number,
+  quantity: number,
+): boolean {
+  if (typeof variant?.calculated_price?.calculated_amount !== "number") return false
+  if (!variant.manage_inventory || variant.allow_backorder) return true
+  return (variant.inventory_quantity ?? 0) >= existingQuantity + quantity
+}
+
 /** Consulta la oferta actual en el contexto del mismo carrito y canal. */
 export async function canReorderVariant(cart: StoreCart, productId: string, variantId: string, quantity: number) {
   if (!cart.regionId || !cart.salesChannelId) return false
@@ -816,10 +884,8 @@ export async function canReorderVariant(cart: StoreCart, productId: string, vari
       `/products/${encodeURIComponent(productId)}?${search}`,
     )
     const variant = product?.variants?.find((item) => item.id === variantId)
-    if (typeof variant?.calculated_price?.calculated_amount !== "number") return false
     const existingQuantity = cart.items.find((item) => item.variantId === variantId)?.quantity ?? 0
-    return !variant.manage_inventory || variant.allow_backorder ||
-      (variant.inventory_quantity ?? 0) >= existingQuantity + quantity
+    return variantCanFulfill(variant, existingQuantity, quantity)
   } catch (error) {
     if (error instanceof StoreApiError && error.status === 404) return false
     throw error
@@ -1056,25 +1122,33 @@ async function usableCustomerToken(token?: string | null) {
   }
 }
 
-export async function prepareStorePayment(
-  cartId: string,
-  token?: string | null,
-  expected?: { sessionId: string; cartVersion: string },
-): Promise<CheckoutPayment> {
-  const customerToken = await usableCustomerToken(token)
-  const cart = await paymentCart(cartId)
+type PaymentCart = Awaited<ReturnType<typeof paymentCart>>
+type ReadyPaymentCart = PaymentCart & {
+  id: string
+  email: string
+  items: NonNullable<PaymentCart["items"]>
+  shipping_methods: NonNullable<PaymentCart["shipping_methods"]>
+}
+type PaymentExpectation = { sessionId: string; cartVersion: string } | undefined
+type PaymentRequestOptions = { method: "POST"; token?: string }
+
+function assertCartReady(cart: PaymentCart): asserts cart is ReadyPaymentCart {
   if (cart.completed_at) throw new StoreApiError("Este carrito ya fue completado.", 409)
   if (!cart.email || !cart.shipping_methods?.length || !cart.items?.length) {
     throw new StoreApiError("Completa los datos de contacto y envío antes de pagar.", 400)
   }
-  const provider = paymentProvider(cart)
-  const stale = () => new StoreApiError("El pago ya no coincide con el carrito. Vuelve a revisar el total.", 409)
-  if (!provider) {
-    if (expected) throw stale()
-    return { kind: "free" }
-  }
+}
 
-  const requestOptions = { method: "POST" as const, token: customerToken }
+function stalePaymentError(): StoreApiError {
+  return new StoreApiError("El pago ya no coincide con el carrito. Vuelve a revisar el total.", 409)
+}
+
+async function ensurePaymentCollection(
+  cartId: string,
+  cart: ReadyPaymentCart,
+  expected: PaymentExpectation,
+  requestOptions: PaymentRequestOptions,
+): Promise<NativePaymentCollection & { id: string }> {
   let collection = cart.payment_collection
   if (!collection && !expected) {
     const result = await storeFetch<{ payment_collection?: NativePaymentCollection }>(
@@ -1082,8 +1156,18 @@ export async function prepareStorePayment(
     )
     collection = result.payment_collection
   }
-  if (!collection?.id || collection.amount !== cart.total || collection.currency_code !== "mxn") throw stale()
+  if (!collection?.id || collection.amount !== cart.total || collection.currency_code !== "mxn") {
+    throw stalePaymentError()
+  }
+  return { ...collection, id: collection.id }
+}
 
+async function ensurePaymentSession(
+  collection: NativePaymentCollection & { id: string },
+  provider: string,
+  expected: PaymentExpectation,
+  requestOptions: PaymentRequestOptions,
+): Promise<NativePaymentSession | undefined> {
   let session = collection.payment_sessions?.find((item) => item.provider_id === provider)
   if (!session && !expected && !collection.payment_sessions?.length) {
     const result = await storeFetch<{ payment_collection?: NativePaymentCollection }>(
@@ -1092,15 +1176,41 @@ export async function prepareStorePayment(
     )
     session = result.payment_collection?.payment_sessions?.find((item) => item.provider_id === provider)
   }
-  if (provider === MANUAL_PROVIDER && session?.id && !expected) return { kind: "manual" }
-  const stripeSession = matchingStripeSession(cart, session)
-  const cartVersion = createHash("sha256").update(JSON.stringify([
+  return session
+}
+
+function cartVersionFor(cart: ReadyPaymentCart): string {
+  return createHash("sha256").update(JSON.stringify([
     cart.id, cart.updated_at, cart.total,
     cart.items.map(({ id, quantity, total }) => [id, quantity, total]).sort(),
     cart.shipping_methods.map(({ id }) => id).sort(),
     cart.promotions?.map(({ id, code }) => [id, code]).sort(),
   ])).digest("hex")
-  if (!stripeSession || (expected && (stripeSession.sessionId !== expected.sessionId || cartVersion !== expected.cartVersion))) throw stale()
+}
+
+export async function prepareStorePayment(
+  cartId: string,
+  token?: string | null,
+  expected?: { sessionId: string; cartVersion: string },
+): Promise<CheckoutPayment> {
+  const customerToken = await usableCustomerToken(token)
+  const cart = await paymentCart(cartId)
+  assertCartReady(cart)
+  const provider = paymentProvider(cart)
+  if (!provider) {
+    if (expected) throw stalePaymentError()
+    return { kind: "free" }
+  }
+
+  const requestOptions = { method: "POST" as const, token: customerToken }
+  const collection = await ensurePaymentCollection(cartId, cart, expected, requestOptions)
+  const session = await ensurePaymentSession(collection, provider, expected, requestOptions)
+  if (provider === MANUAL_PROVIDER && session?.id && !expected) return { kind: "manual" }
+  const stripeSession = matchingStripeSession(cart, session)
+  const cartVersion = cartVersionFor(cart)
+  if (!stripeSession || (expected && (stripeSession.sessionId !== expected.sessionId || cartVersion !== expected.cartVersion))) {
+    throw stalePaymentError()
+  }
 
   return { kind: "stripe", publishableKey: process.env.STRIPE_PUBLISHABLE_KEY!, amount: cart.total, cartVersion, ...stripeSession }
 }
