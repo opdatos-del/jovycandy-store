@@ -13,6 +13,35 @@ import { resolveDeploymentEnvironment } from "@jovy/lib/jovy/runtime-configurati
 
 type OrderRow = { id?: string; display_id?: number | null; email?: string | null }
 
+type ParsedReference = NonNullable<ReturnType<typeof parseOrderReference>>
+
+function orderFilters(reference: ParsedReference) {
+  return reference.kind === "id"
+    ? { id: reference.id }
+    : { display_id: String(reference.displayId) }
+}
+
+function previewEnabled(): boolean {
+  return (
+    process.env.JOVY_ORDER_RECOVERY_PREVIEW?.trim() === "true" &&
+    process.env.JOVY_DEMO_MODE?.trim() === "true" &&
+    resolveDeploymentEnvironment() === "development"
+  )
+}
+
+async function sendRecoveryLink(order: OrderRow & { id: string }, secret: string) {
+  const storefront = (process.env.PUBLIC_STOREFRONT_URL ?? "http://localhost:3000")
+    .replace(/\/+$/, "")
+  const token = createGuestOrderToken(order.id, secret)
+  const link = `${storefront}/es/pedido/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`
+  const mail = await sendOrderRecoveryEmail({
+    to: order.email as string,
+    orderLabel: `#${order.display_id ?? ""}`.trim(),
+    link,
+  })
+  return { delivered: mail.delivered, link }
+}
+
 /**
  * Envía por correo el enlace firmado del pedido cuando el folio y el correo
  * coinciden. Responde 202 siempre que la solicitud sea válida: no confirma si
@@ -39,14 +68,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const filters =
-    reference.kind === "id"
-      ? { id: reference.id }
-      : { display_id: String(reference.displayId) }
   const { data } = await query.graph({
     entity: "order",
     fields: ["id", "display_id", "email"],
-    filters,
+    filters: orderFilters(reference),
   })
   const order = (data as OrderRow[]).find((row) =>
     emailsMatch(row.email, parsed.data.email),
@@ -61,22 +86,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     return res.status(202).json({ accepted: true })
   }
 
-  const storefront = (process.env.PUBLIC_STOREFRONT_URL ?? "http://localhost:3000")
-    .replace(/\/+$/, "")
-  const token = createGuestOrderToken(order.id, secret)
-  const link = `${storefront}/es/pedido/${encodeURIComponent(order.id)}?token=${encodeURIComponent(token)}`
-  const mail = await sendOrderRecoveryEmail({
-    to: order.email as string,
-    orderLabel: `#${order.display_id ?? ""}`.trim(),
-    link,
-  })
+  const { delivered, link } = await sendRecoveryLink(order as OrderRow & { id: string }, secret)
 
   const body: { accepted: true; previewUrl?: string } = { accepted: true }
-  const previewEnabled =
-    process.env.JOVY_ORDER_RECOVERY_PREVIEW?.trim() === "true" &&
-    process.env.JOVY_DEMO_MODE?.trim() === "true" &&
-    resolveDeploymentEnvironment() === "development"
-  if (!mail.delivered && previewEnabled) {
+  if (!delivered && previewEnabled()) {
     body.previewUrl = link
   }
   return res.status(202).json(body)
