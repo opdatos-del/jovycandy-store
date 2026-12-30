@@ -2,17 +2,22 @@
 import { notFound } from "next/navigation"
 import { cache } from "react"
 
-import { ProductDetail } from "@/features/catalog/product-detail"
 import { CatalogError } from "@/features/catalog/catalog-error"
-import type { CatalogProduct, ViewableProduct } from "@/features/catalog/product-card"
+import { ProductDetail } from "@/features/catalog/product-detail"
+import {
+  catalogProductWith,
+  ownRatingPromise,
+  productCategoryName,
+  relatedProductsFor,
+  viewableProductsOf,
+} from "@/features/catalog/product-page-model"
+import type { CatalogProduct } from "@/features/catalog/product-card"
 import { getHomeContentFresh } from "@/lib/cms/client"
-import { getCustomerProductRating } from "@/lib/medusa/customer"
 import { getCustomerToken } from "@/lib/medusa/customer-session"
 import { getProductRatingSummaries } from "@/lib/medusa/ratings"
 import {
   getCommerceProduct,
   getMexicoRegion,
-  StoreApiError,
 } from "@/lib/medusa/store"
 import { getDictionary, isLocale, type Locale } from "@/lib/i18n"
 
@@ -57,24 +62,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
     getMexicoRegion().catch(() => null),
   ])
   if (!content.productsAvailable) return <CatalogError />
-  const viewableProducts: ViewableProduct[] = content.products.filter(
-    (item): item is ViewableProduct => Boolean(item.handle),
-  )
+  const viewableProducts = viewableProductsOf(content.products)
   const product = viewableProducts.find((item) => item.handle === handle)
   if (!product) notFound()
 
-  const collection = viewableProducts
-
-  const relatedByFamily = collection.filter(
-    (item) =>
-      item.id !== product.id &&
-      (item.family?.id === product.family?.id ||
-        item.categoryKeys.some((key) => product.categoryKeys.includes(key))),
-  )
-  const relatedProducts = (relatedByFamily.length
-    ? relatedByFamily
-    : collection.filter((item) => item.id !== product.id)
-  ).slice(0, 4)
+  const relatedProducts = relatedProductsFor(viewableProducts, product)
 
   // Solo se consultan el producto pedido y los relacionados visibles, en vez
   // del listado comercial completo del catálogo en cada render de la ficha.
@@ -92,56 +84,16 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const commerce = commerceByHandle.get(product.handle) ?? null
   const token = await getCustomerToken()
   const ratingProductIds = commerceResults.flatMap((item) => (item ? [item.id] : []))
-  const ownRatingPromise: Promise<{ signedIn: boolean; rating: number | null }> =
-    token && commerce
-      ? getCustomerProductRating(token, commerce.id, { timeoutMs: 2_000, retry: false })
-          .then((result) => ({
-            signedIn: true,
-            rating:
-              typeof result.rating === "number" &&
-              Number.isInteger(result.rating) &&
-              result.rating >= 1 &&
-              result.rating <= 5
-                ? result.rating
-                : null,
-          }))
-          .catch((error: unknown) => {
-            if (error instanceof StoreApiError && error.status === 401) {
-              return { signedIn: false, rating: null }
-            }
-            // Un fallo transitorio no convierte al cliente en invitado.
-            return { signedIn: true, rating: null }
-          })
-      : Promise.resolve({ signedIn: Boolean(token), rating: null })
   const [ratingSummaries, ratingViewer] = await Promise.all([
     getProductRatingSummaries(ratingProductIds),
-    ownRatingPromise,
+    ownRatingPromise(token, commerce),
   ])
 
-  const categoryName =
-    content.categories.find(
-      (category) =>
-        category.active &&
-        (product.categoryKeys.includes(category.key) ||
-          (category.medusaCategoryId &&
-            commerce?.categories.some((item) => item.id === category.medusaCategoryId))),
-    )?.name ??
-    commerce?.categories[0]?.name ??
-    null
+  const categoryName = productCategoryName(content, product, commerce)
 
-  const related: CatalogProduct[] = relatedProducts.map((item) => {
-    const relatedCommerce = commerceByHandle.get(item.handle) ?? null
-    return {
-      ...item,
-      commerce: relatedCommerce,
-      rating: relatedCommerce ? ratingSummaries.get(relatedCommerce.id) ?? null : null,
-    }
-  })
-  const catalogProduct: CatalogProduct = {
-    ...product,
-    commerce,
-    rating: commerce ? ratingSummaries.get(commerce.id) ?? null : null,
-  }
+  const related: CatalogProduct[] = relatedProducts.map((item) =>
+    catalogProductWith(item, commerceByHandle.get(item.handle) ?? null, ratingSummaries))
+  const catalogProduct = catalogProductWith(product, commerce, ratingSummaries)
 
   return (
     <ProductDetail
