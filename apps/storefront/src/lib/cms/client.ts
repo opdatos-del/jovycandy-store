@@ -275,29 +275,35 @@ function asText(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value : null
 }
 
-export async function getEditorialPage(
+function validEditorialSlug(slug: string): boolean {
+  if (slug.length > EDITORIAL_PAGE_SLUG_MAX_LENGTH) return false
+  return EDITORIAL_PAGE_SLUG_PATTERN.test(slug)
+}
+
+function pickTranslationText(
+  localized: RawEditorialPageTranslation | null | undefined,
+  fallback: RawEditorialPageTranslation | null | undefined,
+  key: "title" | "excerpt" | "body",
+): string | null {
+  return asText(localized?.[key]) ?? asText(fallback?.[key])
+}
+
+function pickSeoText(
+  localized: RawEditorialPageSeo | null | undefined,
+  fallback: RawEditorialPageSeo | null | undefined,
+  key: "title" | "description" | "image_file_id",
+): string | null {
+  return asText(localized?.[key]) ?? asText(fallback?.[key])
+}
+
+function editorialPageFrom(
+  raw: RawEditorialPage,
   slug: string,
   locale: Locale,
-): Promise<EditorialPageResult> {
-  if (
-    slug.length > EDITORIAL_PAGE_SLUG_MAX_LENGTH ||
-    !EDITORIAL_PAGE_SLUG_PATTERN.test(slug)
-  ) {
-    return { status: "not-found" }
-  }
-
-  const result = await jovyFetchJson<RawEditorialPageResponse>(
-    `/store/jovy/content/pages/${encodeURIComponent(slug)}`,
-  )
-  if (result.status === "not-found") return { status: "not-found" }
-  if (result.status === "unavailable") return { status: "unavailable" }
-
-  const raw = result.data?.page
-  if (!raw) return { status: "unavailable" }
-
+): EditorialPageResult {
   const localized = raw.translations?.[locale] ?? null
   const fallback = raw.translations?.es ?? null
-  const title = asText(localized?.title) ?? asText(fallback?.title)
+  const title = pickTranslationText(localized, fallback, "title")
   if (!title) return { status: "unavailable" }
 
   const updatedAt = asText(raw.updated_at)
@@ -311,17 +317,36 @@ export async function getEditorialPage(
     page: {
       slug: asText(raw.slug) || slug,
       title,
-      excerpt: asText(localized?.excerpt) ?? asText(fallback?.excerpt) ?? null,
-      body: asText(localized?.body) ?? asText(fallback?.body) ?? null,
+      excerpt: pickTranslationText(localized, fallback, "excerpt"),
+      body: pickTranslationText(localized, fallback, "body"),
       seo: {
-        title: asText(seoLocalized?.title) ?? asText(seoFallback?.title),
-        description: asText(seoLocalized?.description) ?? asText(seoFallback?.description),
-        imageFileId: asText(seoLocalized?.image_file_id) ?? asText(seoFallback?.image_file_id),
+        title: pickSeoText(seoLocalized, seoFallback, "title"),
+        description: pickSeoText(seoLocalized, seoFallback, "description"),
+        imageFileId: pickSeoText(seoLocalized, seoFallback, "image_file_id"),
       },
       publishedAt: asText(raw.published_at),
       updatedAt,
     },
   }
+}
+
+export async function getEditorialPage(
+  slug: string,
+  locale: Locale,
+): Promise<EditorialPageResult> {
+  if (!validEditorialSlug(slug)) {
+    return { status: "not-found" }
+  }
+
+  const result = await jovyFetchJson<RawEditorialPageResponse>(
+    `/store/jovy/content/pages/${encodeURIComponent(slug)}`,
+  )
+  if (result.status !== "ok") return result
+
+  const raw = result.data?.page
+  if (!raw) return { status: "unavailable" }
+
+  return editorialPageFrom(raw, slug, locale)
 }
 
 /** Fallback visual recuperado del sitio oficial mientras el CMS no tenga contenido real. */
@@ -394,36 +419,48 @@ const FALLBACK_CATEGORIES: CmsCategory[] = [
   },
 ]
 
+function normalizeProductFamily(raw: RawProduct): CmsProduct["family"] {
+  const family = raw.family
+  if (!family?.name) return null
+  return {
+    id: family.id ?? family.slug ?? "",
+    slug: family.slug ?? "",
+    name: family.name,
+    cardPreset: family.card_preset ?? null,
+  }
+}
+
 function normalizeProduct(raw: RawProduct): CmsProduct | null {
-  if (!raw.product?.title) return null
+  const product = raw.product
+  if (!product?.title) return null
   return {
     id: raw.id,
-    productId: raw.product.id ?? null,
-    title: raw.product.title,
-    handle: raw.product.handle ?? null,
-    thumbnail: publicMediaUrl(raw.product.thumbnail) || null,
+    productId: product.id ?? null,
+    title: product.title,
+    handle: product.handle ?? null,
+    thumbnail: publicMediaUrl(product.thumbnail) || null,
     commercialMode: raw.commercial_mode === "SELLABLE" ? "SELLABLE" : "CATALOG_ONLY",
     gramaje: raw.gramaje ?? null,
     certifications: Array.isArray(raw.certifications) ? raw.certifications : [],
     isNew: Boolean(raw.is_new),
     categoryKeys: Array.isArray(raw.category_keys) ? raw.category_keys : [],
-    family: raw.family?.name
-      ? {
-          id: raw.family.id ?? raw.family.slug ?? "",
-          slug: raw.family.slug ?? "",
-          name: raw.family.name,
-          cardPreset: raw.family.card_preset ?? null,
-        }
-      : null,
+    family: normalizeProductFamily(raw),
   }
 }
 
+const BANNER_FREQUENCIES = ["every", "session", "daily", "once"] as const
+type BannerFrequency = (typeof BANNER_FREQUENCIES)[number]
+
+function isBannerFrequency(value: unknown): value is BannerFrequency {
+  return typeof value === "string" && (BANNER_FREQUENCIES as readonly string[]).includes(value)
+}
+
+function bannerTranslation(raw: RawBanner, locale: Locale) {
+  return raw.translations?.[locale] ?? raw.translations?.es ?? {}
+}
+
 function normalizeBanner(raw: RawBanner, locale: Locale): CmsBanner {
-  const translation = raw.translations?.[locale] ?? raw.translations?.es ?? {}
-  const frequency =
-    raw.frequency === "every" || raw.frequency === "session" || raw.frequency === "daily" || raw.frequency === "once"
-      ? raw.frequency
-      : "every"
+  const translation = bannerTranslation(raw, locale)
   return {
     id: raw.id,
     title: translation.title ?? "",
@@ -433,7 +470,7 @@ function normalizeBanner(raw: RawBanner, locale: Locale): CmsBanner {
     ctaUrl: raw.cta_url ?? null,
     image: mediaUrl(raw.media_url) || null,
     autoOpen: Boolean(raw.auto_open),
-    frequency,
+    frequency: isBannerFrequency(raw.frequency) ? raw.frequency : "every",
     rotationSeconds: typeof raw.rotation_seconds === "number" ? raw.rotation_seconds : 8,
   }
 }
@@ -462,125 +499,189 @@ export async function getHomeContentFresh(
   return loadHomeContent(locale, includeEvents)
 }
 
+type RawHero = {
+  id: string
+  translations?: Record<string, { title?: string; description?: string; cta_label?: string }>
+  media_url?: string | null
+  cta_url?: string | null
+  background_color?: string | null
+}
+
+type RawLaunch = {
+  id: string
+  product_id?: string | null
+  title?: string | null
+  description?: string | null
+  image_url?: string | null
+}
+
+type AnnouncementSettings = {
+  corporate_message_es?: string | null
+  corporate_message_en?: string | null
+}
+
+function heroTranslation(rawHero: RawHero, locale: Locale) {
+  return rawHero.translations?.[locale] ?? rawHero.translations?.es
+}
+
+function normalizeHero(payload: { hero_items?: RawHero[] } | null, locale: Locale): HomeContent["hero"] {
+  const rawHero = payload?.hero_items?.[0]
+  if (!rawHero) return null
+  const translation = heroTranslation(rawHero, locale)
+  return {
+    id: rawHero.id,
+    title: translation?.title ?? "",
+    description: translation?.description ?? null,
+    ctaLabel: translation?.cta_label ?? null,
+    ctaUrl: rawHero.cta_url ?? null,
+    image: mediaUrl(rawHero.media_url) || null,
+    backgroundColor: rawHero.background_color ?? null,
+  }
+}
+
+function normalizeCategory(item: RawCategory): CmsCategory {
+  const fallback = FALLBACK_CATEGORIES.find((category) => category.key === item.key)
+  return {
+    key: item.key,
+    name: item.name,
+    description: item.description ?? null,
+    image: mediaUrl(item.image_url) || null,
+    logo: fallback?.image ?? null,
+    hoverImage: fallback?.hoverImage ?? null,
+    accent: fallback?.accent ?? "#00AFAA",
+    active: item.active !== false,
+    comingSoon: Boolean(item.coming_soon),
+    interactionLocked: Boolean(item.interaction_locked),
+    medusaCategoryId: item.medusa_category_id ?? null,
+  }
+}
+
+function normalizeCategories(categories: RawCategory[] | undefined): CmsCategory[] {
+  return (categories ?? [])
+    .filter((item) => item.key && item.name)
+    .map(normalizeCategory)
+}
+
+function normalizeProducts(products: RawProduct[] | undefined): CmsProduct[] {
+  return (products ?? [])
+    .map(normalizeProduct)
+    .filter((product): product is CmsProduct => Boolean(product))
+}
+
+function normalizeEvent(event: RawEvent, locale: Locale): CmsEvent {
+  return {
+    id: event.id,
+    title: (locale === "en" ? event.title_en : null) || event.title || "Jovy",
+    description: event.description ?? null,
+    image: mediaUrl(event.image_url ?? (event.media_type !== "video" ? event.media_url : null)) || null,
+    video: mediaUrl(event.video_url ?? (event.media_type === "video" ? event.media_url : null)) || null,
+    startsAt: event.starts_at ?? null,
+  }
+}
+
+function normalizeEvents(events: RawEvent[] | undefined, locale: Locale): CmsEvent[] {
+  return (events ?? [])
+    .filter((event) => event.id)
+    .map((event) => normalizeEvent(event, locale))
+}
+
+function normalizeGalleryItem(item: RawGalleryItem): CmsGalleryItem {
+  return {
+    id: item.id,
+    title: item.title ?? "Casa Jovy",
+    description: item.description ?? null,
+    image: mediaUrl(item.media_url),
+  }
+}
+
+function normalizeGallery(items: RawGalleryItem[] | undefined): CmsGalleryItem[] {
+  return (items ?? [])
+    .filter((item) => item.media_url)
+    .map(normalizeGalleryItem)
+}
+
+function normalizeBrandLogo(logo: RawBrandLogo): CmsFamilyLogo {
+  return {
+    id: logo.id,
+    name: logo.name ?? "",
+    image: mediaUrl(logo.media_url),
+    familyIds: Array.isArray(logo.family_ids) ? logo.family_ids.filter(Boolean) : [],
+    familySlugs: Array.isArray(logo.family_slugs) ? logo.family_slugs.filter(Boolean) : [],
+  }
+}
+
+function normalizeLogos(logos: RawBrandLogo[] | undefined): CmsFamilyLogo[] {
+  return (logos ?? [])
+    .map(normalizeBrandLogo)
+    .filter((logo) => Boolean(logo.image))
+}
+
+function normalizeBanners(banners: RawBanner[] | undefined, locale: Locale): CmsBanner[] {
+  return (banners ?? [])
+    .map((banner) => normalizeBanner(banner, locale))
+    .filter((banner) => banner.image)
+}
+
+function normalizeLaunch(launch: RawLaunch, products: CmsProduct[]): CmsLaunch[] {
+  const product = launch.product_id
+    ? products.find((item) => item.productId === launch.product_id)
+    : null
+  if (launch.product_id && (!product || product.commercialMode !== "SELLABLE")) return []
+  return [{
+    id: launch.id,
+    productId: launch.product_id ?? null,
+    handle: product?.handle ?? null,
+    title: launch.title || product?.title || "",
+    description: launch.description ?? null,
+    image: mediaUrl(launch.image_url) || null,
+  }]
+}
+
+function normalizeLaunches(launches: RawLaunch[] | undefined, products: CmsProduct[]): CmsLaunch[] {
+  return (launches ?? []).flatMap((launch) => normalizeLaunch(launch, products))
+}
+
+function normalizeAnnouncement(settings: AnnouncementSettings | undefined): CmsAnnouncement | null {
+  if (!settings) return null
+  return {
+    es: settings.corporate_message_es ?? "",
+    en: settings.corporate_message_en ?? "",
+  }
+}
+
 async function loadHomeContent(locale: Locale, includeEvents = true): Promise<HomeContent> {
   const [heroPayload, promoPayload, hintPayload, categoriesPayload, productsPayload, eventsPayload, galleryPayload, announcementPayload, launchesPayload, logosPayload] =
     await Promise.all([
-      jovyGet<{ hero_items?: Array<{ id: string; translations?: Record<string, { title?: string; description?: string; cta_label?: string }>; media_url?: string | null; cta_url?: string | null; background_color?: string | null }> }>("/store/jovy/marketing/hero"),
+      jovyGet<{ hero_items?: RawHero[] }>("/store/jovy/marketing/hero"),
       jovyGet<{ banners?: RawBanner[] }>("/store/jovy/marketing/banners/promo"),
       jovyGet<{ banners?: RawBanner[] }>("/store/jovy/marketing/banners/hint"),
       jovyGet<{ categories?: RawCategory[] }>("/store/jovy/catalogue/categories"),
       jovyGet<{ products?: RawProduct[] }>("/store/jovy/products"),
       includeEvents ? jovyGet<{ events?: RawEvent[] }>("/store/jovy/events") : Promise.resolve(null),
       jovyGet<{ items?: RawGalleryItem[] }>("/store/jovy/brand/gallery"),
-      jovyGet<{ settings?: { corporate_message_es?: string | null; corporate_message_en?: string | null } }>("/store/jovy/announcements/settings"),
-      jovyGet<{ settings?: { background_color?: string | null }; launches?: Array<{ id: string; product_id?: string | null; title?: string | null; description?: string | null; image_url?: string | null }> }>("/store/jovy/launches"),
+      jovyGet<{ settings?: AnnouncementSettings }>("/store/jovy/announcements/settings"),
+      jovyGet<{ settings?: { background_color?: string | null }; launches?: RawLaunch[] }>("/store/jovy/launches"),
       jovyGet<{ logos?: RawBrandLogo[] }>("/store/jovy/brand/logos"),
     ])
 
-  const rawHero = heroPayload?.hero_items?.[0]
-  const heroTranslation = rawHero?.translations?.[locale] ?? rawHero?.translations?.es
-  const hero = rawHero
-    ? {
-        id: rawHero.id,
-        title: heroTranslation?.title ?? "",
-        description: heroTranslation?.description ?? null,
-        ctaLabel: heroTranslation?.cta_label ?? null,
-        ctaUrl: rawHero.cta_url ?? null,
-        image: mediaUrl(rawHero.media_url) || null,
-        backgroundColor: rawHero.background_color ?? null,
-      }
-    : null
-
-  const cmsCategories = (categoriesPayload?.categories ?? []).filter((item) => item.key && item.name)
-  const mappedCategories = cmsCategories.map((item) => {
-    const fallback = FALLBACK_CATEGORIES.find((category) => category.key === item.key)
-    return {
-      key: item.key,
-      name: item.name,
-      description: item.description ?? null,
-      image: mediaUrl(item.image_url) || null,
-      logo: fallback?.image ?? null,
-      hoverImage: fallback?.hoverImage ?? null,
-      accent: fallback?.accent ?? "#00AFAA",
-      active: item.active !== false,
-      comingSoon: Boolean(item.coming_soon),
-      interactionLocked: Boolean(item.interaction_locked),
-      medusaCategoryId: item.medusa_category_id ?? null,
-    }
-  })
-  const categories = mappedCategories
-
-  const products = (productsPayload?.products ?? [])
-    .map(normalizeProduct)
-    .filter((product): product is CmsProduct => Boolean(product))
-
-  const cmsEvents = (eventsPayload?.events ?? [])
-    .filter((event) => event.id)
-    .map((event) => ({
-      id: event.id,
-      title: (locale === "en" ? event.title_en : null) || event.title || "Jovy",
-      description: event.description ?? null,
-      image: mediaUrl(event.image_url ?? (event.media_type !== "video" ? event.media_url : null)) || null,
-      video: mediaUrl(event.video_url ?? (event.media_type === "video" ? event.media_url : null)) || null,
-      startsAt: event.starts_at ?? null,
-    }))
+  const products = normalizeProducts(productsPayload?.products)
   // Novedades es una sección opcional: si el fetch falla, la UI muestra su
   // estado vacío intencional. No se registra un warning de ejecución ni se
   // inventan eventos de respaldo.
 
-
-  const cmsGallery = (galleryPayload?.items ?? [])
-    .filter((item) => item.media_url)
-    .map((item) => ({
-      id: item.id,
-      title: item.title ?? "Casa Jovy",
-      description: item.description ?? null,
-      image: mediaUrl(item.media_url),
-    }))
-
   return {
-    hero,
-    promo: (promoPayload?.banners ?? [])
-      .map((banner) => normalizeBanner(banner, locale))
-      .filter((banner) => banner.image),
-    hint: (hintPayload?.banners ?? [])
-      .map((banner) => normalizeBanner(banner, locale))
-      .filter((banner) => banner.image),
-    categories,
+    hero: normalizeHero(heroPayload, locale),
+    promo: normalizeBanners(promoPayload?.banners, locale),
+    hint: normalizeBanners(hintPayload?.banners, locale),
+    categories: normalizeCategories(categoriesPayload?.categories),
     products,
-    familyLogos: (logosPayload?.logos ?? [])
-      .map((logo) => ({
-        id: logo.id,
-        name: logo.name ?? "",
-        image: mediaUrl(logo.media_url),
-        familyIds: Array.isArray(logo.family_ids) ? logo.family_ids.filter(Boolean) : [],
-        familySlugs: Array.isArray(logo.family_slugs) ? logo.family_slugs.filter(Boolean) : [],
-      }))
-      .filter((logo) => Boolean(logo.image)),
+    familyLogos: normalizeLogos(logosPayload?.logos),
     productsAvailable: productsPayload !== null,
-    events: cmsEvents,
-    gallery: cmsGallery,
-    launches: (launchesPayload?.launches ?? []).flatMap((launch) => {
-      const product = launch.product_id
-        ? products.find((item) => item.productId === launch.product_id)
-        : null
-      if (launch.product_id && (!product || product.commercialMode !== "SELLABLE")) return []
-      return [{
-        id: launch.id,
-        productId: launch.product_id ?? null,
-        handle: product?.handle ?? null,
-        title: launch.title || product?.title || "",
-        description: launch.description ?? null,
-        image: mediaUrl(launch.image_url) || null,
-      }]
-    }),
+    events: normalizeEvents(eventsPayload?.events, locale),
+    gallery: normalizeGallery(galleryPayload?.items),
+    launches: normalizeLaunches(launchesPayload?.launches, products),
     launchesBackgroundColor: launchesPayload?.settings?.background_color ?? null,
-    announcement: announcementPayload?.settings
-      ? {
-          es: announcementPayload.settings.corporate_message_es ?? "",
-          en: announcementPayload.settings.corporate_message_en ?? "",
-        }
-      : null,
+    announcement: normalizeAnnouncement(announcementPayload?.settings),
   }
 }
 
