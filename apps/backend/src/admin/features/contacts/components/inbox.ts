@@ -273,6 +273,30 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^[+()\d\s.-]+$/
 const POSTAL_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s-]*$/
 
+function validateEmailField(email: string): string | null {
+  if (!email) return "El email es obligatorio."
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    return "Usa un email válido, por ejemplo nombre@dominio.com."
+  }
+  return null
+}
+
+function validatePhoneField(phone: string): string | null {
+  if (!phone) return null
+  const digits = phone.replace(/\D/g, "")
+  if (phone.length > 40 || !PHONE_PATTERN.test(phone) || digits.length < 7 || digits.length > 15) {
+    return "Usa entre 7 y 15 dígitos; se admiten +, espacios, puntos y guiones."
+  }
+  return null
+}
+
+function validatePostalCodeField(postalCode: string): string | null {
+  if (postalCode && (postalCode.length > 30 || !POSTAL_CODE_PATTERN.test(postalCode))) {
+    return "Usa hasta 30 letras o números; se admiten espacios y guiones."
+  }
+  return null
+}
+
 /** Mirrors the backend limits so the modal can fail before the request. */
 export function validateContactDraft(draft: ContactDraft): ContactDraftErrors {
   const errors: ContactDraftErrors = {}
@@ -284,19 +308,11 @@ export function validateContactDraft(draft: ContactDraft): ContactDraftErrors {
     errors.last_name = "El apellido admite 100 caracteres como máximo."
   }
 
-  const email = draft.email.trim()
-  if (!email) errors.email = "El email es obligatorio."
-  else if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
-    errors.email = "Usa un email válido, por ejemplo nombre@dominio.com."
-  }
+  const emailError = validateEmailField(draft.email.trim())
+  if (emailError) errors.email = emailError
 
-  const phone = draft.phone.trim()
-  if (phone) {
-    const digits = phone.replace(/\D/g, "")
-    if (phone.length > 40 || !PHONE_PATTERN.test(phone) || digits.length < 7 || digits.length > 15) {
-      errors.phone = "Usa entre 7 y 15 dígitos; se admiten +, espacios, puntos y guiones."
-    }
-  }
+  const phoneError = validatePhoneField(draft.phone.trim())
+  if (phoneError) errors.phone = phoneError
 
   if (draft.country.trim().length > 100) {
     errors.country = "El país admite 100 caracteres como máximo."
@@ -305,10 +321,8 @@ export function validateContactDraft(draft: ContactDraft): ContactDraftErrors {
     errors.city = "La ciudad admite 100 caracteres como máximo."
   }
 
-  const postalCode = draft.postal_code.trim()
-  if (postalCode && (postalCode.length > 30 || !POSTAL_CODE_PATTERN.test(postalCode))) {
-    errors.postal_code = "Usa hasta 30 letras o números; se admiten espacios y guiones."
-  }
+  const postalCodeError = validatePostalCodeField(draft.postal_code.trim())
+  if (postalCodeError) errors.postal_code = postalCodeError
 
   return errors
 }
