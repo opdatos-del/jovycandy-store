@@ -131,6 +131,84 @@ export function resolveDeploymentEnvironment(
  * únicamente el almacén de sesiones de `express-session` documentado por
  * Medusa, no el Event Bus, workflows, caching ni locking.
  */
+const STALE_REDIS_VARIABLES = [
+  "EVENTS_REDIS_URL",
+  "WORKFLOW_REDIS_URL",
+  "CACHE_REDIS_URL",
+  "LOCKING_REDIS_URL",
+] as const
+
+function resolveWorkerMode(environment: NodeJS.ProcessEnv): WorkerMode {
+  const workerMode = (environment.WORKER_MODE ?? "shared").trim().toLowerCase()
+  if (!WORKER_MODES.has(workerMode as WorkerMode)) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "WORKER_MODE debe ser server, worker o shared.",
+    )
+  }
+  return workerMode as WorkerMode
+}
+
+function resolveRedisConfiguration(environment: NodeJS.ProcessEnv): RedisConfiguration {
+  const redisEnabled = booleanFlag(environment, "MEDUSA_REDIS_ENABLED")
+
+  if (!redisEnabled) {
+    const staleVariable = STALE_REDIS_VARIABLES.find((variable) => environment[variable]?.trim())
+    if (staleVariable) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        `${staleVariable} está definido pero MEDUSA_REDIS_ENABLED no es true.`,
+      )
+    }
+    return { enabled: false }
+  }
+
+  if (environment.MEDUSA_FF_CACHING !== "true") {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "MEDUSA_FF_CACHING=true es obligatorio al activar Redis.",
+    )
+  }
+
+  const protocols = ["redis:", "rediss:"]
+  return {
+    enabled: true,
+    eventsUrl: requiredUrl(environment, "EVENTS_REDIS_URL", protocols),
+    workflowUrl: requiredUrl(environment, "WORKFLOW_REDIS_URL", protocols),
+    cacheUrl: requiredUrl(environment, "CACHE_REDIS_URL", protocols),
+    lockingUrl: requiredUrl(environment, "LOCKING_REDIS_URL", protocols),
+  }
+}
+
+function resolveSessionRedisUrl(environment: NodeJS.ProcessEnv): string | undefined {
+  return environment.SESSION_REDIS_URL?.trim()
+    ? requiredUrl(environment, "SESSION_REDIS_URL", ["redis:", "rediss:"])
+    : undefined
+}
+
+function resolveFileConfiguration(environment: NodeJS.ProcessEnv): FileConfiguration {
+  const fileProvider = (environment.FILE_STORAGE_PROVIDER ?? "local")
+    .trim()
+    .toLowerCase()
+
+  if (fileProvider === "local") return { provider: "local" }
+  if (fileProvider === "s3") {
+    return {
+      provider: "s3",
+      fileUrl: requiredUrl(environment, "S3_FILE_URL", ["http:", "https:"]).replace(/\/+$/, ""),
+      accessKeyId: required(environment, "S3_ACCESS_KEY_ID"),
+      secretAccessKey: required(environment, "S3_SECRET_ACCESS_KEY"),
+      region: required(environment, "S3_REGION"),
+      bucket: required(environment, "S3_BUCKET"),
+      endpoint: environment.S3_ENDPOINT ? requiredUrl(environment, "S3_ENDPOINT", ["http:", "https:"]) : undefined,
+    }
+  }
+  throw new MedusaError(
+    MedusaError.Types.INVALID_DATA,
+    "FILE_STORAGE_PROVIDER debe ser local o s3.",
+  )
+}
+
 export function resolveRuntimeConfiguration(
   environment: NodeJS.ProcessEnv = process.env,
 ): RuntimeConfiguration {
@@ -153,93 +231,25 @@ export function resolveRuntimeConfiguration(
     )
   }
 
-  const workerMode = (environment.WORKER_MODE ?? "shared").trim().toLowerCase()
-  if (!WORKER_MODES.has(workerMode as WorkerMode)) {
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
-      "WORKER_MODE debe ser server, worker o shared.",
-    )
-  }
-
-  const redisEnabled = booleanFlag(environment, "MEDUSA_REDIS_ENABLED")
-
-  if (!redisEnabled) {
-    const staleVariable = [
-      "EVENTS_REDIS_URL",
-      "WORKFLOW_REDIS_URL",
-      "CACHE_REDIS_URL",
-      "LOCKING_REDIS_URL",
-    ].find((variable) => environment[variable]?.trim())
-
-    if (staleVariable) {
-      throw new MedusaError(
-        MedusaError.Types.INVALID_DATA,
-        `${staleVariable} está definido pero MEDUSA_REDIS_ENABLED no es true.`,
-      )
-    }
-  }
-
-  if (redisEnabled && environment.MEDUSA_FF_CACHING !== "true") {
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
-      "MEDUSA_FF_CACHING=true es obligatorio al activar Redis.",
-    )
-  }
-
-  const redis: RedisConfiguration = redisEnabled
-    ? {
-        enabled: true,
-        eventsUrl: requiredUrl(environment, "EVENTS_REDIS_URL", ["redis:", "rediss:"]),
-        workflowUrl: requiredUrl(environment, "WORKFLOW_REDIS_URL", ["redis:", "rediss:"]),
-        cacheUrl: requiredUrl(environment, "CACHE_REDIS_URL", ["redis:", "rediss:"]),
-        lockingUrl: requiredUrl(environment, "LOCKING_REDIS_URL", ["redis:", "rediss:"]),
-      }
-    : { enabled: false }
-
-  const sessionRedisUrl = environment.SESSION_REDIS_URL?.trim()
-    ? requiredUrl(environment, "SESSION_REDIS_URL", ["redis:", "rediss:"])
-    : undefined
+  const workerMode = resolveWorkerMode(environment)
+  const redis = resolveRedisConfiguration(environment)
+  const sessionRedisUrl = resolveSessionRedisUrl(environment)
 
   const allowLocalStorageInStaging = booleanFlag(
     environment,
     "STAGING_ALLOW_LOCAL_STORAGE",
   )
-  if (
-    allowLocalStorageInStaging &&
-    deploymentEnvironment === "production"
-  ) {
+  if (allowLocalStorageInStaging && deploymentEnvironment === "production") {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
       "STAGING_ALLOW_LOCAL_STORAGE=true no está permitido en producción.",
     )
   }
 
-  const fileProvider = (environment.FILE_STORAGE_PROVIDER ?? "local")
-    .trim()
-    .toLowerCase()
-  let file: FileConfiguration
-
-  if (fileProvider === "local") {
-    file = { provider: "local" }
-  } else if (fileProvider === "s3") {
-    file = {
-      provider: "s3",
-      fileUrl: requiredUrl(environment, "S3_FILE_URL", ["http:", "https:"]).replace(/\/+$/, ""),
-      accessKeyId: required(environment, "S3_ACCESS_KEY_ID"),
-      secretAccessKey: required(environment, "S3_SECRET_ACCESS_KEY"),
-      region: required(environment, "S3_REGION"),
-      bucket: required(environment, "S3_BUCKET"),
-      endpoint: environment.S3_ENDPOINT ? requiredUrl(environment, "S3_ENDPOINT", ["http:", "https:"]) : undefined,
-    }
-  } else {
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
-      "FILE_STORAGE_PROVIDER debe ser local o s3.",
-    )
-  }
+  const file = resolveFileConfiguration(environment)
 
   return {
-    workerMode: workerMode as WorkerMode,
+    workerMode,
     deploymentEnvironment,
     demoMode,
     secureSessionCookie: isProduction && deploymentEnvironment !== "development",
