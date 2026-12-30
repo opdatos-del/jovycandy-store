@@ -1,19 +1,4 @@
-import {
-  MagnifyingGlass,
-  Photo,
-  PlusMini,
-} from "@medusajs/icons"
-import {
-  Badge,
-  Button,
-  Container,
-  Heading,
-  Input,
-  Skeleton,
-  Text,
-  toast,
-  usePrompt,
-} from "@medusajs/ui"
+import { toast, usePrompt } from "@medusajs/ui"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { errorMessage } from "@admin/shared/lib/admin-api"
 import {
@@ -28,10 +13,7 @@ import {
 } from "../api"
 import {
   initialSlotFilter,
-  labelClass,
   priorityLabel,
-  selectClass,
-  windowState,
   type Banner,
   type BannerDraft,
   type Slot,
@@ -39,8 +21,19 @@ import {
   type Status,
   type StatusFilter,
 } from "../types"
-import { BannerCard } from "./banner-card"
 import { BannerForm } from "./banner-form"
+import {
+  bannerFiltersActive,
+  bannerFormSlot,
+  bannerStats,
+  filterBanners,
+  pinnedSlotFilter,
+} from "./banner-manager-model"
+import {
+  BannerManagerFilters,
+  BannerManagerHeader,
+  BannerManagerList,
+} from "./banner-manager-parts"
 import { useJovyPermissions } from "@admin/shared/hooks/use-jovy-permissions"
 
 /**
@@ -248,23 +241,7 @@ export const BannerManager = ({
 
   const term = query.trim().toLowerCase()
   const filtered = useMemo(
-    () =>
-      items.filter((banner) => {
-        if (slotFilter !== "all" && banner.slot !== slotFilter) return false
-        if (statusFilter !== "all" && banner.status !== statusFilter) return false
-        if (!term) return true
-        const haystack = [
-          banner.translations.es.title,
-          banner.translations.en.title,
-          banner.translations.es.alt,
-          banner.translations.en.alt,
-          banner.cta_url ?? "",
-          banner.id,
-        ]
-          .join(" ")
-          .toLowerCase()
-        return haystack.includes(term)
-      }),
+    () => filterBanners(items, slotFilter, statusFilter, term),
     [items, slotFilter, statusFilter, term],
   )
 
@@ -331,47 +308,22 @@ export const BannerManager = ({
   }
 
   const now = Date.now()
-  const stats = useMemo(
-    () => ({
-      total: items.length,
-      published: items.filter((banner) => banner.status === "published").length,
-      active: items.filter((banner) => windowState(banner) === "active").length,
-      scheduled: items.filter((banner) => windowState(banner) === "scheduled").length,
-    }),
-    [items],
-  )
+  const stats = useMemo(() => bannerStats(items), [items])
 
-  // Un slot fijado por el anfitrión (selector oculto) no cuenta como filtro
-  // activo: si no, «Limpiar filtros» aparecería desde el primer render.
-  const pinnedSlot = showSlotFilter ? "all" : (defaultSlotFilter ?? "all")
-  const filtersActive =
-    (showSlotFilter && slotFilter !== "all") || statusFilter !== "all" || term.length > 0
+  const pinnedSlot = pinnedSlotFilter(showSlotFilter, defaultSlotFilter)
+  const filtersActive = bannerFiltersActive(showSlotFilter, slotFilter, statusFilter, term)
   const clearFilters = () => {
     setQuery("")
     setSlotFilter(pinnedSlot)
     setStatusFilter("all")
   }
 
-  const headerActions = (
-    <>
-      <Button size="small" variant="secondary" onClick={() => void load()} isLoading={loading}>
-        Actualizar
-      </Button>
-      {canCreate && (
-        <Button size="small" onClick={startCreate}>
-          <PlusMini />
-          Nuevo banner
-        </Button>
-      )}
-    </>
-  )
-
   if (view === "form") {
     return (
       <BannerForm
         key={`${editing?.id ?? "new"}-${formVersion}`}
         initial={editing}
-        defaultSlot={slotFilter !== "all" ? slotFilter : initialSlot}
+        defaultSlot={bannerFormSlot(slotFilter, initialSlot)}
         saving={saving}
         error={formError}
         onCancel={returnToList}
@@ -382,214 +334,55 @@ export const BannerManager = ({
 
   return (
     <div className="flex flex-col gap-y-4" data-testid="banner-manager">
-      {heading.trim() !== "" || showDescription ? (
-        <Container className="p-4 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              {/* El anfitrión puede ocultar el título (`heading=""`) cuando su sección ya titula el bloque. */}
-              {heading.trim() !== "" && <Heading level={headingLevel}>{heading}</Heading>}
-              {showDescription && (
-                <Text size="small" className="text-ui-fg-subtle mt-1">
-                  Dos tipos de anuncio: el banner fijo bajo el logo y el modal de entrada. La
-                  frecuencia y la apertura automática solo aplican al modal.
-                </Text>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">{headerActions}</div>
-          </div>
-          {loadError && (
-            <p role="alert" className="text-ui-fg-error mt-3 text-sm">
-              {loadError}
-            </p>
-          )}
-        </Container>
-      ) : (
-        // Sin título ni descripción (modo embebido) el `Container` quedaría vacío:
-        // las acciones pasan a una fila compacta justo encima de los filtros.
-        <>
-          {loadError && (
-            <p role="alert" className="text-ui-fg-error text-sm">
-              {loadError}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">{headerActions}</div>
-        </>
-      )}
+      <BannerManagerHeader
+        heading={heading}
+        headingLevel={headingLevel}
+        showDescription={showDescription}
+        loadError={loadError}
+        loading={loading}
+        canCreate={canCreate}
+        onRefresh={() => void load()}
+        onCreate={startCreate}
+      />
 
-      <Container className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-56 flex-1 flex-col gap-y-1">
-            <label htmlFor="banner-search" className={labelClass}>
-              Buscar banners
-            </label>
-            <div className="relative">
-              <MagnifyingGlass
-                aria-hidden
-                className="text-ui-fg-muted pointer-events-none absolute left-2.5 top-2.5 h-4 w-4"
-              />
-              <Input
-                id="banner-search"
-                value={query}
-                className="pl-8"
-                placeholder="Título, texto alternativo, CTA o id"
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </div>
-          </div>
+      <BannerManagerFilters
+        query={query}
+        onQueryChange={setQuery}
+        showSlotFilter={showSlotFilter}
+        slotFilter={slotFilter}
+        onSlotFilterChange={setSlotFilter}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        filtersActive={filtersActive}
+        onClearFilters={clearFilters}
+        showStats={showStats}
+        stats={stats}
+        visibleCount={filtered.length}
+        totalCount={items.length}
+        showDescription={showDescription}
+      />
 
-          {showSlotFilter && (
-            <div className="flex flex-col gap-y-1">
-              <label htmlFor="banner-slot-filter" className={labelClass}>
-                ¿Dónde aparece?
-              </label>
-              <select
-                id="banner-slot-filter"
-                aria-label="¿Dónde aparece?"
-                className={selectClass}
-                value={slotFilter}
-                onChange={(event) => setSlotFilter(event.target.value as SlotFilter)}
-              >
-                <option value="all">Todos</option>
-                <option value="hint">Bajo el logo</option>
-                <option value="promo">Modal de entrada</option>
-              </select>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-y-1">
-            <label htmlFor="banner-status-filter" className={labelClass}>
-              Filtro por estado
-            </label>
-            <select
-              id="banner-status-filter"
-              aria-label="Filtro por estado"
-              className={selectClass}
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-            >
-              <option value="all">Todos los estados</option>
-              <option value="draft">Borrador</option>
-              <option value="published">Publicado</option>
-              <option value="archived">Archivado</option>
-            </select>
-          </div>
-
-          {filtersActive && (
-            <Button size="small" variant="secondary" onClick={clearFilters}>
-              Limpiar filtros
-            </Button>
-          )}
-        </div>
-
-        <Text size="xsmall" className="text-ui-fg-subtle mt-3">
-          Subir/Bajar reordena la vista; si cambia de prioridad, se intercambian las prioridades.
-        </Text>
-
-        {showStats && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Badge size="small" color="grey" data-testid="banner-stat-total">
-              Total {stats.total}
-            </Badge>
-            <Badge size="small" color="green" data-testid="banner-stat-published">
-              Publicados {stats.published}
-            </Badge>
-            <Badge size="small" color="blue" data-testid="banner-stat-active">
-              Activos ahora {stats.active}
-            </Badge>
-            <Badge size="small" color="purple" data-testid="banner-stat-scheduled">
-              Programados {stats.scheduled}
-            </Badge>
-            <Text size="xsmall" className="text-ui-fg-subtle">
-              {filtersActive ? `${filtered.length} de ${items.length} visibles` : "Sin filtros activos"}
-            </Text>
-          </div>
-        )}
-
-        {showDescription && (
-          <Text size="xsmall" className="text-ui-fg-subtle mt-2">
-            La prioridad más alta se muestra primero en el storefront. Subir/Bajar mueve el banner
-            dentro de la vista; si el banner de al lado tiene otra prioridad, se intercambian.
-          </Text>
-        )}
-      </Container>
-
-      <Container className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Heading level={listHeadingLevel}>Banners</Heading>
-          {!loading && (
-            <Text size="small" className="text-ui-fg-subtle">
-              {filtered.length} de {items.length}
-            </Text>
-          )}
-        </div>
-
-        {loading ? (
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status">
-            <span className="sr-only">Cargando banners…</span>
-            {[0, 1, 2].map((index) => (
-              <div
-                key={index}
-                className="border-ui-border-base bg-ui-bg-base flex flex-col gap-y-3 rounded-lg border p-3"
-              >
-                <Skeleton className="aspect-[16/10] w-full rounded-md" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-8 w-full" />
-              </div>
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <div className="border-ui-border-base mt-4 rounded-lg border border-dashed p-8 text-center">
-            <Photo aria-hidden className="text-ui-fg-muted mx-auto h-8 w-8" />
-            <Text className="mt-3">Aún no hay banners.</Text>
-            <Text size="small" className="text-ui-fg-subtle mt-1">
-              Crea el primero para el modal de entrada o para el banner bajo el logo.
-            </Text>
-            <Button className="mt-4" size="small" onClick={startCreate} disabled={!canCreate}>
-              Crear el primer banner
-            </Button>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="border-ui-border-base mt-4 rounded-lg border border-dashed p-8 text-center">
-            <Text>No hay banners con estos filtros.</Text>
-            <Button className="mt-4" size="small" variant="secondary" onClick={clearFilters}>
-              Limpiar filtros
-            </Button>
-          </div>
-        ) : (
-          <ul
-            className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-            aria-label="Banners"
-          >
-            {filtered.map((banner) => {
-              const state = windowState(banner, now)
-              const imageUrl = banner.media_file_id ? mediaUrls[banner.media_file_id] : null
-              const position = filtered.findIndex((item) => item.id === banner.id)
-
-              return (
-                <BannerCard
-                  key={banner.id}
-                  banner={banner}
-                  imageUrl={imageUrl}
-                  state={state}
-                  busy={busyId === banner.id}
-                  reordering={reordering}
-                  canMoveUp={position > 0}
-                  canMoveDown={position >= 0 && position < filtered.length - 1}
-                  onEdit={startEdit}
-                  onChangeStatus={(item, next) => void changeStatus(item, next)}
-                  onMove={(item, direction) => void move(item, direction)}
-                  onRemove={(item) => void remove(item)}
-                  canUpdate={canUpdate}
-                  canDelete={canDelete}
-                  canPublish={canPublish}
-                  canArchive={canArchive}
-                />
-              )
-            })}
-          </ul>
-        )}
-      </Container>
+      <BannerManagerList
+        items={items}
+        filtered={filtered}
+        loading={loading}
+        listHeadingLevel={listHeadingLevel}
+        canCreate={canCreate}
+        canUpdate={canUpdate}
+        canDelete={canDelete}
+        canPublish={canPublish}
+        canArchive={canArchive}
+        busyId={busyId}
+        reordering={reordering}
+        mediaUrls={mediaUrls}
+        now={now}
+        onCreate={startCreate}
+        onEdit={startEdit}
+        onChangeStatus={(item, next) => void changeStatus(item, next)}
+        onMove={(item, direction) => void move(item, direction)}
+        onRemove={(item) => void remove(item)}
+        onClearFilters={clearFilters}
+      />
     </div>
   )
 }
