@@ -1,8 +1,9 @@
 # Auditoría de calidad de código — JovyCandy monorepo
 
 **Fecha:** 2026-12-29  
+**Última actualización:** 2026-12-30 (estado tras las tandas de remediación PR #10–#40)  
 **Alcance:** `apps/storefront/src` y `apps/backend/src` del monorepo Next.js 16 (App Router) + Medusa v2.  
-**Regla aplicada:** solo auditoría y reporte; no se eliminó ni modificó código fuente.
+**Regla de la auditoría inicial:** solo auditoría y reporte; no se eliminó ni modificó código fuente. Las tandas posteriores se ejecutaron en ramas cortas desde `dev` con PR y CI en verde.
 
 ## Resumen ejecutivo
 
@@ -13,11 +14,26 @@
 | Exports/tipos sin uso confirmados en storefront | 58 (20 `SAFE_DELETE`, 36 `SAFE_DELETE` solo del `export`, 2 `REVIEW`) |
 | Variables/imports sin usar confirmados | 14 en backend (TypeScript); 0 en storefront |
 | Duplicación total | 5,476 líneas duplicadas / 106,528 (5.14%); **2,192 líneas (2.23%)** si se excluyen snapshots JSON de migraciones |
-| Complejidad ESLint (>15) | 118 funciones; máximo 99 (`CheckoutPage`) |
-| Funciones >80 líneas | 151; máximo 876 líneas (`CatalogPage`) |
-| Cobertura backend (Jest unitario) | Líneas 82.46%, statements 79.91%, funciones 78.98%, ramas 73.71% |
+| Complejidad ESLint (>15) | **11 funciones en backend, 0 en storefront** (antes 118); máximo 22 (`sidebar-permissions.tsx`) |
+| Funciones >80 líneas | 151 en el diagnóstico inicial; los principales focos de Admin y scripts se dividieron en helpers (no se reejecutó el conteo de longitud) |
+| Cobertura backend (Jest unitario) | 88 suites / 755 tests; **86.47% líneas** en los 147 archivos importados y 48.33% líneas sobre los 329 instrumentados por `collectCoverageFrom` |
 | Cobertura storefront | No disponible: no existe runner unitario con cobertura (solo Playwright E2E y tests de scripts) |
-| Errores ESLint | 0 errores; 739 warnings totales (378 `no-unused-vars` en backend con la regla base, 151 `max-lines-per-function`, 118 `complexity` y ~92 de reglas existentes como `@medusajs/use-medusa-error-not-generic-error` y `@next/next/no-img-element`) |
+| Errores ESLint | 0 errores; quedan 11 warnings de `complexity` y los warnings preexistentes de reglas de Medusa/Next (51 en el build de backend, 0 errores) |
+
+## Estado tras las tandas de remediación (PR #10–#40)
+
+Todos los PR se mergearon a `dev` con CI 5/5 en verde:
+
+| PRs | Alcance | Resultado |
+|---|---|---|
+| #10–#17 | Complejidad de storefront (`CheckoutPage`, vistas de cuenta, carrito, galería, ficha de producto, `safe-next-path`, `public-url`, `cart-session`, `api/revalidate`) | Storefront con **0** avisos de complejidad |
+| #18–#24 | Helpers compartidos (`medusa/customer.ts`, `medusa/store.ts`, `card-visual.ts`, `cms/client.ts`) y duplicación (`AccountAuthSheet`, paginación Admin, reglas de evento, comparador de orden, CSS) | Duplicación selectiva resuelta |
+| #25–#30 | Complejidad del Admin (announcements, contacts, novelties, catalogue, widgets de producto) | `src/admin/features` con **0** avisos de complejidad |
+| #31–#34 | Complejidad de `src/lib` (eventos, URL de medios, permisos, revalidación, runtime, authz, secretos, pago, restock, legacy-catalog, lab-campaign) | `src/lib` con **0** avisos de complejidad |
+| #35–#39 | Complejidad de `src/scripts` (normalize-media-urls, seeds, check-dev-environment, create-superadmin, import-products, seed-jovy-catalog) | `src/scripts` con **0** avisos de complejidad |
+| #40 | Pruebas unitarias de `JovyAuthzModuleService` (`service.test.ts`, 12 tests) | `jovy-authz/service.ts` de 7.40% a **99.45% líneas** (100% en ejecución focalizada) |
+
+**Decisión sobre duplicación de gramaje:** la duplicación entre `apps/backend/src/lib/jovy/catalog-presentations.ts` y `apps/storefront/src/lib/commerce/weight.ts` se dejó fuera del alcance porque cada despliegue copia una sola app; unificarla exigiría crear un paquete workspace compilado y tocar Dockerfiles y el lockfile.
 
 ## 1. Código muerto y dependencias huérfanas (Knip)
 
@@ -103,7 +119,7 @@ Todos los hallazgos siguientes provienen de Knip sobre `apps/storefront/src`. `S
 
 ### 1.4 Variables/imports sin usar (backend)
 
-ESLint con la regla base `no-unused-vars` reporta 378 warnings; la mayoría son falsos positivos sobre parámetros de firmas de tipos TypeScript. La verificación con `tsc --noEmit --noUnusedLocals --noUnusedParameters` confirmó **14 locales/imports realmente sin usar**:
+ESLint con la regla base `no-unused-vars` reporta 378 warnings; la mayoría son falsos positivos sobre parámetros de firmas de tipos TypeScript. La verificación con `tsc --noEmit --noUnusedLocals --noUnusedParameters` confirmó **14 locales/imports realmente sin usar** en el diagnóstico inicial (inventario no reejecutado tras las tandas; algunos ítems se resolvieron al refactorizar los archivos correspondientes):
 
 | Archivo | Local | Clasificación | Acción sugerida |
 |---|---|---|---|
@@ -165,24 +181,27 @@ Se ejecutó ESLint 9 con las reglas adicionales:
 - `max-lines-per-function: ["warn", 80]`
 - `no-unused-vars` en storefront se sustituyó por `@typescript-eslint/no-unused-vars` para evitar falsos positivos en firmas TS; en backend la regla base marca 378 falsos positivos y se contrastó con TypeScript (14 confirmados).
 
-Resultado: **0 errores**, 739 warnings con las reglas añadidas. Otros warnings existentes relevantes: 46 `@medusajs/use-medusa-error-not-generic-error`, 40 `@next/next/no-img-element`.
+Resultado inicial: **0 errores**, 739 warnings con las reglas añadidas. Otros warnings existentes relevantes: 46 `@medusajs/use-medusa-error-not-generic-error`, 40 `@next/next/no-img-element`. Tras las tandas #10–#39: **0 errores y 11 warnings de `complexity`**.
 
-### Top 10 funciones por complejidad ciclomática
+### Complejidad ciclomática restante (>15)
+
+Tras las tandas #10–#39 se eliminaron 107 de las 118 alertas iniciales. Quedan **11 funciones en backend** y **0 en storefront**:
 
 | # | Complejidad | Archivo | Función |
 |---:|---:|---|---|
-| 1 | 99 | `apps/storefront/src/features/commerce/checkout-page.tsx:77` | `CheckoutPage` |
-| 2 | 91 | `apps/backend/src/scripts/seed-jovy-catalog.ts:77` | `seedJovyCatalog` |
-| 3 | 62 | `apps/backend/src/scripts/migrations/jovycandy-legacy/import-products.ts:228` | `resolveInfrastructure` |
-| 4 | 59 | `apps/storefront/src/features/commerce/product-purchase.tsx:34` | `ProductPurchase` |
-| 5 | 56 | `apps/storefront/src/features/account/dashboard.tsx:29` | `AccountDashboard` |
-| 6 | 49 | `apps/storefront/src/features/commerce/save-to-list.tsx:36` | `SaveToList` |
-| 7 | 48 | `apps/storefront/src/features/account/list-detail.tsx:21` | `AccountListDetail` |
-| 8 | 48 | `apps/storefront/src/features/account/profile-view.tsx:25` | `AccountProfileView` |
-| 9 | 48 | `apps/storefront/src/features/catalog/product-card.tsx:39` | `CatalogCard` |
-| 10 | 47 | `apps/backend/src/scripts/seed-commerce-lab.ts:77` | `runCommerceSeed` |
+| 1 | 22 | `apps/backend/src/admin/widgets/sidebar-permissions.tsx:42` | función anónima |
+| 2 | 21 | `apps/backend/src/api/admin/jovy/brand/gallery/[id]/route.ts:32` | `PUT` |
+| 3 | 21 | `apps/backend/src/api/middlewares/filter-restricted-product-variants.ts:18` | `filterRestrictedProductVariants` |
+| 4 | 21 | `apps/backend/src/workflows/jovy-customer-space/lists.ts:16` | función anónima |
+| 5 | 19 | `apps/backend/src/subscribers/jovy-payment-failed.ts:72` | función anónima |
+| 6 | 18 | `apps/backend/src/api/middlewares/filter-restricted-products.ts:14` | `filterRestrictedProducts` |
+| 7 | 17 | `apps/backend/src/api/admin/jovy/authz/users/[id]/route.ts:36` | `PUT` |
+| 8 | 17 | `apps/backend/src/api/middlewares/validate-cart-payment.ts:13` | `validateCartPayment` |
+| 9 | 17 | `apps/backend/src/api/store/jovy/orders/recover/route.ts:24` | `POST` |
+| 10 | 16 | `apps/backend/src/admin/shared/lib/admin-api.ts:31` | `adminRequest` |
+| 11 | 16 | `apps/backend/src/workflows/jovy-contacts/contact.ts:59` | función anónima |
 
-### Top funciones por longitud (>80 líneas)
+### Top funciones por longitud (>80 líneas, diagnóstico inicial)
 
 | Líneas | Archivo | Función |
 |---:|---|---|
@@ -202,32 +221,36 @@ Resultado: **0 errores**, 739 warnings con las reglas añadidas. Otros warnings 
 ### Backend (Jest unitario)
 
 ```text
-Test Suites: 83 passed, 83 total
-Tests:       706 passed, 706 total
-Statements:  79.91% (4082/5108)
-Branches:    73.71% (2605/3534)
-Functions:   78.98% (669/847)
-Lines:       82.46% (3594/4358)
+Test Suites: 88 passed, 88 total
+Tests:       755 passed, 755 total
+Cobertura global (329 archivos instrumentados):
+  Lines:      48.33% (4437/9181)
+  Statements: 48.33% (4437/9181)
+  Branches:   49.66% (2729/5495)
+  Functions:  44.86% (786/1752)
+Cobertura de los 147 archivos importados por tests:
+  Lines:      86.47% (4437/5131)
+  Branches:   78.76% (2729/3465)
+  Functions:  87.04% (786/903)
 ```
 
-- **Archivos con 0% de cobertura dentro de los 143 archivos instrumentados:** 0.
-- **Limitación:** Jest no tiene `collectCoverageFrom`; solo mide archivos importados por los tests. Archivos nunca importados no aparecen en el reporte y podrían estar en 0% real sin ser visibles. Se recomienda declarar `collectCoverageFrom` en `jest.config.js` para el backend.
-- **Archivos medidos con <50% de líneas:** 14; con <80%: 26.
+- `jest.config.js` sí declara `collectCoverageFrom`, por lo que el porcentaje global incluye 182 archivos con 0% que aún no son importados por ningún test unitario (principalmente rutas `api/**`, workflows y subscribers cubiertos por pruebas de integración).
 
 ### Archivos medidos con menor cobertura (no infraestructura)
 
-| Archivo | Líneas | Branches | Funciones | Severidad | Acción sugerida |
-|---|---:|---:|---:|---|---|
-| `src/modules/jovy-authz/service.ts` | 7.40% | 0% | 2.12% | HIGH | Agregar tests de autorización/permisos (servicio crítico). |
-| `src/api/middlewares/filter-restricted-product-variants.ts` | 16.21% | 0% | 0% | HIGH | Tests de filtrado de variantes restringidas. |
-| `src/api/middlewares/ensure-owned-store-order.ts` | 16.66% | 0% | 0% | HIGH | Tests de ownership de pedidos. |
-| `src/api/middlewares/validate-cart-payment.ts` | 17.64% | 0% | 0% | HIGH | Tests de validación de pago de carrito. |
-| `src/modules/jovy-product-ratings/service.ts` | 17.85% | 0% | 0% | MEDIUM | Tests de servicio de calificaciones. |
-| `src/api/middlewares/sanitize-guest-order.ts` | 18.18% | 0% | 0% | MEDIUM | Tests de sanitización de pedidos invitados. |
-| `src/api/middlewares/normalize-media-urls.ts` | 20.00% | 100% | 0% | MEDIUM | Tests de normalización de URLs de medios. |
-| `src/modules/jovy-brand/service.ts` | 21.42% | 0% | 0% | MEDIUM | Tests del servicio de marca. |
-| `src/api/middlewares/filter-restricted-product-relations.ts` | 23.07% | 0% | 0% | MEDIUM | Tests de relaciones de productos restringidos. |
-| `src/admin/shared/state/product-workspace.ts` | 34.21% | 50% | 6.25% | LOW | Tests de estado del workspace de productos. |
+Estado actual de los archivos señalados en el diagnóstico inicial:
+
+| Archivo | Líneas | Branches | Funciones | Estado |
+|---|---:|---:|---:|---|
+| `src/modules/jovy-authz/service.ts` | 99.45% | 71.17% | 100% | **RESUELTO** en PR #40 (12 tests unitarios) |
+| `src/api/middlewares/filter-restricted-product-variants.ts` | 100% | 91.18% | 100% | **RESUELTO** |
+| `src/api/middlewares/ensure-owned-store-order.ts` | 100% | 93.75% | 100% | **RESUELTO** |
+| `src/api/middlewares/validate-cart-payment.ts` | 100% | 100% | 100% | **RESUELTO** |
+| `src/api/middlewares/sanitize-guest-order.ts` | 100% | 100% | 100% | **RESUELTO** |
+| `src/api/middlewares/normalize-media-urls.ts` | 100% | — | 100% | **RESUELTO** |
+| `src/modules/jovy-product-ratings/service.ts` | 15.63% | 0% | 0% | PENDIENTE (MEDIUM) |
+| `src/modules/jovy-brand/service.ts` | 18.92% | 0% | 0% | PENDIENTE (MEDIUM) |
+| `src/admin/shared/state/product-workspace.ts` | 31.25% | 50.00% | 6.25% | PENDIENTE (LOW) |
 
 ### Storefront
 
@@ -242,11 +265,11 @@ No hay runner unitario con cobertura (no hay Vitest/Jest en `apps/storefront`). 
 2. **Segundo: los 14 locales/imports sin usar del backend**, empezando por imports y constantes claramente muertas (`Button`, `STANDARD_SIZES`, `Modules`, workflows de seed). Dejar para revisión los parámetros de firma (`req`, `variable`, `environment`) y los módulos usados por tests.
 3. **No borrar en bloque los 486 archivos del backend** marcados por Knip: son entry points dinámicos de Medusa. Mantener un `knip.json` versionado con los entries de Medusa para evitar este ruido en futuras ejecuciones.
 4. **Dependencias:** revisar únicamente las 7 de backend clasificadas `REVIEW` y el `zod` raíz; no retirar paquetes de runtime/Admin sin validar el build de Medusa (`pnpm --dir apps/backend build`).
-5. **Siguiente ola de calidad:** atacar primero `CheckoutPage` (complejidad 99, 713 líneas) y `ProductPurchase` (59) extrayendo subcomponentes/hooks; en paralelo añadir tests a los middlewares de seguridad/pago con cobertura <25% y a `jovy-authz/service.ts` (7.4%).
-6. **Duplicación:** empezar por helper de parseo de gramos (`catalog-presentations.ts` ↔ `weight.ts`) y layout de verificación/restablecimiento (`restablecer/page.tsx` ↔ `verificar/page.tsx`). Los snapshots JSON de migraciones no deben refactorizarse.
+5. **Siguiente ola de calidad:** las 11 funciones de complejidad restantes están en `admin/shared`, `admin/widgets`, `api/**`, `subscribers/**` y `workflows/**`; empezar por `sidebar-permissions.tsx` (22) y los middlewares de restricción de productos (21 y 18). En paralelo, añadir tests a `jovy-product-ratings/service.ts` (15.63%) y `jovy-brand/service.ts` (18.92%).
+6. **Duplicación:** el helper de parseo de gramos entre backend y storefront se dejó fuera de alcance por despliegues separados. Queda pendiente evaluar el layout de verificación/restablecimiento (`restablecer/page.tsx` ↔ `verificar/page.tsx`). Los snapshots JSON de migraciones no deben refactorizarse.
 
 ## Notas de metodología
 
-- No se borró ni modificó código fuente durante la auditoría.
+- La auditoría inicial no borró ni modificó código fuente; los cambios posteriores corresponden a las tandas de remediación #10–#40 documentadas arriba.
 - Los reportes temporales de herramientas se eliminaron; este documento resume sus resultados.
 - Clasificaciones usadas: `SAFE_DELETE` (sin referencias o solo export sobrante), `REVIEW` (requiere confirmación: tests, firma de framework, dependencia de runtime) y `FALSE_POSITIVE` (entry point dinámico, test, script operativo o falso positivo de regla).
